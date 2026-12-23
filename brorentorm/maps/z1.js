@@ -1,5 +1,5 @@
 /* Зона 1 — Мостът (Пътят на поклонниците). */
-registerMap({ id:'z1', kind:'battle', order:10, tab:'Мостът', title:'Пътят на поклонниците', kicker:'Карта I · Зона 1', sub:'Никой не помни кой е построил пътя.<br>Всички помнят кой го е вървял.', img:'assets/z1.jpg', video:'assets/intro_z1.mp4', W:1024, H:1536, gridPx:64, grid:true,
+registerMap({ id:'z1', kind:'battle', order:10, tab:'Мостът', title:'Пътят на поклонниците', kicker:'Карта I · Зона 1', sub:'Никой не помни кой е построил пътя.<br>Всички помнят кой го е вървял.', img:'assets/z1.jpg', video:'assets/intro_z1.mp4', W:1024, H:1536, gridPx:64, grid:true, pilgrims:true,
  plates:{x0:.298,x1:.703,y0:.085,y1:1.0,cols:9,safeBottom:3},
  lights:[[.252,.208],[.252,.387],[.252,.566],[.252,.749],[.252,.931],[.747,.208],[.747,.387],[.747,.566],[.747,.749],[.747,.931]], covers:[], eyes:null, glow:null, gridPx:46,
  start:i=>[(.345+(i%4)*.09),(.975-Math.floor(i/4)*.045)],
@@ -25,6 +25,8 @@ registerMap({ id:'z1', kind:'battle', order:10, tab:'Мостът', title:'Пъ�
   lights(now,cw){ const b=.5+.5*Math.sin(now/1900); lightPool(W*.5,H*.015,cw*7,'255,104,70',.2+.14*b); },
   stopAt(t,k){ return isHungry(k); },
   arrived(t,info){ const k=info.key; if(t.type!=='pc'||!k||!isHungry(k)||(t.cond&&t.cond.stone===2)) return; if(info.by==='dm'&&k===info.from) return;
+    /* скрит герой не се издава: плочата не реагира, докато Водещият не го покаже или не я задейства сам */
+    if(t.hidden){ toast(`${t.name} е скрит — плочата мълчи. „⚡ Задействай“ в Капани, ако трябва да реагира.`); return; }
     triggerPlate(k,{by:t.id,from:info.from}); toast(`${t.name} стъпи на гладна плоча!`); }
  }
 });

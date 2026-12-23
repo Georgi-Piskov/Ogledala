@@ -91,11 +91,15 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .dres small{display:block;font-family:Manrope;font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
 .muted{color:var(--muted);font-size:12px}
 kbd{background:#1b2130;border:1px solid #333c4e;border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px;font-family:inherit}
-#voice{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);width:min(900px,86vw);z-index:8;pointer-events:none;opacity:0;transition:opacity .6s}
-#voice.show{opacity:1}
-#voiceBox{background:radial-gradient(120% 160% at 50% 100%,rgba(10,20,14,.92),rgba(5,6,8,.88));border:1px solid rgba(46,230,135,.25);box-shadow:0 0 60px rgba(46,230,135,.12),0 30px 80px rgba(0,0,0,.6);border-radius:16px;padding:22px 30px 20px}
-#voiceWho{font-size:10px;letter-spacing:.35em;text-transform:uppercase;color:var(--emer);margin-bottom:8px;opacity:.85}
-#voiceText{font-family:'Cormorant Garamond',serif;font-size:clamp(20px,2.4vw,30px);line-height:1.35;color:#e9e4d3;min-height:1.4em;text-shadow:0 0 18px rgba(46,230,135,.15)}
+/* гласът на бога: тясна лента долу в средата на картата; клик я маха; при въпрос за потвърждение се качва горе */
+#voice{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);width:min(620px,78vw);z-index:8;pointer-events:none;opacity:0;transition:opacity .6s}
+body:not(.player):not(.sidehidden) #voice{left:calc((100% - var(--side))/2);width:min(620px,calc((100% - var(--side))*.8))}
+#voice.show{opacity:1}#voice.show #voiceBox{pointer-events:auto;cursor:pointer}
+body.asking #voice{bottom:auto;top:calc(var(--tbh,52px) + 74px)}
+#voiceBox{background:radial-gradient(120% 160% at 50% 100%,rgba(10,20,14,.9),rgba(5,6,8,.86));border:1px solid rgba(46,230,135,.25);box-shadow:0 0 34px rgba(46,230,135,.1),0 14px 40px rgba(0,0,0,.55);border-radius:14px;padding:11px 18px 12px}
+#voiceWho{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--emer);margin-bottom:4px;opacity:.85}
+#voiceText{font-family:'Cormorant Garamond',serif;font-size:clamp(16px,1.5vw,21px);line-height:1.3;color:#e9e4d3;min-height:1.3em;max-height:5.25em;overflow:hidden;text-shadow:0 0 18px rgba(46,230,135,.15)}
+@media (max-width:700px),(max-height:520px){#voice{bottom:50px;width:94vw}#voiceBox{padding:7px 12px 8px}#voiceWho{display:none}#voiceText{font-size:14.5px;max-height:3.95em}}
 #voiceText .cur{display:inline-block;width:.5ch;border-bottom:2px solid var(--emer);margin-left:2px;animation:blink .8s infinite}
 @keyframes blink{50%{opacity:0}}
 #alarm{position:absolute;inset:0;z-index:7;pointer-events:none;display:none}#alarm.show{display:block}
@@ -119,8 +123,8 @@ kbd{background:#1b2130;border:1px solid #333c4e;border-bottom-width:2px;border-r
 #introBox .btn{font-size:14px;padding:12px 26px;border-color:var(--gold);color:var(--gold2);letter-spacing:.2em;text-transform:uppercase;background:rgba(10,12,16,.75)}
 #introBox .hint{margin-top:18px;font-size:11px;color:var(--muted);letter-spacing:.1em}
 #introBox .kicker{font-size:11px;letter-spacing:.4em;text-transform:uppercase;color:var(--gold2);margin-bottom:14px}
-#preqDock{position:absolute;left:50%;top:104px;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:6px;align-items:center}.preq{background:rgba(12,14,18,.96);border:1px solid var(--gold);border-radius:12px;padding:8px 10px 8px 14px;display:flex;align-items:center;gap:8px;font-size:13px;color:#e8e2d4;box-shadow:0 10px 32px rgba(0,0,0,.55)}.preq b{color:var(--gold2)}
-#toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:rgba(15,17,21,.95);border:1px solid var(--gold);color:var(--gold2);padding:8px 14px;border-radius:999px;font-size:12px;z-index:9;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#preqDock{position:absolute;left:50%;top:calc(var(--tbh,52px) + 52px);transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:6px;align-items:center}.preq{background:rgba(12,14,18,.96);border:1px solid var(--gold);border-radius:12px;padding:8px 10px 8px 14px;display:flex;align-items:center;gap:8px;font-size:13px;color:#e8e2d4;box-shadow:0 10px 32px rgba(0,0,0,.55)}.preq b{color:var(--gold2)}
+#toast{position:absolute;left:50%;top:calc(var(--tbh,52px) + 12px);transform:translateX(-50%);background:rgba(15,17,21,.95);border:1px solid var(--gold);color:var(--gold2);padding:8px 14px;border-radius:18px;font-size:12px;z-index:13;opacity:0;transition:opacity .3s;pointer-events:none;width:max-content;max-width:min(92vw,760px);text-align:center;line-height:1.35}
 #toast.show{opacity:1}
 #tip{position:absolute;z-index:7;pointer-events:none;background:rgba(10,12,16,.94);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;max-width:320px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #tip b{display:block;font-family:'Playfair Display',serif;font-size:14px;color:var(--gold2);margin-bottom:3px}#tip .st{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
@@ -132,8 +136,19 @@ body.player #topbar,body.sidehidden #topbar{right:0}
 @media (max-width:900px){:root{--side:min(380px,92vw)}}
 @media (max-width:1500px){#compass{display:none}}
 /* прозорец за спасително хвърляне */
-#saveDock{position:absolute;left:24px;top:62px;z-index:10;width:440px;pointer-events:none}
+/* прозорецът се събира на екрана: редовете с героите се превъртат вътре, а „останалите ✗/✓“ са над тях */
+#saveDock{position:absolute;left:24px;top:62px;z-index:10;width:440px;pointer-events:none;display:flex;flex-direction:column;gap:6px;max-height:calc(100% - 64px)}
+#saveDock>*{flex:none}#saveDock .preq{pointer-events:auto}.sw-preq{display:flex;flex-direction:column;gap:6px}
+#saveDock>.savewin{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.savewin>*{flex:none}
 .savewin{pointer-events:auto;background:linear-gradient(180deg,rgba(19,22,29,.98),rgba(10,12,16,.98));border:1px solid var(--c);border-radius:16px;padding:14px 16px 12px;box-shadow:0 0 46px -8px var(--c),0 24px 70px rgba(0,0,0,.75)}
+.savewin>.sw-rows{flex:1 1 auto;min-height:46px;overflow:auto;scrollbar-width:thin;scrollbar-color:#2a3140 transparent}
+.sw-all{display:flex;align-items:center;gap:6px;margin:8px 0 0;padding:6px 8px 6px 12px;border-radius:10px;background:rgba(255,255,255,.045);font-size:11.5px;color:var(--muted)}.sw-all span{flex:1}
+.savewin.many{padding:11px 14px 10px}.savewin.many .sw-row{padding:4px 0}.savewin.many .sw-b{padding:6px 12px;font-size:12px}.savewin.many .sw-eff{max-height:4.4em}.savewin.many .sw-dc{margin:8px 0 2px;padding:6px 12px}.savewin.many .sw-dc i{font-size:26px}
+.savewin.in .sw-b,.savewin.in .sw-all .btn{animation:swLock .42s linear}
+@keyframes swLock{from{opacity:.35}95%{opacity:.35}to{opacity:1}}
+.sw-next{font-size:11px;color:#f3c977;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-hid{font-style:normal;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-left:7px;font-weight:600}
+.tokinfo{font-size:11.5px;color:#b1ac9f;margin:-2px 0 6px 34px;line-height:1.4}
 .savewin.in{animation:swIn .3s cubic-bezier(.2,.9,.3,1.25)}
 @keyframes swIn{from{opacity:0;transform:translateY(12px) scale(.95)}}
 .sw-head{display:flex;align-items:center;gap:10px}
@@ -155,11 +170,12 @@ body.player #topbar,body.sidehidden #topbar{right:0}
 .sw-b.fail{border-color:#6a2f2a;color:#ffaaa0}.sw-b.fail:hover,.sw-b.fail.on{background:#e0483c;border-color:#e0483c;color:#fff}
 .sw-b.ok{border-color:#1f5a38;color:#8ef0b4}.sw-b.ok:hover,.sw-b.ok.on{background:#2bb866;border-color:#2bb866;color:#06130b}
 .sw-foot{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #1e2430;font-size:11px;color:var(--muted)}
-#saveBanner{position:absolute;left:50%;top:64px;transform:translate(-50%,-14px);z-index:9;display:flex;align-items:baseline;gap:14px;padding:12px 24px;border-radius:999px;background:rgba(10,12,16,.92);border:1px solid var(--c,#c9a24c);box-shadow:0 0 40px -8px var(--c,#c9a24c),0 14px 40px rgba(0,0,0,.6);opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;white-space:nowrap}
+#saveBanner{position:absolute;left:50%;top:calc(var(--tbh,52px) + 12px);transform:translate(-50%,-14px);z-index:9;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 14px;padding:10px 24px;border-radius:24px;width:max-content;max-width:min(94vw,860px);text-align:center;background:rgba(10,12,16,.92);border:1px solid var(--c,#c9a24c);box-shadow:0 0 40px -8px var(--c,#c9a24c),0 14px 40px rgba(0,0,0,.6);opacity:0;transition:opacity .35s,transform .35s;pointer-events:none}
 #saveBanner.show{opacity:1;transform:translate(-50%,0)}
 .sb-k{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
 #saveBanner b{font-family:'Playfair Display',serif;font-size:24px;color:var(--c,#c9a24c)}
-.sb-n{font-size:15px;font-weight:700;color:#efe6cf}
+.sb-n{font-size:15px;font-weight:700;color:#efe6cf;min-width:0}.sb-n em{font-style:normal;color:var(--gold2);text-decoration:underline;text-underline-offset:3px}.sb-more{font-size:11px;letter-spacing:.08em;color:var(--muted)}
+@media (max-width:700px){#saveBanner{padding:7px 14px 8px;gap:0 10px;border-radius:16px}.sb-k{width:100%;letter-spacing:.2em;font-size:9px}#saveBanner b{font-size:19px}.sb-n{font-size:13px;line-height:1.35}}
 #vflash{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0}
 #bFog{display:none !important}
 /* хъб: показалец за стъпката */
@@ -174,10 +190,15 @@ body.player #stepBar,body.sidehidden #stepBar{left:50%}
 body:not(.player) .st-pips .pip{cursor:pointer}
 .st-t small{display:block;font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted)}
 .st-t b{font-family:'Playfair Display',serif;font-weight:500;font-size:18px;color:#efe6cf}
-body.hub #bGrid,body.hub #bFog,body.hub #bRuler,body.hub #bEdit,body.hub #b3D,body.hub #bLight,body.hub #bPM,body.hub #compass,body.hub #sideTabs button[data-p=traps],body.hub #sideTabs button[data-p=tokens]{display:none}
+body.hub #bGrid,body.hub #bFog,body.hub #bRuler,body.hub #bEdit,body.hub #b3D,body.hub #bLight,body.hub #bPM,body.hub #bPO,body.hub #compass,body.hub #sideTabs button[data-p=traps],body.hub #sideTabs button[data-p=tokens]{display:none}
 .btn:disabled{opacity:.4;cursor:default;pointer-events:none}
 /* състояния */
 #condLegend{position:absolute;left:14px;bottom:76px;z-index:5;width:min(340px,62vw);background:rgba(9,10,13,.88);border:1px solid var(--line);border-radius:12px;padding:9px 12px 8px;display:none;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+/* при играчите легендата се свива и отваря с клик; на телефон е свита и не покрива картата */
+body.player #condLegend{pointer-events:auto;max-height:46vh;overflow:auto;scrollbar-width:thin}
+#condLegend.shut{width:auto;padding:5px 9px;bottom:14px;left:10px}
+button.cl-h{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;padding:2px 0;margin:0 0 3px;color:var(--muted);text-align:left}button.cl-h span{flex:1}button.cl-h i{font-style:normal;letter-spacing:.08em;text-transform:none;font-size:10px;color:var(--gold2)}#condLegend.shut button.cl-h{margin:0}
+@media (max-width:700px),(max-height:520px){body.player #condLegend{bottom:14px;left:10px;max-height:40vh}}
 #condLegend.show{display:block}
 #condLegend.mini{width:auto;max-width:min(760px,calc(100% - var(--side) - 28px));bottom:14px;padding:6px 10px}#condLegend.mini.show{display:flex;flex-wrap:wrap;gap:4px 14px}
 .cl-m{display:flex;align-items:center;gap:6px}.cl-m b{font-size:11.5px;font-weight:800;white-space:nowrap}.cl-m i{font-style:normal;font-size:11px;color:#a9a497;white-space:nowrap}
@@ -211,6 +232,7 @@ body.hub #bGrid,body.hub #bFog,body.hub #bRuler,body.hub #bEdit,body.hub #b3D,bo
 /* --- режим Pages: показалци, форми за магии, „Аз съм…“, връзка --- */
 body.player .dmonly{display:none!important}
 body:not(.player) #meSel{display:none}
+#meSel.need{border-color:var(--gold);box-shadow:0 0 0 1px rgba(201,162,75,.35)}#meSel.nudge{animation:meNudge .65s ease-in-out 4}@keyframes meNudge{50%{box-shadow:0 0 0 4px rgba(232,197,108,.75);border-color:var(--gold2)}}.preq .pq-by{font-style:normal;color:var(--muted,#9a9484);font-size:12px}
 body.hub #bSpell{display:none}
 #map.tool-ui{cursor:crosshair}
 #meSel{background:rgba(20,21,27,.8);border:1px solid var(--line);color:var(--text,#e9e4d6);border-radius:8px;padding:5px 6px;font:500 12px Manrope,system-ui,sans-serif;min-width:104px;max-width:140px;pointer-events:auto}
@@ -218,14 +240,14 @@ body.hub #bSpell{display:none}
 #net.ok{color:#8fd49a}#net.warn{color:#f0b35c}
 #topbar.c2 #net{font-size:0;width:9px;height:9px;border-radius:50%;background:#d0604e;flex:none}#topbar.c2 #net.ok{background:#8fd49a}#topbar.c2 #net.warn{background:#f0b35c}
 #bUndo:disabled{opacity:.38;cursor:default}
-#spell{position:absolute;left:10px;top:calc(var(--top) + 6px);z-index:9;display:none;width:min(330px,calc(100vw - 20px));background:rgba(16,17,22,.95);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.65)}
+#spell{position:absolute;left:10px;top:calc(var(--tbh,52px) + 6px);z-index:9;display:none;width:min(330px,calc(100vw - 20px));background:rgba(16,17,22,.95);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.65)}
 #spell.show{display:block}
 #spell .sr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 #spell .sr:last-child{margin-bottom:0}
 #spell .sh{color:#8f8b80;font-size:11px;line-height:1.4;margin-bottom:8px}
 #spell .sw{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
 #spell .sw.on{border-color:#fff}
-#warn{position:absolute;left:50%;top:calc(var(--top) + 8px);transform:translateX(-50%);z-index:30;display:none;max-width:86vw;background:rgba(42,26,16,.95);border:1px solid #a8702a;border-radius:10px;padding:9px 14px;font:600 13px/1.4 system-ui,sans-serif;color:#ffd9a0;text-align:center}
+#warn{position:absolute;left:50%;top:calc(var(--tbh,52px) + 8px);transform:translateX(-50%);z-index:30;display:none;width:max-content;max-width:86vw;background:rgba(42,26,16,.95);border:1px solid #a8702a;border-radius:10px;padding:9px 14px;font:600 13px/1.4 system-ui,sans-serif;color:#ffd9a0;text-align:center}
 #diag{position:absolute;left:10px;bottom:10px;z-index:30;display:none;max-width:70vw;background:rgba(13,14,18,.93);border:1px solid #2a2c36;border-radius:8px;padding:6px 9px;font:11px/1.45 ui-monospace,monospace;color:#9fa3b0;white-space:pre-wrap;pointer-events:none}
 </style>
 </head>
@@ -243,6 +265,7 @@ body.hub #bSpell{display:none}
       <button id="b3D" title="3D миниатюри и билборд фигури (M)">🗿 3D</button>
       <button id="bLight" title="Динамична светлина (L)">🔥 Светлина</button>
       <button id="bPM" title="Как играчите местят пулчетата си от своя екран">🚶 Играчите: свободно</button>
+      <button id="bPO" class="dmonly" onclick="cyclePO()" title="Кои пулчета мести играч от своя екран: само своя герой или всяко (за вечер с отсъстващ играч). Екран без избран герой не мести.">👤 Местят: само своето</button>
       <button id="bFit" title="Събери картата (0)">⤢ Събери</button>
       <button id="bUndo" class="dmonly" title="Една стъпка назад (Ctrl+Z)" disabled>↶ Назад</button>
       <button id="bPtr" title="Сочи (P): кликни или влачи — показалецът остава, докато не кликнеш върху него. Лазерна показалка без смяна на инструмент: дръж Shift и движи мишката, или дръж десния бутон. Задържане или двоен клик на празно място праща сигнал.">☝ Сочи</button>
@@ -293,8 +316,20 @@ body.hub #bSpell{display:none}
 
 <script>
 /* BUILD: смени числото при всяко качване на нова версия — така браузърите взимат новите файлове, а не старите от кеша. */
-window.BUILD='2612231546';
-['core/core.js','core/net.js','core/tools.js','maps/levels.js','core/boot.js'].forEach(f=>{ const s=document.createElement('script'); s.src=f+'?v='+BUILD; s.async=false; document.body.appendChild(s); });
+window.BUILD='2612231815';
+/* съобщение, което остава на екрана, с бутон за презареждане */
+window.__fatal=function(msg){ window.__failed=true; var w=document.getElementById('warn'); if(!w) return; w.textContent=msg+' '; var b=document.createElement('button'); b.className='btn sm'; b.style.marginLeft='6px'; b.textContent='↻ Презареди'; b.onclick=function(){ location.reload(); }; w.appendChild(b); w.style.display='block'; };
+/* основните файлове се зареждат един след друг; който не се изтегли (слаба връзка), се опитва още два пъти, после излиза ясно съобщение */
+(function(){ var F=['core/core.js','core/net.js','core/tools.js','maps/levels.js','core/boot.js'], N={};
+  F.forEach(function(f){ var l=document.createElement('link'); l.rel='preload'; l.as='script'; l.href=f+'?v='+BUILD; document.head.appendChild(l); });
+  function say(t){ var w=document.getElementById('warn'); if(w){ w.textContent=t; w.style.display=t?'block':'none'; } }
+  function one(i){ if(i>=F.length) return; var f=F[i], n=N[f]=(N[f]||0)+1, s=document.createElement('script'); s.src=f+'?v='+BUILD+(n>1?'&r='+n:''); s.async=false;
+    s.onload=function(){ if(n>1&&!window.__failed) say(''); one(i+1); };
+    s.onerror=function(){ s.remove(); if(n<3){ say('Част от играта не се изтегли — опитвам пак…'); setTimeout(function(){ one(i); },800*n); } else __fatal('Играта не се зареди докрай — вероятно слаба връзка.'); };
+    document.body.appendChild(s); }
+  one(0);
+  setTimeout(function(){ if(!window.__ready&&!window.__failed){ window.__slow=true; say('Играта още се зарежда. Ако не тръгне скоро, презареди страницата.'); } },20000);
+})();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">import('./core/mini3d.js?v='+window.BUILD);</script>

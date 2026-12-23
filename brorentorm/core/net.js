@@ -8,10 +8,11 @@
    · Показалци (ptr), сигнали (ping), живо влачене (drag) и камера (cam) не са в състоянието.
    Стаята и хешът са само за Броренторм (отделни от Залата). Ключът е в dm-key.json и не се качва никъде.
    ============================================================ */
-const PG={ room:'vyy8zmef471ibc', dmHash:'4556c1b693d6cb3ff5a0a6119fd7c1fe77c52ac72d3118b87865f5ae2f9ba6c4',
+const PG={ room:ROOM, dmHash:'4556c1b693d6cb3ff5a0a6119fd7c1fe77c52ac72d3118b87865f5ae2f9ba6c4',
   urls:(window.__mqttUrls||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']),
   cl:[], key:null, got:false, chain:Promise.resolve(), fixT:null, bad:false };
 let HYD=false, maxRev=0, myAct=0, pendingSave=false, netT=null, lastPub=0, lastCamTs=0;
+let FATAL=false, netT0=0, offSince=0, dmGone=0, netWasOff=false;
 const PEERS={}, NS={rx:{act:0,dm:0,drag:0},tx:0,pubs:0,snaps:0,err:''};
 
 async function sha256hex(t){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }
@@ -28,9 +29,11 @@ function pgPubState(){ if(IS_PLAYER||!HYD||!PG.key||!pgOn()) return; let j; try{
 const okState=n=>!!n&&n.v===SCHEMA&&!!n.maps&&typeof n.rev==='number';
 function newer(n){ return n.rev>(S.rev|0)||(n.rev===(S.rev|0)&&String(n.wid||'')>String(S.wid||'')); }
 function incoming(n){ if(!okState(n)) return; if(n.rev>maxRev) maxRev=n.rev; if(!newer(n)) return; if(!IS_PLAYER&&drag&&drag.k!=='pan') return;
+  /* първото състояние, което екранът получава, е запазеното: старите реплики, ефекти и стъпки в него не се разиграват наново */
+  if(!PG.first){ PG.first=true; markSeen(n); }
   mergeIncoming(n); if(!IS_PLAYER){ try{ lastJSON=JSON.stringify(S); localStorage.setItem(KEY,lastJSON); }catch(e){} } syncTools(); }
 async function pgState(m){ const st=m&&m.s; if(!okState(st)) return; NS.snaps++;
-  if(IS_PLAYER){ PG.got=true; warn(''); incoming(st); return; }
+  if(IS_PLAYER){ PG.got=true; incoming(st); netStatus(); return; }
   let ok=false; try{ ok=(await sha256hex(PG.key+'|'+JSON.stringify(st)))===m.sig; }catch(e){}
   if(ok){ PG.got=true; incoming(st); }
   else if(st.rev>=(S.rev|0)&&!(st.rev===S.rev&&st.wid===S.wid)){ /* състояние без подписа на Водещия: не се приема и се връща истинското */
@@ -43,34 +46,46 @@ function pgMsg(topic,payload){ let m; try{ m=JSON.parse(payload.toString()); }ca
   else if(t==='ping'){ if(m&&m.id&&m.cid!==CID) pingIn(m); }
   else if(t==='drag'){ if(!m||!m.cid||m.cid===CID||!m.d) return; NS.rx.drag++; pRecv({type:'drag',cid:m.cid,data:m.d}); }
   else if(t==='cam'){ if(IS_PLAYER&&m&&m.ts>lastCamTs&&M){ lastCamTs=m.ts; flyToZone(m.zone); } } }
-function pgUp(){ netLabel(); if(IS_PLAYER){ setTimeout(()=>{ if(!PG.got) warn('Водещият още не е отворил играта. Щом я отвори, картата ще се появи сама.'); },4500); return; }
-  warn(''); setTimeout(()=>{ if(!HYD) hydrated(); if(!(S.rev>0)) save(true); else pgPubState(); beat(); },HYD?1200:2400); }
+function pgUp(){ netStatus(); if(IS_PLAYER){ setTimeout(netStatus,4600); return; }
+  setTimeout(()=>{ if(!HYD) hydrated(); if(!(S.rev>0)) save(true); else pgPubState(); beat(); },HYD?1200:2400); }
 function hydrated(){ if(HYD) return; HYD=true; if(pendingSave){ pendingSave=false; save(true); } netLabel(); }
 function pgStart(){
+  netT0=performance.now();
   if(IS_PLAYER){ HYD=true; warn('Свързване с играта…'); if(PG.bad) toast('Това не е адресът на Водещия — отварям екрана за играчите.'); }
   const sc=document.createElement('script'); sc.src='vendor/mqtt.min.js';
-  sc.onerror=()=>{ warn('Връзката не се зареди. Презареди страницата.'); hydrated(); };
-  sc.onload=()=>{ if(!window.mqtt||typeof mqtt.connect!=='function'){ warn('Връзката не се зареди. Презареди страницата.'); hydrated(); return; }
+  sc.onerror=()=>{ fatal('Връзката с другите екрани не се зареди.'); hydrated(); };
+  sc.onload=()=>{ if(!window.mqtt||typeof mqtt.connect!=='function'){ fatal('Връзката с другите екрани не се зареди.'); hydrated(); return; }
     PG.urls.forEach((u,i)=>{ let c; try{ c=mqtt.connect(u,{clientId:'br'+CID+i+Math.random().toString(36).slice(2,6),clean:true,keepalive:30,reconnectPeriod:2500,connectTimeout:9000,queueQoSZero:false,resubscribe:false}); }catch(e){ NS.err=String(e).slice(0,80); return; }
       c._u=u; PG.cl.push(c);
       c.on('connect',()=>{ c.subscribe(pgTopic('#'),{qos:1},err=>{ if(err){ NS.err='абонамент: '+String(err.message||err).slice(0,60); return; } pgUp(); }); });
-      c.on('message',pgMsg); c.on('close',()=>netLabel()); c.on('error',e=>{ NS.err=String(e&&e.message||e).slice(0,80); }); }); };
+      c.on('message',pgMsg); c.on('close',()=>netStatus()); c.on('error',e=>{ NS.err=String(e&&e.message||e).slice(0,80); }); }); };
   document.head.appendChild(sc);
-  setTimeout(()=>{ if(pgOn()) return; if(!HYD) hydrated(); warn(IS_PLAYER?'Няма връзка с играта. Провери интернета и презареди страницата.':'Няма връзка — промените не стигат до играчите. Провери интернета; страницата ще се свърже сама.'); },10000);
+  setTimeout(()=>{ if(!pgOn()&&!HYD) hydrated(); netStatus(); },10000);
   /* запазеното състояние се опреснява редовно: реле, което го е изгубило или е било изключено, го получава пак */
   setInterval(()=>{ if(!IS_PLAYER&&HYD&&pgOn()) pgPubState(); },20000);
-  setInterval(()=>{ beat(); netLabel(); },3000); }
+  setInterval(()=>{ beat(); netStatus(); },3000); }
 
 /* ---------- Няколко екрана на Водещия: заявките на играчите записва само последно ползваният ---------- */
-function seePeer(cid,act){ if(!cid||cid===CID) return; const was=!!PEERS[cid]&&Date.now()-PEERS[cid].seen<10000; PEERS[cid]={act:+act||0,seen:Date.now()}; if(!was){ netLabel(); beat(); } }
+function seePeer(cid,act){ if(!cid||cid===CID) return; const was=!!PEERS[cid]&&Date.now()-PEERS[cid].seen<10000; PEERS[cid]={act:+act||0,seen:Date.now()}; if(!was){ netStatus(); beat(); } }
 function dmPeers(){ const t=Date.now(); return Object.keys(PEERS).filter(k=>t-PEERS[k].seen<10000); }
 function isLeader(){ for(const k of dmPeers()){ const a=PEERS[k].act||0; if(a>myAct||(a===myAct&&k>CID)) return false; } return true; }
 function beat(){ if(IS_PLAYER) return; pgPub('dm',{cid:CID,act:myAct}); }
 function touch(){ if(IS_PLAYER) return; const t=Date.now(), first=t-myAct>1500; myAct=t; if(first) beat(); }
 addEventListener('pointerdown',touch,true); addEventListener('keydown',touch,true);
-function netLabel(){ const el=document.getElementById('net'); if(!el) return; const on=pgOn(), n=IS_PLAYER?0:dmPeers().length; let t=on?(IS_PLAYER?'свързан':(HYD?'синхронизация':'зареждане…')):'офлайн'; if(n) t+=' · Водещ ×'+(n+1);
-  el.textContent=t; el.title=n?('Отворени са '+(n+1)+' екрана на Водещия. Ходовете на играчите записва екранът, който си ползвал последно.'):''; el.classList.toggle('ok',on&&HYD&&!n); el.classList.toggle('warn',n>0); }
-function warn(t){ const el=document.getElementById('warn'); if(!el) return; el.textContent=t||''; el.style.display=t?'block':'none'; }
+/* при играчите „свързан“ значи, че и екранът на Водещия е на линия (той се обажда на всеки 3 секунди) */
+function netLabel(){ const el=document.getElementById('net'); if(!el) return; const on=pgOn(), n=IS_PLAYER?0:dmPeers().length, dm=!IS_PLAYER||dmPeers().length>0; let t=on?(IS_PLAYER?(dm?'свързан':'без Водещ'):(HYD?'синхронизация':'зареждане…')):'офлайн'; if(n) t+=' · Водещ ×'+(n+1);
+  el.textContent=t; el.title=n?('Отворени са '+(n+1)+' екрана на Водещия. Ходовете на играчите записва екранът, който си ползвал последно.'):(IS_PLAYER&&on&&!dm?'Свързан си, но екранът на Водещия не е на линия.':''); el.classList.toggle('ok',on&&HYD&&!n&&dm); el.classList.toggle('warn',n>0||(on&&!dm)); }
+function warn(t){ if(FATAL) return; const el=document.getElementById('warn'); if(!el) return; el.textContent=t||''; el.style.display=t?'block':'none'; }
+/* съобщение, което остава на екрана, с бутон за презареждане */
+function fatal(msg){ FATAL=true; if(window.__fatal) window.__fatal(msg); }
+/* състоянието на връзката с думи, на двата екрана: няма връзка · Водещият още не е отворил играта · Водещият не е на линия */
+function netStatus(){ netLabel(); if(FATAL||!netT0) return; const on=pgOn(), now=performance.now(); let t='';
+  if(on){ if(netWasOff){ netWasOff=false; toast('Връзката е възстановена.'); } offSince=0; } else if(!offSince) offSince=now;
+  if(!on){ if(now-offSince>5000&&now-netT0>9000){ netWasOff=true; t=IS_PLAYER?'Няма връзка с играта. Провери интернета — страницата ще се свърже сама.':'Няма връзка — промените не стигат до играчите. Провери интернета; страницата ще се свърже сама.'; } else if(IS_PLAYER&&!PG.got) t='Свързване с играта…'; }
+  else if(IS_PLAYER){ const dm=dmPeers().length>0; if(dm) dmGone=0; else if(!dmGone) dmGone=now;
+    if(!PG.got) t=now-netT0>4500?'Водещият още не е отворил играта. Щом я отвори, картата ще се появи сама.':'Свързване с играта…';
+    else if(!dm&&now-dmGone>9000) t='Водещият не е на линия в момента. Играта ще продължи сама, щом се върне.'; }
+  warn(t); }
 
 /* ---------- Зареждане и запис ---------- */
 function load(){ let st=null; if(!IS_PLAYER){ try{ const j=localStorage.getItem(KEY); if(j) st=JSON.parse(j); }catch(e){} } /* играчът винаги тръгва от това, което издаде Водещият */
@@ -104,6 +119,6 @@ function undo(){ if(IS_PLAYER||!HIST.length) return; touch(); const j=HIST.pop()
 function diagText(){ const pe=dmPeers().length; let sz=0; try{ sz=JSON.stringify(S).length; }catch(e){}
   return 'релета: '+(PG.cl.length?PG.cl.map(c=>{ let h=c._u; try{ h=new URL(c._u).host.replace(/^broker\./,'').replace(/:\d+$/,''); }catch(e){} return h+(c.connected?' ✓':' ✗'); }).join(' · '):'няма')+(HYD?'':' · зарежда…')
     +'\nполучени: заявки '+NS.rx.act+', Водещ '+NS.rx.dm+', влачене '+NS.rx.drag+', състояния '+NS.snaps+' · пратени '+NS.tx+' · публикувани състояния '+NS.pubs+' · версия '+(S?S.rev:0)+' · '+Math.round(sz/1024)+' KB'
-    +'\nекрани на Водещия: '+(pe+(IS_PLAYER?0:1))+(IS_PLAYER?'':(isLeader()?' · този записва ходовете на играчите':' · ходовете записва друг екран'))+(NS.err?'\nбележка: '+NS.err:''); }
+    +'\nекрани на Водещия: '+(pe+(IS_PLAYER?0:1))+(IS_PLAYER?'':(isLeader()?' · този записва ходовете на играчите':' · ходовете записва друг екран'))+'\nстая: '+(IS_LOCAL?'местна проба ('+ROOM.slice(ROOM0.length+1)+') — не е истинската игра':'на играта')+(NS.err?'\nбележка: '+NS.err:''); }
 let diagOn=false; setInterval(()=>{ const d=document.getElementById('diag'); if(!d) return; d.style.display=diagOn?'block':'none'; if(diagOn) d.textContent=diagText(); },1000);
 addEventListener('keydown',e=>{ const tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA') return; if(e.shiftKey&&(e.key==='D'||e.key==='Д'||e.code==='KeyD')) diagOn=!diagOn; });

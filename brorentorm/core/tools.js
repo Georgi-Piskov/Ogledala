@@ -16,7 +16,7 @@ let MEID=''; try{ MEID=localStorage.getItem('brorentorm_me')||''; }catch(e){}
 const GUESTC=['#f08a5d','#6fd3ff','#b8e986','#f5d76e','#c39bd3','#7fdbca'][Math.floor(hsh(CID)*6)];
 function ME(){ if(!IS_PLAYER) return {name:'Водещ',color:'#e8c56c'}; const h=PCS.find(h=>h.id===MEID); return h?{name:h.name,color:h.color}:{name:'Гост',color:GUESTC}; }
 function syncMe(){ const el=document.getElementById('meSel'); if(!el||el.dataset.done===MEID+'|1') return; el.dataset.done=MEID+'|1';
-  el.innerHTML='<option value="">Аз съм…</option>'+PCS.map(h=>`<option value="${h.id}"${h.id===MEID?' selected':''}>${esc(h.name)}</option>`).join(''); }
+  el.classList.toggle('need',IS_PLAYER&&!MEID); el.innerHTML='<option value="">Аз съм…</option>'+PCS.map(h=>`<option value="${h.id}"${h.id===MEID?' selected':''}>${esc(h.name)}</option>`).join(''); if(typeof fitTopbar==='function') fitTopbar(); }
 
 const ptrCell=cellPx, ptrLabel=uiLabel;   /* блокът надолу е един и същ в Броренторм и в Залата; разликата е само в тези две имена и curMap */
 /* ---------- Показалци и сигнали (не се пазят — виждат се, докато траят) ----------
@@ -128,7 +128,7 @@ function drawShapes(now){ if(!M||M.kind!=='battle') return; const list=SH(); if(
     const gp=gripPos(o,g), gr=gripR(); if(g.at){ ctx.globalAlpha=.7; ctx.lineWidth=Math.max(1/cam.s,cs*.02); ctx.beginPath(); ctx.moveTo(g.x,g.y); ctx.lineTo(gp[0],gp[1]); ctx.stroke(); }
     ctx.globalAlpha=1; ctx.beginPath(); ctx.arc(gp[0],gp[1],gr,0,7); ctx.fillStyle=col; ctx.fill(); ctx.lineWidth=Math.max(1.5/cam.s,gr*.2); ctx.strokeStyle='#14110c'; ctx.stroke();
     ctx.fillStyle='#14110c'; ctx.font=`700 ${gr*1.15}px system-ui,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(g.at?'⚓':'✦',gp[0],gp[1]+gr*.06); ctx.restore();
-    const hits=shHits(o,g); labs.push([g.z+' ф'+(hits.length?' · '+hits.join(', '):''),gp[0],gp[1]-gr*1.45,col]); }); labs.forEach(l=>pill(l[0],l[1],l[2],l[3])); }
+    const hits=shHits(o,g); labs.push([(o.by?o.by+' · ':'')+g.z+' ф'+(hits.length?' · '+hits.join(', '):''),gp[0],gp[1]-gr*1.45,col]); }); labs.forEach(l=>pill(l[0],l[1],l[2],l[3])); }
 function drawShapeSel(o,now){ const g=shGeom(o), hr=handleR(), tp=tipPos(g), dp=delPos(g), col=(SPC[o.c]||SPC[0])[1];
   ctx.save(); ctx.setLineDash([7/cam.s,5/cam.s]); ctx.lineDashOffset=-now/60; ctx.lineWidth=1.6/cam.s; ctx.strokeStyle='#fff'; shPath(g); ctx.stroke(); ctx.setLineDash([]);
   if(canShape()){ ctx.beginPath(); ctx.arc(tp[0],tp[1],hr,0,7); ctx.fillStyle='#fff'; ctx.fill(); ctx.lineWidth=Math.max(1.5/cam.s,hr*.16); ctx.strokeStyle=col; ctx.stroke(); ctx.fillStyle='#14110c'; ctx.font=`700 ${hr*1.15}px system-ui,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(g.t==='c'?'↔':'⤢',tp[0],tp[1]+hr*.06);
@@ -161,7 +161,7 @@ function shapeHit(x,y,selOnly){ const so=selShape?shFind(selShape):null;
 
 /* ---------- Мишка / пръст: ядрото пита тези три функции преди своята обработка ---------- */
 function setUT(t){ if(t&&tool!=='pan') setTool(tool); UT=t; syncTools();
-  if(t==='ptr') toast('Сочиш: кликни или влачи по картата. Показалецът остава там, докато не кликнеш върху него. Shift + мишката = лазерна показалка.'); else if(t&&t.place) toast('Кликни на картата, където започва магията ('+SPT[t.place]+', '+SPUI.z+' ф).'); }
+  if(t==='ptr') toast(TOUCH?'Сочиш: докосни или влачи по картата. Показалецът остава там, докато не го докоснеш.':'Сочиш: кликни или влачи по картата. Показалецът остава там, докато не кликнеш върху него. Shift + мишката = лазерна показалка.'); else if(t&&t.place) toast('Кликни на картата, където започва магията ('+SPT[t.place]+', '+SPUI.z+' ф).'); }
 function uiCursor(){ return UT?'crosshair':''; }
 function ptrHit(x,y){ const mp=curMap(); for(const k in PTRS){ if(IS_PLAYER&&k!==CID) continue; const pp=PTRS[k]; if(pp.gone||pp.l||pp.map!==mp) continue; if(Math.hypot(x-pp.x,y-pp.y)<=ptrR()*1.6) return k; } return null; }
 function uiDown(e,x,y){ clearTimeout(lpT);
@@ -196,13 +196,13 @@ function uiUp(e,x,y){ clearTimeout(lpT);
 cv.addEventListener('pointercancel',()=>{ clearTimeout(lpT); udrag=null; if(laser&&laser.by==='btn') laserEnd(); });
 cv.addEventListener('pointerleave',()=>{ if(laser&&laser.by==='key') laserEnd(); });
 cv.addEventListener('dblclick',e=>{ if(!M||UT||tool!=='pan') return; const [x,y]=toWorld(e.clientX,e.clientY); if(M.kind==='battle'&&(tokenAt(x,y)||trapAt(x,y)||shapeHit(x,y))) return; if(hook('hover',x,y,false)) return; if(!IS_PLAYER&&M.plates&&!M.plates.none&&plateAt(M,x,y)) return; ping(x,y); });
-addEventListener('keydown',e=>{ const tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT') return; const k=e.key.toLowerCase();
-  if(!IS_PLAYER&&(e.ctrlKey||e.metaKey)&&(k==='z'||k==='я')){ e.preventDefault(); undo(); return; }
+addEventListener('keydown',e=>{ const tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT') return; const k=keyOf(e);
+  if(!IS_PLAYER&&(e.ctrlKey||e.metaKey)&&k==='z'){ e.preventDefault(); undo(); return; }
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(e.key==='Escape'){ if(UT) setUT(null); document.getElementById('spell').classList.remove('show'); closeAsk(); syncTools(); return; }
   if((e.key==='Delete'||e.key==='Backspace')&&selShape){ if(canShape()) delShape(selShape); return; }
-  if(k==='p'||k==='п'){ setUT(UT==='ptr'?null:'ptr'); return; }
-  if((k==='c'||k==='ц')&&M&&M.kind==='battle'){ document.getElementById('bSpell').click(); return; } });
+  if(k==='p'){ setUT(UT==='ptr'?null:'ptr'); return; }
+  if(k==='c'&&M&&M.kind==='battle'){ document.getElementById('bSpell').click(); return; } });
 
 /* ---------- Панелът с форми и бутоните в горната лента ---------- */
 function syncSpellUI(){ const box=document.getElementById('spell'); if(!box) return; const so=selShape?shFind(selShape):null, z=so?PS(so).z:SPUI.z, c=so?so.c:SPUI.c, t=UT&&UT.place?UT.place:(so?so.t:null);
@@ -215,7 +215,7 @@ function initTools(){ const box=document.getElementById('spell');
     if(b.dataset.st){ if(!canShape()){ toast('Водещият е спрял действията засега.'); return; } setUT(UT&&UT.place===b.dataset.st?null:{place:b.dataset.st}); }
     else if(b.dataset.sz){ SPUI.z=+b.dataset.sz; if(so&&canShape()) shapeSet(so.id,{z:SPUI.z},true); }
     else if(b.dataset.sc){ SPUI.c=+b.dataset.sc; if(so&&canShape()) shapeSet(so.id,{c:SPUI.c},true); }
-    else if(b.id==='spClr'&&!IS_PLAYER){ if(SH().length){ MS().shapes=[]; selShape=null; save(true); toast('Формите са изчистени. „Назад“ ги връща.'); } }
+    else if(b.id==='spClr'&&!IS_PLAYER){ const n=SH().length; if(n) askConfirm({icon:'✦',title:'Изчистваш всички форми?',text:(n===1?'Една форма':n+' форми')+' на тази карта. „↶ Назад“ ги връща.',yes:'Изчисти',onYes:()=>{ MS().shapes=[]; selShape=null; save(true); syncSpellUI(); toast('Формите са изчистени.'); }}); }
     else if(b.id==='ptClr'&&!IS_PLAYER){ Object.keys(PTRS).forEach(ptrRemove); }
     syncSpellUI(); });
   document.getElementById('bSpell').onclick=()=>{ box.classList.toggle('show'); if(!box.classList.contains('show')&&UT&&UT.place) setUT(null); syncTools(); };

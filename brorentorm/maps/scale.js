@@ -25,7 +25,7 @@ const SCALE_ITEMS=[
   {id:'cskull',n:'Кристален череп',z:.95},{id:'pearls',n:'Перлени нанизи',z:.85},{id:'tusk',n:'Бивник с резба',z:1.35},{id:'feather',n:'Перо',z:.9},
   {id:'skull',n:'Череп',z:.9},{id:'letter',n:'Писмо',z:.7},{id:'hair',n:'Кичур коса',z:.66},{id:'candle',n:'Свещ',z:.85},
   {id:'hourglass',n:'Пясъчен часовник',z:.95},{id:'conch',n:'Раковина',z:.95},{id:'idol',n:'Идол от слонова кост',z:.9},{id:'lily',n:'Цвете',z:.95},
-  {id:'eye',n:'Око от статуя',z:.66},{id:'pebble',n:'Речно камъче',z:.56},{id:'needle',n:'Игла с конец',z:.6},{id:'tooth',n:'Млечен зъб',z:.5},
+  {id:'eye',n:'Око от статуя',z:.5,lie:{r:-.5,fy:.58}},{id:'pebble',n:'Речно камъче',z:.56},{id:'needle',n:'Игла с конец',z:.6},{id:'tooth',n:'Млечен зъб',z:.5},
   {id:'scallop',n:'Мидена черупка',z:.62},{id:'ring',n:'Костен пръстен',z:.52},{id:'dice',n:'Зарове',z:.56},{id:'key',n:'Костен ключ',z:.6},
   {id:'vial',n:'Стъкленица',z:.6},{id:'bowl',n:'Празна паница',z:.8},{id:'nest',n:'Гнездо с яйце',z:.8},{id:'crown',n:'Корона от рог',z:.95}
 ];
@@ -37,21 +37,22 @@ const SCALE_G0=9;             // камъни на блюдото в начал�
 
 /* ---------- Къде лежат вещите: редове от дъното на залата към нас. y е мястото, на което стъпват; k е размерът на клетка при z=1. ---------- */
 const SCALE_ROWS=[
-  {y:884, x0:8,   x1:142, k:76,  j:.3, ids:['hourglass','candle']},                                        // лявата пейка
+  {y:877, x0:62,  x1:96,  k:76,  j:0,  ids:['eye']},                                                       // лявата пейка, зад пясъчния часовник и свещта
+  {y:885, x0:8,   x1:142, k:76,  j:.3, ids:['hourglass','candle']},                                        // лявата пейка
   {y:884, x0:882, x1:1016,k:76,  j:.3, ids:['urn','idol']},                                                // дясната пейка
   {y:938, x0:150, x1:875, k:84,  j:1,  ids:['head','drum','tusk','crown','cskull','block','mill']},        // подът пред подиума
   {y:990, x0:110, x1:915, k:96,  j:.4, ids:['mask','conch','book','lily','pearls','amber','anchor']},      // стъпалата
-  {y:1050,x0:75,  x1:950, k:110, j:.4, ids:['mirror','doll','scallop','feather','lapis','nest','silk','bird']},
+  {y:1050,x0:95,  x1:950, k:110, j:.4, ids:['doll','scallop','feather','lapis','nest','silk','bird']},
   {y:1126,x0:35,  x1:990, k:124, j:.4, ids:['ball','bread','hair','letter','shoe','wheat','hammer']},
-  {y:1207,x0:60,  x1:965, k:134, j:.5, ids:['skull','bowl','heart','pomegr','vial','beads']},              // масата, отзад
-  {y:1244,x0:40,  x1:985, k:150, j:.5, ids:['key','soil','ring','needle','tooth','eye','knife','dice','pebble']} // масата, отпред
+  {y:1207,x0:60,  x1:965, k:134, j:.5, ids:['skull','bowl','mirror','pomegr','vial','beads']},             // масата, отзад
+  {y:1244,x0:40,  x1:985, k:150, j:.5, ids:['key','soil','ring','needle','heart','tooth','knife','dice','pebble']} // масата, отпред
 ];
 function scaleH(n){ const v=Math.sin(n*127.1+311.7)*43758.5453; return v-Math.floor(v); }
 function scaleIdx(id){ return SCALE_ITEMS.findIndex(o=>o.id===id); }
 const SCALE_POS=[], SCALE_ORD=[];
 (function(){ SCALE_ROWS.forEach((r,ri)=>{ r.ids.forEach((id,j)=>{ const i=scaleIdx(id); if(i<0) return; const n=r.ids.length;
     SCALE_POS[i]={x:r.x0+(r.x1-r.x0)*(j+.5)/n+(scaleH(i*3.1)-.5)*14, y:r.y+(scaleH(i*7.7)-.5)*r.k*.16*(r.j==null?1:r.j), s:r.k*SCALE_ITEMS[i].z, row:ri}; }); });
-  SCALE_ITEMS.forEach((o,i)=>{ if(!SCALE_POS[i]) SCALE_POS[i]={x:80+i*18,y:1244,s:120*o.z,row:7}; SCALE_ORD.push(i); });
+  SCALE_ITEMS.forEach((o,i)=>{ if(!SCALE_POS[i]) SCALE_POS[i]={x:80+i*18,y:1244,s:120*o.z,row:8}; SCALE_ORD.push(i); });
   SCALE_ORD.sort((a,b)=>SCALE_POS[a].y-SCALE_POS[b].y||SCALE_POS[a].x-SCALE_POS[b].x); })();
 
 /* ---------- Везната (всичко в пиксели на света 1024x1536) ---------- */
@@ -114,7 +115,7 @@ function scaleTake(i,tok,byP){ if(IS_PLAYER) return; const ms=MS(), sc=ms.scale,
   if(scaleLoc(sc,i).k!=='home'){ if(!byP) toast('Тази вещ не е на мястото си.'); return; }
   if(scaleLimit(sc,tok)){ if(!byP) toast(t.name+' няма повече опити.'); return; }
   sc.held[tok]=i; const P=SCALE_POS[i]; pushFx('scale_take',P.x,P.y,{i,by:tok});
-  log('🖐 <b>'+esc(t.name)+'</b> взима „'+esc(scaleName(i))+'“.'); save(true); scaleRefresh(); }
+  log('🖐 <b>'+esc(t.name)+'</b> взима „'+esc(scaleName(i))+'“.'); save(true); if(!byP) scaleCardClose(); scaleRefresh(); }
 function scaleBack(tok,byP){ if(IS_PLAYER) return; const ms=MS(), sc=ms.scale, t=scaleTok(ms,tok); if(!t||sc.held[tok]==null) return; const i=sc.held[tok]; delete sc.held[tok];
   const P=SCALE_POS[i]; pushFx('scale_back',P.x,P.y,{i,by:tok}); log('↩ <b>'+esc(t.name)+'</b> връща „'+esc(scaleName(i))+'“ на мястото ѝ.'); save(true); scaleRefresh(); }
 function scaleBackAll(){ if(IS_PLAYER) return; const sc=MS().scale; Object.keys(sc.held).forEach(id=>scaleBack(id)); }
@@ -153,6 +154,8 @@ function scaleReset(){ if(IS_PLAYER) return; const ms=MS(), mx=ms.scale?ms.scale
   S.log=(S.log||[]).filter(l=>{ const h=(l&&l.h)||''; return !(/⚖|👁|🖐|↩/.test(h)||tx.some(v=>h.indexOf(v)>=0)); });
   if(S.voice&&tx.indexOf(S.voice.text)>=0) S.voice=null;
   pushFx('scale_reset',W/2,H/2,{}); log('Везната е върната в началото: вещите са по местата си, камъните са шепа.'); save(true); buildSave(); buildPReq(); scaleRefresh(); }
+function scaleAskReveal(){ if(IS_PLAYER) return; askConfirm({icon:'👁',title:'Разкриваш отговора?',text:'Вярната вещ светва на екраните на всички играчи. Не се връща назад без „Отначало“.',yes:'👁 Разкрий',onYes:scaleReveal}); }
+function scaleAskBackAll(){ if(IS_PLAYER) return; const n=Object.keys(MS().scale.held).length; if(!n){ toast('Никой не държи вещ.'); return; } askConfirm({icon:'↩',title:'Връщаш всички вещи?',text:'Вещите в ръцете на героите ('+n+') се връщат по местата си. Опитите остават.',yes:'↩ Върни ги',onYes:scaleBackAll}); }
 function scaleAskReset(){ askConfirm({icon:'↺',title:'Везната отначало?',text:'Вещите се връщат по местата си, опитите се нулират. Настройките остават.',yes:'↺ Отначало',onYes:scaleReset}); }
 function scaleSay(k){ if(IS_PLAYER) return; const t=scaleCfg().txt[k]; if(t) speak(t); }
 function scaleSetMax(v){ if(IS_PLAYER) return; MS().scale.max=Math.max(0,Math.min(20,Math.round(+v||0))); save(true); buildTraps(); }
@@ -216,7 +219,10 @@ function scaleStep(now){ const real=Math.max(0,Math.min(1500,now-(scaleLast||now
   return real; }
 
 /* ---------- Рисуване ---------- */
-function scaleSprite(i,x,y,s,al){ const im=scaleIm.items; if(!scaleHas(im)) return; if(al!=null) ctx.globalAlpha=al; ctx.drawImage(im,(i%SCALE_COLS)*SCALE_CELL,Math.floor(i/SCALE_COLS)*SCALE_CELL,SCALE_CELL,SCALE_CELL,x-s/2,y-s*SCALE_BOT,s,s); if(al!=null) ctx.globalAlpha=1; }
+function scaleSprite(i,x,y,s,al,lie){ const im=scaleIm.items; if(!scaleHas(im)) return; if(al!=null) ctx.globalAlpha=al; const L=lie&&SCALE_ITEMS[i].lie, sx=(i%SCALE_COLS)*SCALE_CELL, sy=Math.floor(i/SCALE_COLS)*SCALE_CELL;
+  if(L){ const h=(SCALE_WH[i]||[200,200])[1]/SCALE_CELL*s; ctx.save(); ctx.translate(x,y-h*L.fy*.5); ctx.rotate(L.r); ctx.scale(1,L.fy); ctx.drawImage(im,sx,sy,SCALE_CELL,SCALE_CELL,-s/2,h/2-s*SCALE_BOT,s,s); ctx.restore(); }
+  else ctx.drawImage(im,sx,sy,SCALE_CELL,SCALE_CELL,x-s/2,y-s*SCALE_BOT,s,s);
+  if(al!=null) ctx.globalAlpha=1; }
 function scaleGem(k,x,y,s,rot){ const im=scaleIm.gems; if(!scaleHas(im)) return; const g=Math.floor(scaleH(k*3.7)*16)%16, c=im.naturalWidth/4; ctx.save(); ctx.translate(x,y); if(rot) ctx.rotate(rot); ctx.drawImage(im,(g%4)*c,Math.floor(g/4)*c,c,c,-s/2,-s/2,s,s); ctx.restore(); }
 function scaleBox(i,p){ const wh=SCALE_WH[i]||[200,200], w=wh[0]/SCALE_CELL*p.s, h=wh[1]/SCALE_CELL*p.s; return {x0:p.x-w/2,x1:p.x+w/2,y0:p.y-h,y1:p.y,w,h}; }
 
@@ -327,8 +333,8 @@ function scaleDrawUnder(now){ const ms=MS(), sc=ms.scale; if(!sc) return; const 
   SCALE_ORD.forEach(i=>{ const d=scaleDisp[i]; if(!d||d.fly||d.k!=='home') return; const b=scaleBox(i,d);
     ctx.fillStyle='rgba(0,0,0,.34)'; ctx.beginPath(); ctx.ellipse(d.x,d.y-2,b.w*.52,Math.max(3,b.w*.09),0,0,7); ctx.fill();
     if(sc.ans===i){ const pu=.5+.5*Math.sin(now/300); ctx.save(); ctx.globalCompositeOperation='lighter'; const g=ctx.createRadialGradient(d.x,d.y-b.h/2,2,d.x,d.y-b.h/2,b.w*1.1); g.addColorStop(0,'rgba(246,220,146,'+(.5+.3*pu)+')'); g.addColorStop(1,'rgba(246,220,146,0)'); ctx.fillStyle=g; ctx.fillRect(d.x-b.w*1.2,d.y-b.h/2-b.w*1.2,b.w*2.4,b.w*2.4); ctx.restore(); }
-    scaleSprite(i,d.x,d.y,d.s);
-    if(i===scaleHov||i===scaleSel){ ctx.save(); ctx.globalCompositeOperation='lighter'; scaleSprite(i,d.x,d.y,d.s,i===scaleSel?.5:.3); ctx.restore(); }
+    scaleSprite(i,d.x,d.y,d.s,null,d.k==='home');
+    if(i===scaleHov||i===scaleSel){ ctx.save(); ctx.globalCompositeOperation='lighter'; scaleSprite(i,d.x,d.y,d.s,i===scaleSel?.5:.3,d.k==='home'); ctx.restore(); }
     const tr=sc.tried[i]; if(tr&&tr.length){ const r=Math.max(4,d.s*.045), x0=d.x-(tr.length-1)*r*1.25; tr.forEach((id,j)=>{ const t=pcs.find(o=>o.id===id); ctx.beginPath(); ctx.arc(x0+j*r*2.5,d.y+r*1.7,r,0,7); ctx.fillStyle=t?t.color:'#999'; ctx.fill(); ctx.lineWidth=Math.max(1,r*.3); ctx.strokeStyle='rgba(12,10,8,.85)'; ctx.stroke(); }); }
     if(i===dmAns){ ctx.save(); ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(232,197,108,.9)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.ellipse(d.x,d.y-b.h/2,b.w*.62+4,b.h*.62+4,0,0,7); ctx.stroke(); ctx.setLineDash([]); ctx.font='700 '+Math.max(13,d.s*.2)+'px Manrope,system-ui,sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#e8c56c'; ctx.strokeStyle='rgba(0,0,0,.8)'; ctx.lineWidth=3; ctx.strokeText('★',d.x,d.y-b.h-8); ctx.fillText('★',d.x,d.y-b.h-8); ctx.restore(); } });
   ctx.restore();
@@ -352,9 +358,11 @@ function scaleDrawOver(now){ const ms=MS(), sc=ms.scale; if(!sc) return; const V
       scaleGem(k,x,y,sz,(scaleH(k*4.3)-.5)*(1.6+f*8)); } } }
 
 /* ---------- Клик и посочване ---------- */
-function scaleItemAt(x,y){ let best=-1; for(let n=SCALE_ORD.length-1;n>=0;n--){ const i=SCALE_ORD[n], d=scaleDisp[i]; if(!d||d.fly) continue; if(d.k==='pan'&&i!==MS().scale.on&&i!==MS().scale.on2) continue; const b=scaleBox(i,d), pad=Math.max(3,5/cam.s);
-    if(x>=b.x0-pad&&x<=b.x1+pad&&y>=b.y0-pad&&y<=b.y1+pad){ if(d.k==='hand') return i; if(best<0) best=i; } }
-  if(best>=0) return best;
+function scaleItemAt(x,y){ let best=-1, near=-1; const pad=Math.max(3,5/cam.s);
+  /* първо точно попадение (най-предната вещ под точката), чак после с малко отстояние — иначе едра вещ „изяжда“ дребната до нея */
+  for(let n=SCALE_ORD.length-1;n>=0;n--){ const i=SCALE_ORD[n], d=scaleDisp[i]; if(!d||d.fly) continue; if(d.k==='pan'&&i!==MS().scale.on&&i!==MS().scale.on2) continue; const b=scaleBox(i,d);
+    if(x>=b.x0-pad&&x<=b.x1+pad&&y>=b.y0-pad&&y<=b.y1+pad){ if(d.k==='hand') return i; if(near<0) near=i; if(best<0&&x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1) best=i; } }
+  if(best>=0) return best; if(near>=0) return near;
   let bd=30/cam.s; SCALE_ORD.forEach(i=>{ const d=scaleDisp[i]; if(!d||d.fly) return; const b=scaleBox(i,d), dd=Math.hypot(x-d.x,y-(d.y-b.h/2)); if(dd<bd){ bd=dd; best=i; } }); return best; }
 function scalePanAt(x,y){ const P=scalePanXY(1); return Math.abs(x-P.x)<SCALE_GEO.R+14&&y>P.y-110&&y<P.y+SCALE_GEO.D+16; }
 function scaleHandAt(x,y){ const p=scalePcs(); for(const t of p){ const h=scaleHandXY(t.id); if(Math.hypot(x-h.x,y-h.y)<32) return t.id; } return ''; }
@@ -373,15 +381,16 @@ function scaleDom(){ if(document.getElementById('scaleCard')) return; const st=d
   st.textContent='#scaleCard{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);z-index:11;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;width:min(360px,94vw)}'
    +'body:not(.player):not(.sidehidden) #scaleCard,body:not(.player):not(.sidehidden) #scaleMsg{left:calc((100% - var(--side))/2)}'
    +'#scaleCard.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}'
+   +'body.scale-on #voice{bottom:auto;top:calc(var(--tbh,52px) + 74px)}'
    +'.sc-win{position:relative;background:linear-gradient(180deg,rgba(30,26,21,.97),rgba(14,13,12,.98));border:1px solid #6b5a3a;border-radius:16px;padding:10px 14px 14px;box-shadow:0 22px 60px rgba(0,0,0,.65),0 0 0 4px rgba(232,197,108,.06);text-align:center;color:var(--text)}'
-   +'.sc-win canvas{width:min(230px,50vw);height:min(230px,50vw);display:block;margin:0 auto}'
+   +'.sc-win canvas{width:min(230px,50vw,34vh);height:min(230px,50vw,34vh);display:block;margin:0 auto}'
    +".sc-name{font:700 22px 'Playfair Display',Georgia,serif;color:#f1e4c4;margin:0 0 6px}"
    +'.sc-st{min-height:22px;font-size:12.5px;color:var(--muted);display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:10px}'
    +'.sc-pip{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:10px;font-weight:800;color:#14110c;border:1px solid rgba(0,0,0,.55)}'
    +'.sc-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.sc-btns .btn{padding:10px 16px;font-size:14px;cursor:pointer}.sc-btns .btn.sm{padding:6px 10px;font-size:12px}.sc-btns .btn.go{border-color:var(--gold);color:var(--gold2)}'
    +'.sc-x,.sc-nav{position:absolute;background:rgba(21,25,33,.7);border:1px solid var(--line);color:var(--text);border-radius:10px;cursor:pointer;font-size:18px;line-height:1}'
    +'.sc-x{right:8px;top:8px;width:32px;height:32px}.sc-nav{top:92px;width:36px;height:56px;font-size:24px}.sc-nav.l{left:8px}.sc-nav.r{right:8px}'
-   +"#scaleMsg{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:9;width:max-content;max-width:min(680px,90vw);padding:12px 22px;border-radius:14px;background:rgba(12,14,18,.94);border:1px solid var(--gold);color:#f1e4c4;font:500 19px/1.4 'Cormorant Garamond',Georgia,serif;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}#scaleMsg.show{opacity:1}";
+   +"#scaleMsg{position:absolute;left:50%;top:44%;transform:translateX(-50%);z-index:9;width:max-content;max-width:min(680px,90vw);padding:12px 22px;border-radius:14px;background:rgba(12,14,18,.94);border:1px solid var(--gold);color:#f1e4c4;font:500 19px/1.4 'Cormorant Garamond',Georgia,serif;text-align:center;opacity:0;transition:opacity .5s;pointer-events:none}#scaleMsg.show{opacity:1}";
   document.head.appendChild(st); const host=document.getElementById('app')||document.body;
   const c=document.createElement('div'); c.id='scaleCard'; host.appendChild(c); const m=document.createElement('div'); m.id='scaleMsg'; host.appendChild(m); }
 function scaleMsg(t){ scaleDom(); const el=document.getElementById('scaleMsg'); if(!el||!t) return; el.textContent=t; el.classList.add('show'); clearTimeout(scaleMsgT); scaleMsgT=setTimeout(()=>el.classList.remove('show'),Math.max(6000,t.length*70)); }
@@ -416,7 +425,7 @@ function scalePanel(){ const ms=MS(), sc=ms.scale; if(!sc) return ''; const c=sc
   const stTxt=sc.stage>=2?'изходът е отворен':sc.stage===1?'окото е на везната — чака пръстта':'върви';
   let h='<div class="card" style="border-color:#5a4320"><div class="zhead"><div class="ticon">⚖</div><div class="tname">Везната</div><span class="pill">'+stTxt+'</span></div>';
   h+='<p class="muted" style="margin:6px 0">Опити общо: <b>'+(sc.total||0)+'</b> · грешни: <b>'+(sc.wrong||0)+'</b> · камъни на блюдото: <b>'+(sc.stage>=1?0:sc.gems)+'</b></p>';
-  h+='<div class="row"><button class="btn sm" id="scaleInv" onclick="scaleSay(\'invite\')">🗣 Покана</button><button class="btn sm" id="scaleRv" onclick="scaleReveal()">👁 Разкрий отговора</button><button class="btn sm" onclick="scaleBackAll()">↩ Върни всички вещи</button><button class="btn sm warn" id="scaleRs" onclick="scaleAskReset()">↺ Отначало</button></div>';
+  h+='<div class="row"><button class="btn sm" id="scaleInv" onclick="scaleSay(\'invite\')">🗣 Покана</button><button class="btn sm" id="scaleRv" onclick="scaleAskReveal()">👁 Разкрий отговора</button><button class="btn sm" id="scaleBa" onclick="scaleAskBackAll()">↩ Върни всички вещи</button><button class="btn sm warn" id="scaleRs" onclick="scaleAskReset()">↺ Отначало</button></div>';
   h+='<p class="muted" style="margin:8px 0 0">Кликни вещ в залата, за да я дадеш на герой; после „Сложи на везната“ тук или върху вещта. Играчите правят същото от своя екран („Аз съм…“).</p></div>';
   // вярната вещ
   h+='<div class="card"><div class="zhead"><div class="ticon">★</div><div class="tname">Вярната вещ</div></div><div class="kv"><div>Вещ</div><div><select id="scaleAns" onchange="scaleSet(\'ans\',this.value,1)" style="max-width:200px">'+SCALE_ITEMS.map(o=>'<option value="'+o.id+'"'+(o.id===c.ans?' selected':'')+'>'+E(o.n)+'</option>').join('')+'</select></div>';
@@ -465,8 +474,8 @@ registerMap({
   traps:[],
   hooks:{
     fresh:scaleFresh,
-    enter(){ scaleDom(); scaleSeq=null; scaleInit=false; scaleLast=0; scaleHov=-1; scaleSel=-1; scaleSig=''; for(const k in scaleDisp) delete scaleDisp[k]; },
-    leave(){ scaleCardClose(); scaleSeq=null; const m=document.getElementById('scaleMsg'); if(m) m.classList.remove('show'); },
+    enter(){ scaleDom(); document.body.classList.add('scale-on'); scaleSeq=null; scaleInit=false; scaleLast=0; scaleHov=-1; scaleSel=-1; scaleSig=''; for(const k in scaleDisp) delete scaleDisp[k]; },
+    leave(){ document.body.classList.remove('scale-on'); scaleCardClose(); scaleSeq=null; const m=document.getElementById('scaleMsg'); if(m) m.classList.remove('show'); },
     grid(){ return true; },
     drawGround:scaleDrawGround, drawUnder:scaleDrawUnder, drawOver:scaleDrawOver,
     panel:scalePanel,

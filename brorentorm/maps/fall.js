@@ -5,6 +5,7 @@
    ============================================================ */
 
 /* ---------- Геометрия (в клетки; светът е 16×16 клетки по 5 фута) ---------- */
+const FALL_RIN=3.3;   /* плочите отвъд този радиус са външният пръстен, който Свиването мачка */
 const FALL_N=16;            // клетки по страна
 const FALL_RP=4;            // радиус на плочата: 40 фута ширина
 const FALL_RK=4.35;         // клетка е част от плочата, ако центърът ѝ е до това разстояние (8×8 без четирите ъгъла)
@@ -24,16 +25,30 @@ const FALL_ST=[
   {n:'Откъсването',  dm:'Подът се откъсва и пада. Нищо не удря този рунд — нека усетят, че плочата се клати под тежестта им.'},
   {n:'Сливиците',    dm:'Две издутини стесняват гърлото отляво и отдясно. Мачкат крайните плочи и всеки, който е в празното от тези страни.'},
   {n:'Гласните струни', dm:'Каменен процеп отгоре надолу. Безопасна е само средната ивица, широка 20 фута. Всичко извън нея се остъргва към средата.'},
-  {n:'Свиването',    dm:'Стените се свиват. Който е в празното, е между стената и ръба на плочата.'},
+  {n:'Свиването',    dm:'Стените се свиват и мачкат външния пръстен на плочата: здравите плочи там се пукат, пукнатите се откъсват. Който е в празното, е между стената и ръба.'},
   {n:'Разклонението',dm:'Гърлото се раздвоява. Плочата върви към трахеята. Насочва се само с тежест: групата трябва да я наклони към хранопровода. Проверката е при следващия рунд.'},
-  {n:'Свиването',    dm:'Хранопроводът преглъща. Стените се свиват отново.'},
+  {n:'Свиването',    dm:'Хранопроводът преглъща. Стените мачкат външния пръстен още веднъж: пукнатото се откъсва.'},
   {n:'Дъното',       dm:'Плочата се разбива в стомаха. Колкото повече плочи липсват, толкова по-тежък е ударът.'}
 ];
+/* Какво носи влизането във всеки етап — показва се на Водещия рунд по-рано като „Следва“. */
+const FALL_NX=['',
+  'Сливиците: Сила 14, 3d6 за всеки в двете крайни колони и за падналите в празното отляво и отдясно. Крайните колони се пукат.',
+  'Гласните струни: Ловкост 15, 4d6 за всеки извън средната ивица от 20 фута; остъргва ги към нея.',
+  'Свиването: външният пръстен на плочата се пука, а пукнатото се откъсва. Сила 14, 3d6 за всеки в празното.',
+  'Разклонението: нищо не удря. Плочата тръгва към трахеята.',
+  'Свиването: външният пръстен се пука или откъсва. Сила 14, 3d6 за всеки в празното.',
+  'Дъното: Ловкост 13 за всички; щетата расте с липсващите плочи.'];
 const FALL_MOB={
   /* дискът на пулчето е почти прозрачен и без букви, за да се вижда образът на слузта; остават червеният кръг и името */
-  cube:{name:'Гълтач',   ini:'', color:'#6fd6b022', hp:63, w:3, icon:'🟩', stat:'Gelatinous Cube'},
-  bub: {name:'Мехур',    ini:'', color:'#e39ab822', hp:52, w:1, icon:'🫧', stat:'Ochre Jelly + летене 30 ф'},
-  eat: {name:'Разяждач', ini:'', color:'#4a4f3a22', hp:68, w:1, icon:'⚫', stat:'Black Pudding'}
+  cube:{name:'Гълтач',   ini:'', color:'#6fd6b022', hp:63, w:3, icon:'🟩', stat:'Gelatinous Cube',
+    info:'КБ 6, скорост 15 ф. Пипало +4: 3d6 киселина. Поглъщане: Ловкост 12, иначе 3d6 киселина и героят е вътре — обездвижен, без въздух, 6d6 в началото на всеки ход на Гълтача; измъкване: действие, Сила 12.',
+    rule:'Тук: тежи за трима и се хлъзга с плячката си.'},
+  bub: {name:'Мехур',    ini:'', color:'#e39ab822', hp:52, w:1, icon:'🫧', stat:'Ochre Jelly + летене 30 ф',
+    info:'КБ 8. Пипало +4: 2d6+2 и 1d6 киселина. Имунитет: мълния и сечащо (от тях се разделя на две).',
+    rule:'Тук: лети в празното, хваща с пипало и дърпа от плочата.'},
+  eat: {name:'Разяждач', ini:'', color:'#4a4f3a22', hp:68, w:1, icon:'⚫', stat:'Black Pudding',
+    info:'КБ 7, скорост 20 ф. Пипало +5: 1d6+3 и 4d8 киселина; немагическа броня губи 1 КБ. Имунитет: киселина, студ, мълния, сечащо (от мълния и сечащо се разделя).',
+    rule:'Тук: всеки рунд пука плочата под себе си.'}
 };
 
 /* ---------- Местни променливи на екрана ---------- */
@@ -50,11 +65,14 @@ function fallZone(ms,key){ if(!key) return 'wall'; const d=fallD(key); if(d<=FAL
 function fallOnPlat(ms,t){ return fallZone(ms,tokCell(t))==='plat'; }
 function fallFree(ms,t){ const z=fallZone(ms,tokCell(t)); return z==='gap'||z==='hole'; }
 function fallXY(key){ const [c,r]=keyCR(key); return plateCenter(M,c,r); }
-function fallAlive(ms){ return ms.tokens.filter(t=>fallZone(ms,tokCell(t))!=='wall'); }
+function fallToks(ms){ return ms.tokens.filter(t=>!t.hidden&&!(t.fk&&t.hp!=null&&t.hp<=0)); }
+function fallAlive(ms){ return fallToks(ms).filter(t=>fallZone(ms,tokCell(t))!=='wall'); }
+function fallN(p){ return p.dmg?p.dmg.total:(p.n||0); }
+function fallNum(v){ return v.toFixed(1).replace('.',','); }
 function fallNames(list){ return list.map(t=>esc(t.name)).join(', '); }
 
 /* Наклон: сборът от тежестите по разстояние от средата, в „клетки“. Над 1 плочата хлъзга. */
-function fallTilt(ms){ let x=0,y=0; ms.tokens.forEach(t=>{ const k=tokCell(t); if(fallZone(ms,k)!=='plat') return; const o=fallOff(k), w=t.fw||1; x+=w*o[0]; y+=w*o[1]; }); x/=8; y/=8; return {x,y,m:Math.hypot(x,y)}; }
+function fallTilt(ms){ let x=0,y=0; fallToks(ms).forEach(t=>{ const k=tokCell(t); if(fallZone(ms,k)!=='plat') return; const o=fallOff(k), w=t.fw||1; x+=w*o[0]; y+=w*o[1]; }); x/=8; y/=8; return {x,y,m:Math.hypot(x,y)}; }
 function fallDir8(v){ const a=Math.atan2(v.y,v.x); return [Math.round(Math.cos(a)),Math.round(Math.sin(a))]; }
 function fallDirName(d){ return ({'1,0':'надясно','-1,0':'наляво','0,1':'надолу','0,-1':'нагоре','1,1':'надолу и надясно','-1,1':'надолу и наляво','1,-1':'нагоре и надясно','-1,-1':'нагоре и наляво'})[d[0]+','+d[1]]||''; }
 
@@ -66,17 +84,18 @@ function fallShove(ms,t,dx,dy,n){ const x0=t.x,y0=t.y; let k=tokCell(t); if(!k) 
 /* Пукнатина или откъсване на плоча */
 function fallCrack(ms,key,notes,hard){ const f=ms.fall; if(fallD(key)>FALL_RK) return; const st=fallCellSt(ms,key); if(st>=2) return;
   const nst=hard?2:st+1; f.cells[key]=nst; const [x,y]=fallXY(key);
-  if(nst>=2){ pushFx('fall_break',x,y,{}); const on=ms.tokens.filter(t=>tokCell(t)===key); if(notes) notes.push('Плоча се откъсна'+(on.length?' под '+fallNames(on)+' — вече пада свободно':'')+'.'); }
+  if(nst>=2){ pushFx('fall_break',x,y,{}); const on=fallToks(ms).filter(t=>tokCell(t)===key); if(notes) notes.push('Плоча се откъсна'+(on.length?' под '+fallNames(on)+' — вече пада свободно':'')+'.'); }
   else pushFx('fall_chip',x,y,{}); }
 
 /* ---------- Управление от Водещия ---------- */
 function fallStart(){ if(IS_PLAYER) return; const f=MS().fall; if(f.on&&!f.done) return; Object.assign(f,{on:true,done:false,stage:0,breath:1,rocks:[],rt:0,coughs:0});
   pushFx('fall_start',W/2,H/2,{}); speak('Хапката слиза. Ние преглъщаме.'); log('🍖 <b>Плочата се откъсва.</b> Падането започва.','warn'); save(true); buildTraps(); }
-function fallReset(){ if(IS_PLAYER) return; const ms=MS(); ms.fall=null; fallFresh(ms); ms.pend=(ms.pend||[]).filter(p=>!/^fall_/.test(p.kind));
+function fallReset(){ if(IS_PLAYER) return; const ms=MS(); ms.fall=null; fallFresh(ms); ms.round=0; ms.trails={}; ms.pend=(ms.pend||[]).filter(p=>!/^fall_/.test(p.kind));
   ms.tokens=ms.tokens.filter(t=>!t.fk); ms.tokens.filter(t=>t.type==='pc').forEach((t,i)=>{ const p=M.start(i); const k=plateAt(M,p[0]*W,p[1]*H); if(k) moveTokTo(t,k); if(t.cond) delete t.cond.prone; });
   buildTokens(); log('Гърлото е върнато в началото: плочата е цяла, слузите ги няма, героите са в средата.'); save(true); buildTraps(); buildSave(); }
 function fallStage(d){ if(IS_PLAYER) return; const f=MS().fall; f.stage=Math.max(0,Math.min(FALL_ST.length-1,f.stage+d)); f.done=false; log('Етап: '+FALL_ST[f.stage].n+' (сменен на ръка).'); save(true); buildTraps(); }
-function fallForkPass(){ if(IS_PLAYER) return; const f=MS().fall; f.forkOk=true; log('Разклонението ще бъде минато без проверка.'); save(true); buildTraps(); }
+function fallForkPass(){ if(IS_PLAYER) return; const f=MS().fall; f.forkOk=!f.forkOk; log(f.forkOk?'Разклонението ще бъде минато без проверка.':'Разклонението пак се решава от тежестта.'); save(true); buildTraps(); }
+function fallResetAsk(){ if(confirm('Гърлото започва отначало: плочата става цяла, слузите изчезват, героите се връщат в средата.')) fallReset(); }
 function fallCellCycle(key){ if(IS_PLAYER) return; const ms=MS(); if(fallD(key)>FALL_RK) return; const st=(fallCellSt(ms,key)+1)%3; if(st) ms.fall.cells[key]=st; else delete ms.fall.cells[key];
   const [x,y]=fallXY(key); if(st===2) pushFx('fall_break',x,y,{}); else if(st===1) pushFx('fall_chip',x,y,{}); save(true); buildTraps(); }
 function fallSpawn(kind){ if(IS_PLAYER) return; const ms=MS(), mob=FALL_MOB[kind]; if(!mob) return;
@@ -91,51 +110,57 @@ function fallSpawn(kind){ if(IS_PLAYER) return; const ms=MS(), mob=FALL_MOB[kind
 
 /* ---------- Рунд ---------- */
 function fallRound(ms,notes){ const f=ms.fall; if(!f||!f.on||f.done) return; const cx=W/2, cy=H/2;
+  // 0. Убитите слузи се разтичат
+  const dead=ms.tokens.filter(t=>t.fk&&t.hp!=null&&t.hp<=0); if(dead.length){ ms.tokens=ms.tokens.filter(t=>!dead.includes(t)); notes.push(fallNames(dead)+' се разтича и изчезва.'); buildTokens(); }
   // 1. Камъните, които хвърляха сянка, падат
-  (f.rocks||[]).forEach(key=>{ if(fallD(key)>FALL_RK||fallCellSt(ms,key)>=2) return; const [x,y]=fallXY(key); const tg=ms.tokens.filter(t=>tokCell(t)===key);
-    pushFx('fall_rock',x,y,{}); fallCrack(ms,key,notes); if(tg.length) newPend('fall_rock',tg,{x,y,key,dc:14,dexpr:'3d6',n:roll('3d6').total}); });
+  (f.rocks||[]).forEach(key=>{ if(fallD(key)>FALL_RK||fallCellSt(ms,key)>=2) return; const [x,y]=fallXY(key); const tg=fallToks(ms).filter(t=>tokCell(t)===key);
+    pushFx('fall_rock',x,y,{}); fallCrack(ms,key,notes); if(tg.length) newPend('fall_rock',tg,{x,y,key,dc:14,dexpr:'3d6',dmg:roll('3d6')}); });
   f.rocks=[];
   // 2. Разяждачите ядат плочата под себе си
-  ms.tokens.filter(t=>t.fk==='eat').forEach(t=>{ const k=tokCell(t); if(fallZone(ms,k)==='plat'){ fallCrack(ms,k,notes); notes.push(esc(t.name)+' разяжда плочата под себе си.'); } });
+  fallToks(ms).filter(t=>t.fk==='eat').forEach(t=>{ const k=tokCell(t); if(fallZone(ms,k)==='plat'){ fallCrack(ms,k,notes); notes.push(esc(t.name)+' разяжда плочата под себе си.'); } });
   // 3. Разклонението се решава, преди да продължим надолу
   if(f.stage===4){ const tl=fallTilt(ms); const ok=f.forkOk||tl.x*f.fork>=1; f.forkOk=false;
     if(!ok){ f.coughs=(f.coughs||0)+1; f.stage=1; f.breath=2; const all=fallAlive(ms);
       pushFx('fall_cough',cx,cy,{}); speak('Хапката тръгна накриво.'); notes.push('<b>Грешната тръба.</b> Богът се закашля и изстрелва плочата нагоре — обратно при Сливиците.');
-      newPend('fall_cough',all,{x:cx,y:cy,dc:14,dexpr:'3d8',n:roll('3d8').total}); fallNewRocks(ms); return; }
+      newPend('fall_cough',all,{x:cx,y:cy,dc:14,dexpr:'3d8',dmg:roll('3d8')}); fallNewRocks(ms); return; }
     notes.push('Плочата се плъзга в <b>хранопровода</b>.'); }
   // 4. Следващият пръстен на гърлото
   f.stage=Math.min(FALL_ST.length-1,f.stage+1); notes.push('Гърлото: <b>'+FALL_ST[f.stage].n+'</b>.'); fallEnter(ms,f.stage,notes);
   if(f.done) return;
   // 5. Дъхът се обръща
   f.breath=f.breath===1?2:1;
-  if(f.breath===2){ const edge=ms.tokens.filter(t=>{ const k=tokCell(t); if(fallZone(ms,k)!=='plat') return false; const [c,r]=keyCR(k); return [[1,0],[-1,0],[0,1],[0,-1]].some(d=>fallZone(ms,(c+d[0])+','+(r+d[1]))!=='plat'); });
+  if(f.breath===2){ const edge=fallToks(ms).filter(t=>{ const k=tokCell(t); if(fallZone(ms,k)!=='plat') return false; const [c,r]=keyCR(k); return [[1,0],[-1,0],[0,1],[0,-1]].some(d=>fallZone(ms,(c+d[0])+','+(r+d[1]))!=='plat'); });
     notes.push('<b>Издишване.</b> Тласък нагоре: падналите в празното стъпват обратно на ръба с половината си движение.');
     pushFx('fall_gust',cx,cy,{out:1}); if(edge.length) newPend('fall_gust',edge,{x:cx,y:cy,dc:12}); }
   else { notes.push('<b>Вдишване.</b> Тегли надолу: стрелбата е с неизгодна позиция, летящите кацат в края на хода си или падат, скоковете са двойни.'); pushFx('fall_gust',cx,cy,{out:0}); }
   // 6. Плочата се хлъзга натам, накъдето тежи
-  const tl=fallTilt(ms); if(tl.m>=1){ const d=fallDir8(tl), n=tl.m>=2.2?2:1; const on=ms.tokens.filter(t=>fallOnPlat(ms,t));
+  const tl=fallTilt(ms); if(tl.m>=1){ const d=fallDir8(tl), n=tl.m>=2.2?2:1; const on=fallToks(ms).filter(t=>fallOnPlat(ms,t));
     notes.push('Плочата се накланя '+fallDirName(d)+(n>1?' — силно':'')+'.'); if(on.length) newPend('fall_slide',on,{x:cx,y:cy,dc:n>1?14:12,dx:d[0],dy:d[1],n}); }
   // 7. Нови сенки
   fallNewRocks(ms); }
 function fallNewRocks(ms){ const f=ms.fall; const pool=fallPlatKeys().filter(k=>fallZone(ms,k)==='plat'); const n=Math.min(pool.length,f.stage>=3?3:2); f.rocks=[];
-  for(let i=0;i<n;i++){ const j=Math.floor(Math.random()*pool.length); f.rocks.push(pool.splice(j,1)[0]); } f.rt=Date.now(); }
+  // едната сянка винаги пада върху герой: средата на плочата не е безопасна
+  const occ=pool.filter(k=>fallToks(ms).some(t=>t.type==='pc'&&tokCell(t)===k)); if(occ.length&&n>0){ const k=occ[Math.floor(Math.random()*occ.length)]; f.rocks.push(k); pool.splice(pool.indexOf(k),1); }
+  while(f.rocks.length<n&&pool.length){ const j=Math.floor(Math.random()*pool.length); f.rocks.push(pool.splice(j,1)[0]); } f.rt=Date.now(); }
 
 function fallEnter(ms,st,notes){ const f=ms.fall, cx=W/2, cy=H/2;
   if(st===1){ fallPlatKeys().forEach(k=>{ if(Math.abs(fallOff(k)[0])>=3.5) fallCrack(ms,k,notes); });
-    const tg=ms.tokens.filter(t=>{ const k=tokCell(t), z=fallZone(ms,k); if(z==='wall') return false; const o=fallOff(k); return Math.abs(o[0])>=3.5||((z==='gap'||z==='hole')&&Math.abs(o[0])>=Math.abs(o[1])); });
-    pushFx('fall_crush',cx,cy,{side:1}); newPend('fall_crush',tg,{x:cx,y:cy,dc:14,dexpr:'3d6',n:roll('3d6').total,what:'Сливиците'}); }
-  else if(st===2){ const tg=ms.tokens.filter(t=>{ const k=tokCell(t); return fallZone(ms,k)!=='wall'&&Math.abs(fallOff(k)[0])>=2; });
-    pushFx('fall_cords',cx,cy,{}); newPend('fall_scrape',tg,{x:cx,y:cy,dc:15,dexpr:'4d6',n:roll('4d6').total}); }
-  else if(st===3||st===5){ const tg=ms.tokens.filter(t=>fallFree(ms,t)&&fallZone(ms,tokCell(t))==='gap');
-    pushFx('fall_crush',cx,cy,{side:0}); newPend('fall_crush',tg,{x:cx,y:cy,dc:14,dexpr:'3d6',n:roll('3d6').total,what:'Свиването'}); }
+    const tg=fallToks(ms).filter(t=>{ const k=tokCell(t), z=fallZone(ms,k); if(z==='wall') return false; const o=fallOff(k); return Math.abs(o[0])>=3.5||((z==='gap'||z==='hole')&&Math.abs(o[0])>=Math.abs(o[1])); });
+    pushFx('fall_crush',cx,cy,{side:1}); newPend('fall_crush',tg,{x:cx,y:cy,dc:14,dexpr:'3d6',dmg:roll('3d6'),what:'Сливиците'}); }
+  else if(st===2){ const tg=fallToks(ms).filter(t=>{ const k=tokCell(t); return fallZone(ms,k)!=='wall'&&Math.abs(fallOff(k)[0])>=2; });
+    pushFx('fall_cords',cx,cy,{}); newPend('fall_scrape',tg,{x:cx,y:cy,dc:15,dexpr:'4d6',dmg:roll('4d6')}); }
+  else if(st===3||st===5){ let cr=0,br=0; const fell=[]; fallPlatKeys().forEach(k=>{ if(fallD(k)<=FALL_RIN) return; const s0=fallCellSt(ms,k); if(s0>=2) return; f.cells[k]=s0+1; if(s0+1>=2){ br++; fallToks(ms).forEach(t=>{ if(tokCell(t)===k) fell.push(t); }); } else cr++; });
+    if(cr||br) notes.push('Стените мачкат външния пръстен на плочата: '+[cr?cr+' плочи се пукат':'',br?br+' се откъсват':''].filter(Boolean).join(', ')+'.'+(fell.length?' <b>Без под остават:</b> '+fallNames(fell)+'.':''));
+    const tg=fallToks(ms).filter(t=>fallFree(ms,t)&&fallZone(ms,tokCell(t))==='gap');
+    pushFx('fall_crush',cx,cy,{side:0}); newPend('fall_crush',tg,{x:cx,y:cy,dc:14,dexpr:'3d6',dmg:roll('3d6'),what:'Свиването'}); }
   else if(st===4){ notes.push('Плочата върви към едната тръба. Проверката на тежестта е при следващия рунд.'); pushFx('fall_fork',cx,cy,{}); }
-  else if(st===6){ const broken=fallPlatKeys().filter(k=>fallCellSt(ms,k)>=2).length; const dice=2+Math.floor(broken/6); const all=fallAlive(ms); f.done=true; f.rocks=[];
+  else if(st===6){ const broken=fallPlatKeys().filter(k=>fallCellSt(ms,k)>=2).length; const dice=2+Math.floor(broken/10); const all=fallAlive(ms); f.done=true; f.rocks=[]; fallPlatKeys().forEach(k=>{ if(!f.cells[k]) f.cells[k]=1; });   /* каквото е останало от плочата, се напуква при удара */
     pushFx('fall_land',cx,cy,{}); speak('Добре дошла, хапко.'); notes.push('<b>Плочата се разбива в стомаха.</b> Липсващи плочи: '+broken+' → '+dice+'d6.');
-    newPend('fall_land',all,{x:cx,y:cy,dc:13,dexpr:dice+'d6',n:roll(dice+'d6').total}); } }
+    newPend('fall_land',all,{x:cx,y:cy,dc:13,dexpr:dice+'d6',dmg:roll(dice+'d6')}); } }
 
 /* ---------- Спасителни хвърляния ---------- */
 function fallRes(p){ const ms=MS(); const fail=[],ok=[]; (p.targets||[]).forEach(tg=>{ const t=ms.tokens.find(o=>o.id===tg.id); if(!t) return; (tg.res?ok:fail).push(t); }); return {ms,fail,ok}; }
-function fallDmgLine(p,R,half){ const a=[]; if(R.fail.length) a.push(fallNames(R.fail)+' — <b>'+p.n+'</b>'); if(R.ok.length) a.push(fallNames(R.ok)+' — '+(half?'<b>'+Math.floor(p.n/2)+'</b>':'нищо')); return a.join('; '); }
+function fallDmgLine(p,R,half){ const a=[]; if(R.fail.length) a.push(fallNames(R.fail)+' — <b>'+fallN(p)+'</b>'); if(R.ok.length) a.push(fallNames(R.ok)+' — '+(half?'<b>'+Math.floor(fallN(p)/2)+'</b>':'нищо')); return a.join('; '); }
 const FALL_PEND={
   fall_rock:{
     spec(p){ return {icon:'🪨',name:'Падащ камък',col:'#b9b2a2',ab:'Ловкост',dc:p.dc,dmg:p.dexpr,dt:'удар',half:true,eff:'<b>Провал:</b> пълна щета и Повален. <b>Успех:</b> половин щета.'}; },
@@ -218,6 +243,8 @@ function fallDrawGround(now){ const ms=MS(), f=ms.fall; if(!f) return; const cw=
     ctx.drawImage(fallBg,cx-W*s0/2,cy-H*s0/2,W*s0,H*s0);
     ctx.globalAlpha=Math.pow(Math.cos(p0*Math.PI),2); ctx.drawImage(fallBg,cx-W*s1/2,cy-H*s1/2,W*s1,H*s1); ctx.globalAlpha=1; }
   else { g=ctx.createRadialGradient(cx,cy,0,cx,cy,W*.75); g.addColorStop(0,'#090305'); g.addColorStop(.45,'#3b1418'); g.addColorStop(1,'#14070a'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); }
+  /* гърлото потъва в мрак към краищата на картата и отвъд тях — без шевове и черни ивици на широк екран */
+  g=ctx.createRadialGradient(cx,cy,W*.40,cx,cy,W*.56); g.addColorStop(0,'rgba(10,3,5,0)'); g.addColorStop(1,'rgba(10,3,5,1)'); ctx.fillStyle=g; ctx.fillRect(-W*2,-H*2,W*5,H*5);
   if(f.stage>=5){ const gl=f.done?.75:.3+.12*Math.sin(now/400); g=ctx.createRadialGradient(cx,cy,0,cx,cy,RS); g.addColorStop(0,'rgba(150,220,90,'+gl+')'); g.addColorStop(1,'rgba(60,110,30,0)'); ctx.fillStyle=g; ctx.fillRect(cx-RS,cy-RS,RS*2,RS*2); }
   ctx.save(); ctx.lineJoin='round';
   for(let i=0;i<(art?0:9);i++){ const p=((fallPh+i/9)%1+1)%1; const r=W*.8*Math.pow(p,1.8); const al=Math.min(1,p*4)*(1-p*.5);
@@ -287,7 +314,10 @@ function fallDrawUnder(now){ const ms=MS(), f=ms.fall; if(!f) return; const cw=f
     if(f.on&&(z==='gap'||z==='hole')&&t.fk!=='bub'){ ctx.save(); ctx.translate(t.x,t.y); ctx.rotate(now/400); ctx.strokeStyle='rgba(200,224,255,.6)'; ctx.lineWidth=3; ctx.setLineDash([10,9]); ctx.beginPath(); ctx.arc(0,0,cw*.52,0,7); ctx.stroke(); ctx.restore(); }
     if(t.fk==='cube'&&fallHas(fallSpr.cube)){ const s=cw*(2.2+.05*Math.sin(now/500+t.x)); ctx.save(); ctx.translate(t.x,t.y); ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(-s*.42+8,-s*.42+10,s*.84,s*.84); const q=s*.445; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(-q,-q,q*2,q*2,q*.16); else ctx.rect(-q,-q,q*2,q*2); ctx.clip(); ctx.globalAlpha=.84; ctx.drawImage(fallSpr.cube,-s/2,-s/2,s,s); ctx.restore(); }
     else if(t.fk==='cube'){ const s=cw*(1.86+.05*Math.sin(now/500+t.x)); ctx.save(); ctx.translate(t.x,t.y); ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(-s/2+8,-s/2+10,s,s); const g=ctx.createLinearGradient(-s/2,-s/2,s/2,s/2); g.addColorStop(0,'rgba(150,240,205,.5)'); g.addColorStop(1,'rgba(40,130,105,.55)'); ctx.fillStyle=g; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(-s/2,-s/2,s,s,s*.12); else ctx.rect(-s/2,-s/2,s,s); ctx.fill(); ctx.strokeStyle='rgba(200,255,235,.55)'; ctx.lineWidth=4; ctx.stroke(); ctx.restore(); }
-    if(t.fk==='eat'&&fallHas(fallSpr.eat)){ const s=cw*(1.55+.05*Math.sin(now/420+t.y)); ctx.save(); ctx.translate(t.x,t.y); ctx.rotate(Math.sin(now/2300+t.x)*.2); ctx.globalCompositeOperation='multiply'; ctx.drawImage(fallSpr.eat,-s/2,-s/2,s,s); ctx.restore(); }
+    if(t.fk==='eat'&&fallHas(fallSpr.eat)){ const s=cw*(1.55+.05*Math.sin(now/420+t.y)); ctx.save(); ctx.translate(t.x,t.y);
+      /* върху тъмното празно черната слуз се губи: бледо зеленикаво сияние отдолу я отделя от фона */
+      if(!fallOnPlat(MS(),t)){ const gg=ctx.createRadialGradient(0,0,s*.12,0,0,s*.62); gg.addColorStop(0,'rgba(196,206,150,.55)'); gg.addColorStop(1,'rgba(150,170,90,0)'); ctx.fillStyle=gg; ctx.fillRect(-s*.62,-s*.62,s*1.24,s*1.24); }
+      ctx.rotate(Math.sin(now/2300+t.x)*.2); ctx.globalCompositeOperation='multiply'; ctx.drawImage(fallSpr.eat,-s/2,-s/2,s,s); ctx.restore(); }
     else if(t.fk==='eat'){ ctx.save(); ctx.fillStyle='rgba(14,16,10,.82)'; fallBlobPath(t.x,t.y,cw*(.62+.04*Math.sin(now/300+t.y)),now/900+t.x,.07); ctx.fill(); ctx.strokeStyle='rgba(150,190,70,.5)'; ctx.lineWidth=3; ctx.stroke();
       for(let i=0;i<5;i++){ const p=((now/900+fallHash(i,Math.round(t.x)))%1), a=fallHash(i,3)*7; ctx.fillStyle='rgba(180,220,90,'+(.5*(1-p))+')'; ctx.beginPath(); ctx.arc(t.x+Math.cos(a)*cw*.4,t.y+Math.sin(a)*cw*.4,2+5*p,0,7); ctx.fill(); } ctx.restore(); }
   }); }
@@ -309,16 +339,21 @@ function fallLights(now,cw){ const f=MS().fall; lightPool(W/2,H/2,FALL_RS*cw*1.6
 
 /* ---------- Панел на Водещия ---------- */
 function fallPanel(){ const ms=MS(), f=ms.fall; if(!f) return ''; const st=FALL_ST[f.stage], tl=fallTilt(ms); const d=fallDir8(tl); const broken=fallPlatKeys().filter(k=>fallCellSt(ms,k)>=2).length, cracked=fallPlatKeys().filter(k=>fallCellSt(ms,k)===1).length;
-  const off=ms.tokens.filter(t=>t.fk!=='bub'&&fallFree(ms,t)); const tiltTxt=tl.m<.35?'равна':(tl.m<1?'клати се ':'<b>накланя се</b> ')+(tl.m>=.35?fallDirName(d):'')+' ('+tl.m.toFixed(1)+')';
+  const off=ms.tokens.filter(t=>t.fk!=='bub'&&fallFree(ms,t)); const tiltTxt=tl.m<.35?'равна':(tl.m<1?'клати се ':'<b>накланя се</b> ')+(tl.m>=.35?fallDirName(d):'')+' ('+fallNum(tl.m)+')';
   let h='<div class="card"><div class="zhead"><div class="ticon">🍖</div><div class="tname">Хапката — '+(f.on?(f.done?'на дъното':'етап '+f.stage+' от '+(FALL_ST.length-1)):'преди падането')+'</div></div>';
-  h+='<p><b>'+esc(st.n)+'.</b> '+esc(st.dm)+'</p>';
+  /* главният бутон стои винаги на едно място, веднага под заглавието */
   if(!f.on) h+='<div class="row"><button class="btn" onclick="fallStart()">🍖 Започни падането</button></div>';
-  else { h+='<p class="muted">Дъх: <b>'+(f.breath===2?'издишване':'вдишване')+'</b> · Плоча: '+tiltTxt+' · Пукнати: '+cracked+' · Липсват: '+broken+'</p>';
+  else if(!f.done) h+='<div class="row"><button class="btn" onclick="nextRound()">▶ Следващ рунд</button></div>';
+  h+='<p><b>'+esc(st.n)+'.</b> '+esc(st.dm)+'</p>';
+  if(f.on&&f.done) h+='<p><b>Плочата е на дъното.</b> Падането свърши; оттук групата продължава към Везната.</p>';
+  if(f.on){ if(!f.done){ const rk=(f.rocks||[]).length;
+      const nx=f.stage===4?'проверката на тежестта. Ако наклонът към хранопровода е под 1,0 — <b>Кашлицата</b> (Издръжливост 14, 3d8 за всички) и обратно при Сливиците. Ако стига: '+FALL_NX[5]:FALL_NX[Math.min(FALL_NX.length-1,f.stage+1)];
+      h+='<p><b>Следва:</b> '+(rk?'сенките падат (Ловкост 14, 3d6 за който е под тях); ':'')+nx+' '+(f.breath===1?'После издишване: Сила 12 за всеки на ръба.':'После вдишване.')+'</p>'; }
+    h+='<p class="muted">Дъх: <b>'+(f.breath===2?'издишване':'вдишване')+'</b> · Плоча: '+tiltTxt+' · Пукнати: '+cracked+' · Липсват: '+broken+'</p>';
     if(off.length) h+='<p>В празното: <b>'+fallNames(off)+'</b> — половин скорост, атаките са с неизгодна позиция.</p>';
-    if(f.stage===4) h+='<p>Хранопроводът е <b>'+(f.fork>0?'вдясно':'вляво')+'</b> (тъмната, мокра, тиха тръба). От трахеята духа. Нужен е наклон поне 1,0 към хранопровода; сега: <b>'+(tl.x*f.fork).toFixed(1)+'</b>.'+(f.coughs?' Кашляния дотук: '+f.coughs+'.':'')+'</p>';
-    h+='<div class="row">'+(f.done?'':'<button class="btn" onclick="nextRound()">▶ Следващ рунд</button>')+(f.stage===4?'<button class="btn sm" onclick="fallForkPass()">Мини без проверка</button>':'')+'</div>'; }
+    if(f.stage===4&&!f.done) h+='<p>Хранопроводът е <b>'+(f.fork>0?'вдясно':'вляво')+'</b> (тъмната, мокра, тиха тръба). От трахеята духа. Нужен е наклон поне 1,0 към хранопровода; сега: <b>'+fallNum(tl.x*f.fork)+'</b>.'+(f.coughs?' Кашляния дотук: '+f.coughs+'.':'')+'</p><div class="row"><button class="btn sm'+(f.forkOk?' on':'')+'" onclick="fallForkPass()">'+(f.forkOk?'✓ Ще мине без проверка':'Мини без проверка')+'</button></div>'; }
   h+='<div class="row">'+Object.keys(FALL_MOB).map(k=>'<button class="btn sm" title="'+FALL_MOB[k].stat+', '+FALL_MOB[k].hp+' ТЖ" onclick="fallSpawn(\''+k+'\')">'+FALL_MOB[k].icon+' '+FALL_MOB[k].name+'</button>').join('')+'</div>';
-  h+='<div class="row"><button class="btn sm" onclick="fallStage(-1)">◀ Етап</button><button class="btn sm" onclick="fallStage(1)">Етап ▶</button><button class="btn sm" onclick="fallReset()">↺ Отначало</button></div>';
+  h+='<div class="row"><button class="btn sm" onclick="fallStage(-1)">◀ Етап</button><button class="btn sm" onclick="fallStage(1)">Етап ▶</button><button class="btn sm" onclick="fallResetAsk()">↺ Отначало</button></div>';
   h+='<p class="muted">Alt + клик върху плоча: здрава → пукната → липсва. Наклонът се смята сам от това къде стоят всички; Гълтачът тежи за трима.</p>';
   h+='<p class="muted"><b>Гълтач</b> — Gelatinous Cube: поглъща и се хлъзга с плячката си. <b>Мехур</b> — Ochre Jelly с летене: хваща с пипало и дърпа в празното. <b>Разяждач</b> — Black Pudding: всеки рунд пука плочата под себе си.</p></div>';
   return h; }
@@ -341,9 +376,14 @@ registerMap({
   traps:[],
   hooks:{
     fresh:fallFresh,
-    enter(){ fallLast=0; fallTv={x:0,y:0}; }, leave(){ fallWind(false,0); },
+    enter(){ fallLast=0; fallTv={x:0,y:0}; }, leave(){ fallWind(false,0); }, arrived(){ if(!IS_PLAYER) buildTraps(); },
     drawGround:fallDrawGround, drawUnder:fallDrawUnder, drawOver:fallDrawOver, lights:fallLights,
     panel:fallPanel, round:fallRound,
+    /* „Токени“: числата и правилата на слузите, не на Каменния поклонник */
+    tokenInfo(t){ const m=FALL_MOB[t.fk]; return m?'<b>'+m.stat+'</b> · '+m.info:null; },
+    tokenDown(t){ return FALL_MOB[t.fk]?esc(t.name)+' се разтича. Вече не тежи на плочата; изчезва в началото на следващия рунд.':undefined; },
+    mobs(){ return '<div class="row">'+Object.keys(FALL_MOB).map(k=>'<button class="btn sm" onclick="fallSpawn(\''+k+'\')">'+FALL_MOB[k].icon+' + '+FALL_MOB[k].name+'</button>').join('')+'</div>'
+      +'<div class="card" style="margin-top:12px">'+Object.keys(FALL_MOB).map(k=>'<p><b>'+FALL_MOB[k].icon+' '+FALL_MOB[k].name+'</b> — '+FALL_MOB[k].stat+', '+FALL_MOB[k].hp+' ТЖ. '+FALL_MOB[k].info+' <span class="muted">'+FALL_MOB[k].rule+'</span></p>').join('')+'</div>'; },
     click(x,y,e){ if(IS_PLAYER||!e||!e.altKey) return false; const k=plateAt(M,x,y); if(!k||fallD(k)>FALL_RK) return false; fallCellCycle(k); return true; }
   },
   pend:FALL_PEND

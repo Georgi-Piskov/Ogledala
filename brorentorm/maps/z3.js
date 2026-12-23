@@ -1,5 +1,5 @@
 /* Стъпка 3 — Устата (Зъбите и думата). */
-registerMap({ id:'z3', kind:'battle', order:30, tab:'Устата', title:'Зъбите и думата', kicker:'Карта I · Стъпка 3', sub:'Всеки зъб е буква.<br>Устата чака една дума.', img:'assets/usta.jpg', video:'assets/intro_usta.mp4', vfit:'contain', W:1024, H:1536, gridPx:40, grid:true, teeth:true, amb:[212,206,214],
+registerMap({ id:'z3', kind:'battle', order:30, tab:'Устата', title:'Устата', kicker:'Карта I · Стъпка 3', sub:'Зъбите висят над вас като решетка.<br>Нещо зад тях чака.', img:'assets/usta.jpg', video:'assets/intro_usta.mp4', vfit:'contain', W:1024, H:1536, gridPx:40, grid:true, teeth:true, pilgrims:true, amb:[212,206,214],
  plates:{x0:323/1024,x1:720/1024,y0:567/1536,y1:1202/1536,cols:10,none:true},
  lights:[[.1758,.1693],[.8242,.1693],[.1396,.8841],[.8623,.8841]], covers:[], eyes:null, glow:null,
  start:i=>[(.383+(i%4)*.078+(i>=4?.039:0)),(.9+Math.floor(i/4)*.047)],
@@ -22,7 +22,7 @@ registerMap({ id:'z3', kind:'battle', order:30, tab:'Устата', title:'Зъ�
     if(bellAt(x,y)){ if(IS_PLAYER) askTooth(-1); else { selBell=true; selTooth=-1; showPane('traps'); buildTraps(); } return true; }
     return false; },
   playerAct(d){ if(d.k==='tooth') doPTooth(d); },
-  reqLabel(q){ return `Играчите искат да ${q.i<0?'ударят <b>камбаната</b>':`натиснат зъб <b>„${(TEETH[q.i]||{}).l||'?'}“</b>`}`; },
+  reqLabel(q){ return `<b>${esc(reqWho(q))}</b> иска да ${q.i<0?'удари <b>камбаната</b>':`натисне зъб <b>„${(TEETH[q.i]||{}).l||'?'}“</b>`}`; },
   reqDenied(){ return 'Водещият спира ръката ви.'; }
  },
  pend:{ teeth:{
@@ -66,16 +66,17 @@ function selectTooth(i){ selTooth=i; selBell=false; if(!IS_PLAYER){ showPane('tr
 function pressTooth(i,by){ if(IS_PLAYER||!M.teeth) return; const ms=MS(); const w=wordSt(); const t=TEETH[i]; if(!t) return;
   if(w.solved){ toast('Думата вече е изречена — гърлото е отворено.'); return; }
   if((ms.pend||[]).some(p=>p.kind==='teeth')){ toast('Първо отбележи изхода от предишното натискане.'); return; }
-  selTooth=i; selBell=false; w.stain=null; if(by) log('🖐 Играчите натискат зъб от своя екран.'); pushFx('th_press',t.x,t.y,{i});
+  selTooth=i; selBell=false; w.stain=null; if(by) log(`🖐 ${typeof by==='string'?'<b>'+esc(by)+'</b> натиска':'Играчите натискат'} зъб от своя екран.`); pushFx('th_press',t.x,t.y,{i});
   const ok=!w.ready&&t.l===WORD[w.prog]; let fires=[i];
   if(ok){ w.pressed.push(i); w.prog++; pushFx('th_ok',PAL[w.prog-1][0],PAL[w.prog-1][1],{n:w.prog,l:t.l});
     log(`🦷 Зъб <b>„${t.l}“</b> (${jawName(t)}) — <span class="good">вярна буква</span>, ${w.prog} от ${WORD.length}.`,'good');
-    if(w.prog===WORD.length){ w.ready=true; log('<span class="good">Седемте кръга светят.</span> Остава камбаната.','good'); const mid=M.id; setTimeout(()=>{ if(M.id===mid) speak('Ммм… Точно тази хапка чакахме. Ударете камбаната, парчета.'); },1900); } }
+    if(w.prog===WORD.length){ w.ready=true; log('<span class="good">Седемте кръга светят.</span> Остава камбаната.','good'); const mid=M.id; setTimeout(()=>{ if(M.id===mid) speak('Ммм… Точно тази хапка чакахме.'); },1900); } }
   else { fires=[...new Set(w.pressed.concat([i]))]; const had=w.prog; w.tries=(w.tries||0)+1; w.pressed=[]; w.prog=0; w.ready=false; pushFx('th_bad',PAL[3][0],PAL[3][1],{});
     log(`🦷 Зъб <b>„${t.l}“</b> (${jawName(t)}) — <span class="dmg">грешна буква</span>.${had?` Всички ${fires.length} натиснати зъба удрят наведнъж.`:''} Думата започва отначало.`,'warn'); const mid=M.id; setTimeout(()=>{ if(M.id===mid) speak('Кх-кхх… Задавихме се. Отначало, парчета.'); },1700); }
   fireTeeth(fires,ok?'press':'wrong'); save(true); buildTraps(); }
 function ringBell(by){ if(IS_PLAYER||!M.teeth) return; const ms=MS(); const w=wordSt(); if(w.solved){ toast('Гърлото вече е отворено.'); return; }
   if((ms.pend||[]).some(p=>p.kind==='teeth')){ toast('Първо отбележи изхода от предишното натискане.'); return; }
+  if(by) log(`🖐 ${typeof by==='string'?'<b>'+esc(by)+'</b> удря':'Играчите удрят'} камбаната от своя екран.`);
   pushFx('th_bell',BELL.x,BELL.y,{});
   if(w.ready){ w.solved=true; pushFx('th_open',THROAT.x,THROAT.y,{}); log('<span class="good">🔔 Камбаната удря след седмата буква — гърлото се отваря.</span>','good'); const mid=M.id; setTimeout(()=>{ if(M.id===mid) speak('Преглъщаме. Надолу, парчета — гърлото е отворено.'); },1500); }
   else { const fires=w.pressed.slice(); w.tries=(w.tries||0)+1; w.pressed=[]; w.prog=0; w.ready=false; pushFx('th_bad',PAL[3][0],PAL[3][1],{}); log(`<span class="dmg">🔔 Камбаната е ударена преди думата — брои се за грешка.</span>${fires.length>1?` Всички ${fires.length} натиснати зъба удрят наведнъж.`:fires.length?' Натиснатият зъб удря отново.':''}`,'warn'); const mid=M.id; setTimeout(()=>{ if(M.id===mid) speak('Рано. Нищо не сме преглътнали още.'); },1500); if(fires.length) fireTeeth(fires,'wrong'); }
@@ -178,7 +179,7 @@ function askTooth(i){ if(!IS_PLAYER||!M.teeth) return; const w=wordSt(); const p
   const bell=i<0, t=TEETH[i];
   askConfirm({icon:bell?'🔔':t.l, title:bell?'Удряте камбаната?':`Натискате зъб „${t.l}“?`, text:(bell?'Мъжецът на бога.':jawName(t)[0].toUpperCase()+jawName(t).slice(1)+'.')+' Връщане назад няма.', yes:bell?'🔔 Удари':'⬇ Натисни',
     onYes:()=>{ if(playerAsk('tooth',{i})&&(S.pmode||'auto')!=='ask') toast(i<0?'Камбаната…':`Зъб „${TEETH[i].l}“…`); }}); }
-function doPTooth(d){ if(d.i<0) ringBell(true); else if(TEETH[d.i]) pressTooth(d.i,true); }
+function doPTooth(d){ const who=reqWho(d); if(d.i<0) ringBell(who); else if(TEETH[d.i]) pressTooth(d.i,who); }
 /* --- панел за Водещия --- */
 function teethPanel(){ const ms=MS(); const w=wordSt(); let h=`<div class="card" style="border-color:#5a4320"><div class="zhead"><div class="ticon">🦷</div><div class="tname">Зъбите и думата</div><span class="pill">${w.solved?'решено':w.ready?'чака камбаната':'опит '+((w.tries||0)+1)}</span></div>`;
   h+=`<div class="wordrow">${WORD.split('').map((ch,k)=>`<span class="wl ${k<w.prog?'on':k===w.prog&&!w.ready&&!w.solved?'next':''}">${ch}</span>`).join('')}</div>`;
@@ -187,8 +188,8 @@ function teethPanel(){ const ms=MS(); const w=wordSt(); let h=`<div class="card"
   h+=row('Горни',16,30)+row('Долни',0,16);
   if(selTooth>=0){ const t=TEETH[selTooth]; const [c,r]=t.z; h+=`<div class="card" style="margin:8px 0 4px;border-color:${t.j==='lo'?'#b6e04c':'#c3cbe0'}"><div class="zhead"><div class="ticon">${t.j==='lo'?'💧':'🗡'}</div><div class="tname">Зъб „${t.l}“ — ${jawName(t)}</div></div><p class="muted" style="margin:6px 0">${t.j==='lo'?'Капка киселина пада':'Каменен шип изскача'} в квадрати ${c+1}–${c+2} / ${r+1}–${r+2} на езика (очертани на картата само за теб).${t.j==='up'?' До горен зъб се стига с катерене, повдигане или магия.':''}</p><div class="row"><button class="btn sm danger" onclick="pressTooth(${selTooth})">⬇ Натисни зъба</button><button class="btn sm" onclick="selTooth=-1;buildTraps()">Откажи</button></div></div>`; }
   else h+=`<p class="muted" style="margin:8px 0 0">Кликни зъб на картата или буква тук, после „Натисни зъба“. Зъбът удря своите 4 квадрата всеки път — и при вярна буква.</p>`;
-  h+=`<div class="row"><button class="btn sm ${selBell?'on':''} ${w.ready?'ok':''}" onclick="ringBell()">🔔 Удари камбаната</button><button class="btn sm ${showZones?'on':''}" onclick="showZones=!showZones;buildTraps()">👁 Всички зони</button><button class="btn sm warn" onclick="resetWord()">↺ Нулирай думата</button><button class="btn sm ${S.cine===false?'':'on'}" title="Екранът за играчите приближава мястото на удара" onclick="S.cine=(S.cine===false);save(true);buildTraps()">🎥 Кино-камера</button></div>`;
-  h+=`<div class="kv" style="margin-top:10px"><div>Ловкост DC</div><div><input type="number" min="5" max="30" value="${+w.dc||14}" onchange="wordSt().dc=Math.max(1,+this.value||14);save(true)" style="width:80px"></div><div>Щета</div><div><input type="text" value="${esc(w.dmg||'2d6')}" onchange="if(roll(this.value)){wordSt().dmg=this.value.replace(/\\s/g,'');save(true)}else{toast('Формат: 2d6 или 3d8+2');this.value=wordSt().dmg}" style="width:80px"></div><div>При успех</div><div><button class="btn sm ${w.half!==false?'on':''}" onclick="wordSt().half=!(wordSt().half!==false);save(true);buildTraps()">${w.half!==false?'половин щета':'без щета'}</button></div></div><p class="muted">DC и щетата са временни — нагласи ги според нивото на групата.</p></div>`;
+  h+=`<div class="row"><button class="btn sm ${selBell?'on':''} ${w.ready?'ok':''}" onclick="ringBell()">🔔 Удари камбаната</button><button class="btn sm ${showZones?'on':''}" onclick="showZones=!showZones;buildTraps()">👁 Всички зони</button><button class="btn sm warn" onclick="askConfirm({icon:'↺',title:'Нулираш думата?',text:'Натиснатите букви и чакащото хвърляне се изчистват. „↶ Назад“ ги връща.',yes:'↺ Нулирай',onYes:()=>resetWord()})">↺ Нулирай думата</button><button class="btn sm ${S.cine===false?'':'on'}" title="Екранът за играчите приближава мястото на удара" onclick="S.cine=(S.cine===false);save(true);buildTraps()">🎥 Кино-камера</button></div>`;
+  h+=`<div class="kv" style="margin-top:10px"><div>Ловкост DC</div><div><input type="number" min="5" max="30" value="${+w.dc||14}" onchange="wordSt().dc=Math.max(1,+this.value||14);save(true)" style="width:80px"></div><div>Щета</div><div><input type="text" value="${esc(w.dmg||'2d6')}" onchange="if(roll(this.value)){wordSt().dmg=this.value.replace(/\\s/g,'');save(true)}else{toast('Формат: 2d6 или 3d8+2');this.value=wordSt().dmg}" style="width:80px"></div><div>При успех</div><div><button class="btn sm ${w.half!==false?'on':''}" onclick="wordSt().half=!(wordSt().half!==false);save(true);buildTraps()">${w.half!==false?'половин щета':'без щета'}</button></div></div></div>`;
   return h; }
 function teethLights(now){ const w=wordSt(); const cw=cellW(); const b=.5+.5*Math.sin(now/1700); lightPool(THROAT.x,THROAT.y,cw*(w.solved?7:4.2),'255,128,64',w.solved?.75:.24+.1*b); lightPool(BELL.x,BELL.y,cw*2,'255,200,140',w.ready&&!w.solved?.35+.2*Math.sin(now/260):.12); PAL.forEach(([x,y],k)=>{ if(k<w.prog) lightPool(x,y,cw*1.5,'246,214,140',.3); }); if(w.stain&&w.stain.f&&!(stainLocal&&stainLocal.id===w.stain.id&&Date.now()-stainLocal.at<900)) w.stain.f.forEach(i=>{ const [x,y]=zoneCenter(i); lightPool(x,y,cw*1.9,'150,232,60',.26+.05*Math.sin(now/300+i)); }); }
 function drawTeethPend(p,now,pu){ const g=plateGeom(M); p.fires.forEach(i=>{ const t=TEETH[i]; const [c,r]=t.z; const x=g.x0+c*g.cw,y=g.y0+r*g.ch; const col=t.j==='lo'?'182,224,76':'225,228,240'; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.fillStyle=`rgba(${col},${.06+.1*pu})`; ctx.fillRect(x,y,g.cw*2,g.ch*2); ctx.strokeStyle=`rgba(${col},${.4+.45*pu})`; ctx.lineWidth=2; ctx.strokeRect(x+1,y+1,g.cw*2-2,g.ch*2-2); ctx.restore(); }); }
