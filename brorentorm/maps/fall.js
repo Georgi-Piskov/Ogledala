@@ -200,8 +200,16 @@ Object.assign(ANIMD,{
 function fallHash(c,r){ let h=(c*73856093)^(r*19349663); h=(h^(h>>>13))*1274126177; return ((h^(h>>>16))>>>0)/4294967295; }
 function fallBlobPath(cx,cy,r,seed,amp){ ctx.beginPath(); for(let i=0;i<=48;i++){ const a=i/48*Math.PI*2; const rr=r*(1+amp*Math.sin(a*5+seed)+amp*.7*Math.sin(a*9+seed*2.3)); const x=cx+Math.cos(a)*rr, y=cy+Math.sin(a)*rr; if(i) ctx.lineTo(x,y); else ctx.moveTo(x,y); } ctx.closePath(); }
 
+/* Вятърът на падането: шум през лентов филтър, докато плочата пада. Издишването свири по-високо, вдишването бучи. */
+let fallWindN=null;
+function fallWind(live,breath){ const want=live&&soundOn&&AC;
+  if(!want){ if(fallWindN){ const a=fallWindN; fallWindN=null; try{ a.g.gain.setTargetAtTime(0,AC.currentTime,.35); setTimeout(()=>{ try{ a.n.stop(); a.lfo.stop(); }catch(e){} },1600); }catch(e){} } return; }
+  if(!fallWindN){ try{ const g=AC.createGain(); g.gain.value=0; g.connect(AC.destination); const n=AC.createBufferSource(); n.buffer=noiseBuf(3); n.loop=true;
+      const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=520; f.Q.value=1.1; n.connect(f); f.connect(g); n.start();
+      const lfo=AC.createOscillator(); lfo.frequency.value=.23; const lg=AC.createGain(); lg.gain.value=130; lfo.connect(lg); lg.connect(f.frequency); lfo.start(); fallWindN={g,n,f,lfo}; }catch(e){ fallWindN=null; return; } }
+  const t=AC.currentTime; fallWindN.g.gain.setTargetAtTime(breath===2?.16:.11,t,.6); fallWindN.f.frequency.setTargetAtTime(breath===2?880:430,t,.9); }
 function fallDrawGround(now){ const ms=MS(), f=ms.fall; if(!f) return; const cw=fallCw(), cx=W/2, cy=H/2, RS=FALL_RS*cw, RP=FALL_RP*cw;
-  const dt=Math.min(100,now-(fallLast||now)); fallLast=now; const live=f.on&&!f.done; fallPh+=dt*(live?.00042:.00003);
+  const dt=Math.min(100,now-(fallLast||now)); fallLast=now; const live=f.on&&!f.done; fallPh+=dt*(live?.00042:.00003); fallWind(live,f.breath);
   const br=f.breath===2?1:f.breath===1?-1:0;
   // --- гърлото под плочата ---
   const art=fallHas(fallBg); let g;
@@ -333,7 +341,7 @@ registerMap({
   traps:[],
   hooks:{
     fresh:fallFresh,
-    enter(){ fallLast=0; fallTv={x:0,y:0}; },
+    enter(){ fallLast=0; fallTv={x:0,y:0}; }, leave(){ fallWind(false,0); },
     drawGround:fallDrawGround, drawUnder:fallDrawUnder, drawOver:fallDrawOver, lights:fallLights,
     panel:fallPanel, round:fallRound,
     click(x,y,e){ if(IS_PLAYER||!e||!e.altKey) return false; const k=plateAt(M,x,y); if(!k||fallD(k)>FALL_RK) return false; fallCellCycle(k); return true; }
