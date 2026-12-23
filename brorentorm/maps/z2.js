@@ -248,7 +248,7 @@ function z2CardShow(i){ if(!M||M.id!=='z2') return; const z=MS().z2; if(!z||!z.s
 function z2LineAt(x,y){ return Z2_SEC.findIndex(s=>Math.abs(x-s.x)<=Z2_PLW/2+8&&Math.abs(y-s.y)<=Z2_PLH/2+8); }
 
 /* ---------- Екранът на играча: поле за една дума, избор на автор. Без правила и без числа. ---------- */
-function z2Send(k,data){ const m=Object.assign({k,map:'z2',mid:z2Uid(k),who:MEID},data); pSend('move',m); return m; }
+function z2Send(k,data){ const m=Object.assign({k,map:'z2',mid:z2Uid(k),who:MEID,by:MEID,cid:CID},data); pSend('move',m); return m; }
 function z2UiMe(id){ const el=document.getElementById('meSel'); if(el){ el.value=id; el.dispatchEvent(new Event('change')); } if(MEID!==id){ MEID=id; try{ localStorage.setItem('brorentorm_me',id); }catch(e){} } z2UiSig=''; z2UiSync(); }
 function z2UiRid(z){ return (z.lq&&z.lq.on&&!z.lq.words)?z.lq.rid:z.rid; }
 function z2UiSend(){ const el=document.getElementById('z2In'); if(!el) return; const w=z2Clean(el.value); if(!w||!MEID){ el.focus(); return; } const z=MS().z2, rid=z2UiRid(z); z2MyW[rid]=w; z2Ed=false;
@@ -424,6 +424,11 @@ registerMap({
   W:1024, H:1536, gridPx:51.2, grid:false,
   plates:{x0:0,x1:1,y0:0,y1:1,cols:Z2_C,none:true},
   lights:[], amb:[178,180,192], covers:[], eyes:null, glow:null,
+  /* без мрежа, линийка и форми за магии: площадките не са в мащаб; „Редакция“ се крие сама (няма маркери).
+     Редът за ново същество също: поклонника го буди нивото, а „Събери партито в началото“ би разместил героите спрямо площадките им. */
+  hide:['grid','ruler','spell','mobs'],
+  hint:{touch:'Изберете кой сте от „Аз съм…“ горе. „Сочи“ показва на всички къде гледате; задържане на празно място праща сигнал.',
+        mouse:'Изберете кой сте от „Аз съм…“ горе. „Сочи“ или Shift + мишката показва на всички къде гледате.'},
   start:i=>[(Z2_LX0+Z2_LDX*i)/Z2_C,Z2_PY[Z2_SET.start]/Z2_R],
   zones:[
     {id:'s2',n:1,name:'Брадата',poly:[[0,1],[1,1],[1,.13],[0,.13]],

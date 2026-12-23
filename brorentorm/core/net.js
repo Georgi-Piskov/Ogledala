@@ -20,6 +20,9 @@ async function sha256hex(t){ const b=await crypto.subtle.digest('SHA-256',new Te
 async function checkKey(){ if(IS_PLAYER) return; let k=(location.hash.match(/[#&]dm=([^&]+)/)||[])[1]||'', ok=false;
   try{ k=decodeURIComponent(k); ok=(await sha256hex(k))===PG.dmHash; }catch(e){}
   if(ok) PG.key=k; else { IS_PLAYER=true; PG.bad=true; } }
+/* Отпечатък, който е еднакъв на всички екрани на Водещия и който играч не може да сметне: SHA-256(ключ + текст).
+   За нива, които трябва да скрият нещо в общото състояние (например коя е вярната вещ). Самият ключ не излиза от ядрото. При играч връща null. */
+async function dmSeal(text){ if(IS_PLAYER||!PG.key) return null; try{ return await sha256hex(PG.key+'|seal|'+String(text)); }catch(e){ return null; } }
 const pgTopic=t=>'brorentorm/'+PG.room+'/'+t;
 const pgOn=()=>PG.cl.some(c=>c.connected);
 function pgPub(t,obj,qos){ let msg; try{ msg=JSON.stringify(obj); }catch(e){ return 0; } let n=0; PG.cl.forEach(c=>{ if(c.connected){ try{ c.publish(pgTopic(t),msg,{qos:qos||0,retain:false}); n++; }catch(e){} } }); if(n) NS.tx++; return n; }
