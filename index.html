@@ -85,7 +85,7 @@ h3 .sp{flex:1}
   <button class="btn dm" id="bZones" title="Показва обхвата на огледалата и свещниците и препятствията само на твоя екран (Z)">◔ Обхват</button>
   <button class="btn" id="bFit" title="Събери картата в екрана (0)">⤢ Събери</button>
   <button class="btn dm" id="bUndo" title="Една стъпка назад (Ctrl+Z)" disabled>↶ Назад</button>
-  <button class="btn" id="bPtr" title="Сочи (P): кликни или влачи по картата — показалецът ти остава там, докато не кликнеш върху него. Задържане или двоен клик на празно място също го слага.">☝ Сочи</button>
+  <button class="btn" id="bPtr" title="Сочи (P): кликни или влачи — показалецът остава, докато не кликнеш върху него. Лазерна показалка без смяна на инструмент: дръж Shift и движи мишката, или дръж десния бутон. Задържане или двоен клик на празно място праща сигнал.">☝ Сочи</button>
   <button class="btn" id="bSpell" title="Форми за магии: кръг, конус, куб, линия (M)">✦ Магии</button>
   <select id="meSel" class="pl" title="Кой си ти — показалецът и магиите ти носят това име и цвят"></select>
   <span class="sp"></span>
@@ -729,7 +729,7 @@ function hitTest(wx,wy){
   L.sort((a,b)=>b.y-a.y);
   for(const q of L) if(baseHit(q,wx,wy)) return {kind:q.kind,id:q.o.id};
   { const Ls=SH(); for(let i=Ls.length-1;i>=0;i--){ const o=Ls[i], gp=gripPos(o,shGeom(o)); if(Math.hypot(wx-gp[0],wy-gp[1])<=gripR()*1.4) return {kind:'s',id:o.id,part:'grip'}; } }
-  for(const k in PTRS){ if(IS_PLAYER&&k!==CID) continue; const pp=PTRS[k]; if(Math.hypot(wx-pp.x,wy-pp.y)<=ptrR()*1.6) return {kind:'p',id:k}; }
+  for(const k in PTRS){ if(IS_PLAYER&&k!==CID) continue; const pp=PTRS[k]; if(pp.gone||pp.l) continue; if(Math.hypot(wx-pp.x,wy-pp.y)<=ptrR()*1.6) return {kind:'p',id:k}; }
   for(const q of L) if(bodyHit(q,wx,wy)) return {kind:q.kind,id:q.o.id};
   return null; }
 /* огледало, в което може да се влезе от тази точка (strict — за убиец, влачен по пода) */
@@ -744,9 +744,11 @@ function exitMirror(f,x,y,force){ const m=mirOf(f); if(!m) return; if(!usable(m)
 function toggleBreak(m){ if(!m.brk){ m.brk=true; m.seed=Math.floor(Math.random()*1e9); pushFx('shatter',m.id); const g=mirGeom(m); S.foes.forEach(f=>{ if(f.inM!==m.id) return; let x=g.O[0]+g.nx*cell()*1.1, y=g.O[1]+g.ny*cell()*1.1; if(S.cfg.snap) [x,y]=snapXY(x,y,f.big); f.x=clamp(x,0,W); f.y=clamp(y,0,H); f.inM=null; pushFx('eject',m.id,f.x,f.y); toast(f.name+' е изхвърлен от огледалото!'); }); } else m.brk=false; save(); runFx(); syncSide(true); }
 function toggleCover(id){ const m=find('m',id); if(!m) return; if(IS_PLAYER){ if(S.cfg.pm) sendAct({k:'cov',kind:'m',id,cov:!m.cov}); return; } m.cov=!m.cov; save(); syncSide(true); }
 function toggleLit(id){ const c=find('c',id); if(!c) return; if(IS_PLAYER){ sendAct({k:'lit',kind:'c',id,lit:!c.lit}); } else { c.lit=!c.lit; save(); syncSide(true); } }
-cv.addEventListener('pointerdown',e=>{ if(e.button>0) return; try{ cv.setPointerCapture(e.pointerId); }catch(x){} touch(); const [wx,wy]=toWorld(e.clientX,e.clientY);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{ if(e.button===2){ try{ cv.setPointerCapture(e.pointerId); }catch(x){} const q=toWorld(e.clientX,e.clientY); laserMove('btn',q[0],q[1]); return; }   /* задържан десен бутон = лазерна показалка */
+  if(e.button>0) return; try{ cv.setPointerCapture(e.pointerId); }catch(x){} touch(); const [wx,wy]=toWorld(e.clientX,e.clientY);
   if(TOOL&&TOOL.place){ if(canTouch('s')){ snapHist(true); placeShape(TOOL.place,wx,wy,e.altKey); } setTool(null); return; }
-  if(TOOL==='ptr'){ const mine=PTRS[CID]; if(mine&&Math.hypot(wx-mine.x,wy-mine.y)<=ptrR()*1.6){ ptrRemove(CID); return; } drag={k:'ptr'}; ptrSend(wx,wy,true); return; }
+  if(TOOL==='ptr'){ const mine=PTRS[CID]; if(mine&&!mine.gone&&!mine.l&&Math.hypot(wx-mine.x,wy-mine.y)<=ptrR()*1.6){ ptrRemove(CID); return; } drag={k:'ptr'}; ptrSend(wx,wy,true); return; }
   const hit=hitTest(wx,wy);
   if(hit&&hit.kind==='p'){ ptrRemove(hit.id); return; }
   if(hit&&hit.kind==='s'&&canTouch('s')){ snapHist(true); if(hit.part==='del'){ delShape(hit.id); return; } sel={kind:'s',id:hit.id}; const o=find('s',hit.id), g=shGeom(o);
@@ -757,7 +759,9 @@ cv.addEventListener('pointerdown',e=>{ if(e.button>0) return; try{ cv.setPointer
     const dd=drag; if(!hit) dd.lp=setTimeout(()=>{ if(drag===dd&&!dd.far&&!pinch){ drag=null; cv.classList.remove('grabbing'); ping(wx,wy); } },550); }
   camAnim=null; if(!IS_PLAYER) markSel(); });
 cv.addEventListener('pointermove',e=>{ const [wx,wy]=toWorld(e.clientX,e.clientY);
-  if(!drag) return;
+  if(laser&&laser.by==='btn'){ laserMove('btn',wx,wy); return; }
+  /* Shift + движение на мишката = лазерна показалка, без смяна на инструмент */
+  if(!drag){ if(e.pointerType==='mouse'&&e.buttons===0){ if(e.shiftKey) laserMove('key',wx,wy); else if(laser&&laser.by==='key') laserEnd(); } return; }
   if(drag.k==='ptr'){ ptrSend(wx,wy); return; }
   if(drag.k==='pan'){ if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6) drag.far=true; if(drag.far){ cam.x=drag.cx+(e.clientX-drag.sx); cam.y=drag.cy+(e.clientY-drag.sy); userMoved=true; } }
   else if(drag.k==='stip'){ const o=find('s',drag.id); if(!o) return; const g=shGeom(o), v={z:clamp(Math.round(Math.hypot(wx-g.x,wy-g.y)/ftpx(5))*5,5,300)}; if(o.t!=='c'){ let a=Math.atan2(wy-g.y,wx-g.x); if(!e.altKey){ const st=Math.PI/12; a=Math.round(a/st)*st; } v.a=a; } shapeSet(o.id,v); }
@@ -765,13 +769,13 @@ cv.addEventListener('pointermove',e=>{ const [wx,wy]=toWorld(e.clientX,e.clientY
   else if(drag.k==='rot'){ const m=find('m',drag.id); if(!m) return; const p=P(m); let a=Math.atan2(wy-p.y,wx-p.x); const st=Math.PI/36; a=Math.round(a/st)*st; applyMove('m',drag.id,{a}); }
   else if(drag.k==='badge'){ drag.x=wx; drag.y=wy; if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5) drag.moved=true; drag.tgt=drag.moved?entryMirror(wx,wy,false):null; }
   else { drag.moved=true; applyMove(drag.kind,drag.id,{x:clamp(wx-drag.ox,0,W),y:clamp(wy-drag.oy,0,H)}); if(drag.kind==='f'){ const f=find('f',drag.id); drag.tgt=f&&f.mw?entryMirror(wx,wy,true):null; } } });
-function endDrag(e){ if(!drag) return; cv.classList.remove('grabbing'); const d=drag; drag=null; if(d.lp) clearTimeout(d.lp); if(d.k==='ptr') return; if(d.k!=='pan') livePres(null);
+function endDrag(e){ if(laser&&laser.by==='btn') laserEnd(); if(!drag) return; cv.classList.remove('grabbing'); const d=drag; drag=null; if(d.lp) clearTimeout(d.lp); if(d.k==='ptr') return; if(d.k!=='pan') livePres(null);
   if(d.k==='stip'){ shapeSet(d.id,{},true); return; }
   if(d.k==='obj'&&d.kind==='s'){ const o=find('s',d.id); if(!o||!d.moved) return; const g=shGeom(o); if(d.tgtH){ const hp=P(d.tgtH); shapeSet(d.id,{x:hp.x,y:hp.y,at:d.tgtH.id},true); } else { let x=g.x,y=g.y; if(!(e&&e.altKey)) [x,y]=snapHalf(x,y); shapeSet(d.id,{x,y,at:null},true); } return; }
   if(d.k==='badge'){ const f=find('f',d.id); if(!f||!d.moved) return; if(d.tgt){ if(d.tgt.id!==f.inM) enterMirror(f,d.tgt); } else exitMirror(f,d.x,d.y); return; }
   if(d.k==='obj'){ const o=find(d.kind,d.id); if(!o) return; if(d.kind==='f'&&d.tgt&&o.mw){ enterMirror(o,d.tgt); return; } const p=P(o); let x=p.x,y=p.y; if(d.moved&&(d.kind==='h'||d.kind==='f')&&S.cfg.snap&&!(e&&e.altKey)) [x,y]=snapXY(x,y,d.kind==='f'&&o.big); if(d.moved) applyMove(d.kind,d.id,{x,y},true); }
   else if(d.k==='rot'){ const m=find('m',d.id); if(m) applyMove('m',d.id,{a:P(m).a},true); } }
-cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag); cv.addEventListener('pointerleave',()=>{ if(laser&&laser.by==='key') laserEnd(); });
 cv.addEventListener('dblclick',e=>{ const [wx,wy]=toWorld(e.clientX,e.clientY); const hit=hitTest(wx,wy); if(!hit){ if(!TOOL) ping(wx,wy); return; } if(hit.badge||hit.kind==='s'||hit.kind==='p'||!canTouch(hit.kind)) return; if(hit.kind==='c') toggleLit(hit.id); else if(hit.kind==='m') toggleCover(hit.id); });
 cv.addEventListener('wheel',e=>{ e.preventDefault(); const [wx,wy]=toWorld(e.clientX,e.clientY); const ns=clamp(cam.s*Math.exp(-e.deltaY*.0012),.08,8); cam.x=e.clientX-wx*ns; cam.y=e.clientY-wy*ns; cam.s=ns; userMoved=true; camAnim=null; },{passive:false});
 let pinch=null; cv.addEventListener('touchstart',e=>{ if(e.touches.length===2){ pinch={d:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),s:cam.s}; drag=null; } },{passive:true});
@@ -851,7 +855,7 @@ function placeShape(t,wx,wy,free){ if(SH().length>=40){ toast('Твърде мн
   sel={kind:'s',id:o.id}; if(!IS_PLAYER) markSel(); }
 function delShape(id){ const L=SH(), i=L.findIndex(o=>o.id===id); if(i<0) return; { const pi=PENDS.findIndex(w=>w.o.id===id); if(pi>=0) PENDS.splice(pi,1); } if(IS_PLAYER) sendAct({k:'del',kind:'s',id}); L.splice(i,1); if(sel&&sel.id===id) sel=null; if(!IS_PLAYER) save(); }
 function setTool(t){ TOOL=t; syncTools();
-  if(t==='ptr') toast('Сочиш: кликни или влачи по картата. Показалецът остава там, докато не кликнеш върху него.'); else if(t&&t.place) toast('Кликни на картата, където започва магията ('+SPT[t.place]+', '+SPUI.z+' ф).'); }
+  if(t==='ptr') toast('Сочиш: кликни или влачи по картата. Показалецът остава там, докато не кликнеш върху него. Shift + мишката = лазерна показалка.'); else if(t&&t.place) toast('Кликни на картата, където започва магията ('+SPT[t.place]+', '+SPUI.z+' ф).'); }
 function syncSpellUI(){ const box=document.getElementById('spell'); if(!box) return; const so=sel&&sel.kind==='s'?find('s',sel.id):null, z=so?PS(so).z:SPUI.z, c=so?so.c:SPUI.c, t=TOOL&&TOOL.place?TOOL.place:(so?so.t:null);
   box.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===t)); box.querySelectorAll('[data-sz]').forEach(b=>b.classList.toggle('on',+b.dataset.sz===z)); box.querySelectorAll('[data-sc]').forEach(b=>b.classList.toggle('on',+b.dataset.sc===c)); }
 (function(){ const box=document.getElementById('spell');
@@ -874,28 +878,67 @@ function ME(){ if(!IS_PLAYER) return {name:'Водещ',color:'#e0b75c'}; const 
 let meSig='';
 function syncMe(){ const el=document.getElementById('meSel'); if(!el||!S) return; const sig=S.heroes.map(h=>h.id+h.name).join('|')+'#'+MEID; if(sig===meSig) return; meSig=sig;
   el.innerHTML='<option value="">Аз съм…</option>'+S.heroes.map(h=>`<option value="${h.id}"${h.id===MEID?' selected':''}>${esc(h.name)}</option>`).join(''); }
-document.getElementById('meSel').addEventListener('change',e=>{ MEID=e.target.value; try{ localStorage.setItem('zalata_me',MEID); }catch(x){} meSig=''; syncMe(); e.target.blur(); const p=PTRS[CID]; if(p) ptrSend(p.x,p.y,true); });
-const PTRS={}, PINGS=[], SEENP=new Set(); let ptrLast=0, ptrT=null;
+document.getElementById('meSel').addEventListener('change',e=>{ MEID=e.target.value; try{ localStorage.setItem('zalata_me',MEID); }catch(x){} meSig=''; syncMe(); e.target.blur(); const p=PTRS[CID]; if(p&&!p.gone&&!p.l) ptrSend(p.x,p.y,true); });
 function liveOut(topic,obj){ if(PAGES) pgPub(topic,obj,0); }
-function ptrR(){ return Math.max(6/cam.s,cell()*.13); }
-function ptrIn(m){ if(m.x===null||!isFinite(m.x)||!isFinite(m.y)){ if(m.cid===CID) clearTimeout(ptrT); delete PTRS[m.cid]; return; } const p=PTRS[m.cid]||(PTRS[m.cid]={tr:[]}), t=performance.now(), mv=p.x!==m.x||p.y!==m.y; p.x=m.x; p.y=m.y; p.c=/^#[0-9a-f]{6}$/i.test(m.c)?m.c:'#fff'; p.n=String(m.n||'').slice(0,24); p.seen=t; if(mv){ p.tr.push([m.x,m.y,t]); if(p.tr.length>14) p.tr.shift(); } }
-function ptrSend(wx,wy,now){ const me=ME(), m={cid:CID,x:Math.round(wx),y:Math.round(wy),c:me.color,n:me.name}; ptrIn(m); clearTimeout(ptrT); const go=()=>{ ptrLast=performance.now(); liveOut('ptr',m); }, dt=performance.now()-ptrLast; if(now||dt>=75) go(); else ptrT=setTimeout(go,75-dt); }
+const curMap=()=>null, ptrCell=()=>cell(), ptrLabel=(t,x,y,c)=>label(t,x,y,c);   /* блокът надолу е един и същ в Залата и в Броренторм */
+/* ---------- Показалци и сигнали (не се пазят — виждат се, докато траят) ----------
+   Версия 2. Всяко съобщение носи пореден номер q: повторенията и закъснелите съобщения през трите релета се хвърлят.
+   Получателят не скача към новата позиция, а я догонва плавно (PTR_TAU); следата се чертае от показаните позиции,
+   затова е гладка крива. Пращането при движение е на PTR_MS.
+   Два вида: закачен показалец (инструмент „Сочи“, клавиш P, задържане или двоен клик) — стои, докато не го махнат;
+   лазерна показалка — следва мишката на живо, докато се държи Shift или десният бутон, и изчезва при пускане. */
+const PTRS={}, PTRQ={}, PTRKILL={}, PINGS=[], SEENP=new Set();
+const PTR_MS=40, PTR_TAU=55, PTR_TRAIL=520, LASER_TRAIL=420;
+let ptrSeq=0, ptrLast=0, ptrT=null, ptrMsg=null, pinMsg=null, laser=null, ptrFrame=0;
+function ptrR(){ return Math.max(6/cam.s,ptrCell()*.13); }
+const ptrCol=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#ffffff';
+function ptrIn(m){ const t=performance.now();
+  if(m.x===null||!isFinite(m.x)||!isFinite(m.y)){
+    if(m.by){ PTRKILL[m.cid]=t; if(m.cid===CID){ clearTimeout(ptrT); ptrMsg=null; pinMsg=null; laser=null; } }
+    else if(typeof m.q==='number'){ if(m.q<=(PTRQ[m.cid]||0)) return; PTRQ[m.cid]=m.q; }
+    const p=PTRS[m.cid]; if(p&&!p.gone) p.gone=t; return; }
+  if(m.cid!==CID){ if(PTRKILL[m.cid]&&t-PTRKILL[m.cid]<1500) return;
+    if(typeof m.q==='number'){ const last=PTRQ[m.cid]||0, p=PTRS[m.cid]; if(m.q<last) return; if(m.q===last&&p){ if(!p.gone) p.seen=t; return; } PTRQ[m.cid]=m.q; } }
+  let p=PTRS[m.cid]; const mp=m.map||null; if(!p||p.gone||p.map!==mp) p=PTRS[m.cid]={tr:[],dx:+m.x,dy:+m.y};
+  p.x=+m.x; p.y=+m.y; p.map=mp; p.c=ptrCol(m.c); p.n=String(m.n||'').slice(0,24); p.l=m.l?1:0; p.seen=t; p.gone=0; }
+function ptrSend(wx,wy,now,l){ const me=ME(), m={cid:CID,q:++ptrSeq,x:Math.round(wx*10)/10,y:Math.round(wy*10)/10,c:me.color,n:me.name}; if(l) m.l=1; const mp=curMap(); if(mp) m.map=mp;
+  ptrMsg=m; if(!l) pinMsg=m; ptrIn(m); clearTimeout(ptrT); const go=()=>{ ptrT=null; ptrLast=performance.now(); if(ptrMsg) liveOut('ptr',ptrMsg); }, dt=performance.now()-ptrLast; if(now||dt>=PTR_MS) go(); else ptrT=setTimeout(go,PTR_MS-dt); }
 /* показалецът стои, докато не го махнат: собственикът (клик върху него) или Водещият */
-function ptrRemove(cid){ if(!PTRS[cid]) return; delete PTRS[cid]; if(cid===CID){ clearTimeout(ptrT); liveOut('ptr',{cid:CID,x:null}); } else liveOut('ptr',{cid,x:null,by:CID}); }
-function ptrEnd(){ ptrRemove(CID); }
-setInterval(()=>{ const p=PTRS[CID]; if(p){ const me=ME(); liveOut('ptr',{cid:CID,x:p.x,y:p.y,c:me.color,n:me.name}); } },8000);   /* за новодошлите екрани */
-addEventListener('pagehide',()=>{ if(PTRS[CID]) liveOut('ptr',{cid:CID,x:null}); });
-function pingIn(m){ if(!isFinite(m.x)||!isFinite(m.y)||SEENP.has(m.id)) return; SEENP.add(m.id); if(SEENP.size>500) SEENP.clear(); PINGS.push({x:m.x,y:m.y,c:/^#[0-9a-f]{6}$/i.test(m.c)?m.c:'#fff',n:String(m.n||'').slice(0,24),t:performance.now()}); if(PINGS.length>12) PINGS.shift(); ptrIn({cid:m.cid,x:m.x,y:m.y,c:m.c,n:m.n}); }
-function ping(wx,wy){ const me=ME(), m={cid:CID,id:uid('g'),x:Math.round(wx),y:Math.round(wy),c:me.color,n:me.name}; pingIn(m); liveOut('ping',m); }
-function drawPointers(now){ const cs=cell();
-  for(let i=PINGS.length-1;i>=0;i--){ const p=PINGS[i], t=(now-p.t)/2800; if(t>1){ PINGS.splice(i,1); continue; } ctx.save(); ctx.globalCompositeOperation='lighter';
+function ptrRemove(cid){ const p=PTRS[cid]; if(!p||p.gone) return; const t=performance.now(); p.gone=t; let rm;
+  if(cid===CID){ clearTimeout(ptrT); ptrMsg=null; pinMsg=null; rm={cid:CID,q:++ptrSeq,x:null}; } else { PTRKILL[cid]=t; rm={cid,x:null,by:CID}; }
+  liveOut('ptr',rm); setTimeout(()=>liveOut('ptr',rm),300); }
+function laserMove(by,wx,wy){ if(!laser) laser={by}; ptrSend(wx,wy,false,1); }
+function laserEnd(){ if(!laser) return; laser=null; const pin=pinMsg; if(pin&&(pin.map||null)===curMap()) ptrSend(pin.x,pin.y,true); else { pinMsg=null; const p=PTRS[CID]; if(p&&!p.gone){ p.gone=performance.now(); clearTimeout(ptrT); ptrMsg=null; const rm={cid:CID,q:++ptrSeq,x:null}; liveOut('ptr',rm); setTimeout(()=>liveOut('ptr',rm),300); } } }
+setInterval(()=>{ if(laser&&ptrMsg) liveOut('ptr',ptrMsg); },500);                                   /* лазерът е жив, докато се държи */
+setInterval(()=>{ if(!laser&&ptrMsg&&PTRS[CID]&&!PTRS[CID].gone) liveOut('ptr',ptrMsg); },8000);     /* закаченият — за новодошлите екрани */
+addEventListener('pagehide',()=>{ if(PTRS[CID]) liveOut('ptr',{cid:CID,q:++ptrSeq,x:null}); });
+addEventListener('blur',()=>{ if(laser) laserEnd(); });
+addEventListener('keyup',e=>{ if(e.key==='Shift'&&laser&&laser.by==='key') laserEnd(); });
+function pingIn(m){ if(!isFinite(m.x)||!isFinite(m.y)||SEENP.has(m.id)) return; SEENP.add(m.id); if(SEENP.size>500) SEENP.clear(); PINGS.push({x:+m.x,y:+m.y,map:m.map||null,c:ptrCol(m.c),n:String(m.n||'').slice(0,24),t:performance.now()}); if(PINGS.length>12) PINGS.shift(); }
+function ping(wx,wy){ const me=ME(), m={cid:CID,id:uid('g'),x:Math.round(wx),y:Math.round(wy),c:me.color,n:me.name}; const mp=curMap(); if(mp) m.map=mp; pingIn(m); liveOut('ping',m); ptrSend(wx,wy,true); }
+function ptrTrail(T,now,life,from,width,alpha){ let i0=0; while(i0<T.length-1&&now-T[i0][2]>life*from) i0++; const n=T.length-i0; if(n<2) return; ctx.globalAlpha=alpha; ctx.lineWidth=width; ctx.beginPath(); ctx.moveTo(T[i0][0],T[i0][1]);
+  for(let i=i0+1;i<T.length;i++){ const a=T[i-1], b=T[i]; if(i<T.length-1) ctx.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2); else ctx.quadraticCurveTo(a[0],a[1],b[0],b[1]); } ctx.stroke(); }
+function drawPointers(now){ const cs=ptrCell(), map=curMap(), dt=Math.min(120,Math.max(0,now-(ptrFrame||now))); ptrFrame=now;
+  for(let i=PINGS.length-1;i>=0;i--){ const p=PINGS[i], t=(now-p.t)/2800; if(t>1){ PINGS.splice(i,1); continue; } if(p.map!==map) continue; ctx.save(); ctx.globalCompositeOperation='lighter';
     for(let k=0;k<3;k++){ const tt=(t*2.2-k*.28)%1; if(t*2.2-k*.28<0) continue; const r=cs*(.25+1.5*tt); ctx.globalAlpha=(1-tt)*(1-t*.6); ctx.lineWidth=Math.max(2.5/cam.s,cs*.07)*(1-tt*.5); ctx.strokeStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.stroke(); }
-    ctx.globalAlpha=1-t*.5; ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(4/cam.s,cs*.1),0,7); ctx.fill(); ctx.restore(); label(p.n,p.x,p.y+cs*.3,p.c); }
-  for(const k in PTRS){ const p=PTRS[k]; if(k!==CID&&now-p.seen>600000){ delete PTRS[k]; continue; } const r=ptrR(); ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
-    for(let i=1;i<p.tr.length;i++){ const a=p.tr[i-1], b=p.tr[i], f=clamp(1-(now-b[2])/700,0,1); if(f<=0) continue; ctx.globalAlpha=f*.6; ctx.strokeStyle=p.c; ctx.lineWidth=r*(.4+1.1*f); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); }
-    const br=.5+.5*Math.sin(now/480+hsh(k)*6); ctx.globalAlpha=.16+.2*br; ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,r*(2+.9*br),0,7); ctx.fill();
-    ctx.globalAlpha=.9; ctx.lineWidth=Math.max(1.5/cam.s,r*.2); ctx.strokeStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,r*1.75,0,7); ctx.stroke();
-    ctx.globalAlpha=1; ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.fill(); ctx.lineWidth=Math.max(1.5/cam.s,r*.22); ctx.strokeStyle='#fff'; ctx.stroke(); ctx.restore(); label(p.n,p.x,p.y+r*2.1,p.c); } }
+    ctx.globalAlpha=1-t*.5; ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(4/cam.s,cs*.1),0,7); ctx.fill(); ctx.restore(); ptrLabel(p.n,p.x,p.y+cs*.3,p.c); }
+  for(const k in PTRS){ const p=PTRS[k], mine=k===CID;
+    if(p.gone){ if(now-p.gone>280){ delete PTRS[k]; continue; } } else if(!mine&&now-p.seen>(p.l?1600:600000)) p.gone=now;
+    if(p.map!==map) continue;
+    /* догонване вместо скок: експоненциално приближаване с времеконстанта PTR_TAU; много голям скок се взима наведнъж */
+    if(mine){ p.dx=p.x; p.dy=p.y; } else { const d=Math.hypot(p.x-p.dx,p.y-p.dy); if(d>cs*14||d<.04){ p.dx=p.x; p.dy=p.y; } else { const a=1-Math.exp(-dt/PTR_TAU); p.dx+=(p.x-p.dx)*a; p.dy+=(p.y-p.dy)*a; } }
+    const r=ptrR(), life=p.l?LASER_TRAIL:PTR_TRAIL, L=p.tr[p.tr.length-1];
+    if(!L||Math.hypot(p.dx-L[0],p.dy-L[1])>r*.3) p.tr.push([p.dx,p.dy,now]); while(p.tr.length&&(now-p.tr[0][2]>life||p.tr.length>72)) p.tr.shift();
+    const fade=p.gone?Math.max(0,1-(now-p.gone)/280):1; ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle=p.c; ctx.fillStyle=p.c;
+    /* следа: една гладка крива, начертана на четири слоя с различна дължина — изтънява и избледнява към опашката */
+    if(p.tr.length>1){ const T=p.tr.concat([[p.dx,p.dy,now]]), a0=fade*(p.l?.24:.17); ptrTrail(T,now,life,1,r*.45,a0); ptrTrail(T,now,life,.7,r*.8,a0); ptrTrail(T,now,life,.42,r*1.2,a0); ptrTrail(T,now,life,.2,r*1.6,a0); }
+    if(p.l){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=fade*.3; ctx.beginPath(); ctx.arc(p.dx,p.dy,r*2.5,0,7); ctx.fill(); ctx.globalAlpha=fade*.55; ctx.beginPath(); ctx.arc(p.dx,p.dy,r*1.35,0,7); ctx.fill();
+      ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=fade; ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(p.dx,p.dy,r*.62,0,7); ctx.fill(); ctx.lineWidth=Math.max(1.2/cam.s,r*.2); ctx.stroke(); }
+    else { const br=.5+.5*Math.sin(now/480+hsh(k)*6); ctx.globalAlpha=fade*(.16+.2*br); ctx.beginPath(); ctx.arc(p.dx,p.dy,r*(2+.9*br),0,7); ctx.fill();
+      ctx.globalAlpha=fade*.9; ctx.lineWidth=Math.max(1.5/cam.s,r*.2); ctx.beginPath(); ctx.arc(p.dx,p.dy,r*1.75,0,7); ctx.stroke();
+      ctx.globalAlpha=fade; ctx.beginPath(); ctx.arc(p.dx,p.dy,r,0,7); ctx.fill(); ctx.lineWidth=Math.max(1.5/cam.s,r*.22); ctx.strokeStyle='#fff'; ctx.stroke(); }
+    ctx.restore(); if(fade>.5) ptrLabel(p.n,p.dx,p.dy+r*2.1,p.c); } }
+function ptrEnd(){ ptrRemove(CID); }
 
 /* ---------- Инструменти и панел ---------- */
 let toastT=null; function toast(m){ const el=document.getElementById('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2800); }
