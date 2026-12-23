@@ -7,8 +7,12 @@ function fitTopbar(){ const tb=document.getElementById('topbar'); if(!tb||!tb.cl
 /* нивата: списъкът е в maps/levels.js; ?add=име1,име2 добавя още файлове от maps/ (за разработка на ново ниво) */
 /* файл, който не се изтегли (слаба връзка), се опитва още два пъти */
 function loadScript(src,tries){ tries=tries||1; return new Promise(res=>{ const go=n=>{ const s=document.createElement('script'); s.src=src+(n>1?(src.includes('?')?'&':'?')+'r='+n:''); s.onload=()=>res(true); s.onerror=()=>{ s.remove(); console.warn('не се зареди',src); if(n<tries) setTimeout(()=>go(n+1),700*n); else res(false); }; document.head.appendChild(s); }; go(1); }); }
-async function loadLevels(){ const add=(new URLSearchParams(location.search).get('add')||'').split(',').map(s=>s.trim()).filter(Boolean); const list=(window.LEVELS||['hub']).concat(add).filter((v,i,a)=>/^[A-Za-z0-9_-]+$/.test(v)&&a.indexOf(v)===i);
-  const miss=[]; for(const id of list){ if(!(await loadScript('maps/'+id+'.js?v='+(window.BUILD||'0'),3))) miss.push(id); } if(!MAPS.hub) throw new Error('липсва maps/hub.js'); return miss; }
+async function loadLevels(){ const add=(new URLSearchParams(location.search).get('add')||'').split(',').map(s=>s.trim()).filter(Boolean); const list=(window.LEVELS||(TPL?[]:['hub'])).concat(add).filter((v,i,a)=>/^[A-Za-z0-9_-]+$/.test(v)&&a.indexOf(v)===i);
+  const miss=[]; for(const id of list){ if(!(await loadScript('maps/'+id+'.js?v='+(window.BUILD||'0'),3))) miss.push(id); } if(!TPL&&!MAPS.hub) throw new Error('липсва maps/hub.js');
+  /* храм, който още няма нито една карта: празна сцена с името му, за да тръгне страницата */
+  if(TPL&&!MAP_ORDER.length) registerMap({id:'_wait',kind:'scene',order:0,tab:TPL.title,title:TPL.title,kicker:TPL.sub,sub:'Тук още няма карти.',W:1600,H:900,gridPx:64,grid:false,hide:['grid','ruler','spell','edit','3d','light','pown','mobs','tokens'],start:i=>[-.5-(i%4)*.1,-.5],
+    img:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><defs><radialGradient id="g" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#1c2028"/><stop offset="1" stop-color="#07080b"/></radialGradient></defs><rect width="1600" height="900" fill="url(#g)"/></svg>')});
+  return miss; }
 async function boot(){
   await checkKey(); if(IS_PLAYER) document.body.classList.add('player');
   const miss=await loadLevels();
@@ -22,7 +26,7 @@ async function boot(){
   /* панелите не се прерисуват, ако съдържанието им е същото — иначе клик, попаднал точно при синхронизация, се губи */
   (function(){ const D=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML'); if(!D||!D.set||!D.get) return; ['p-scene','p-traps','p-tokens','p-dice','p-log','saveDock','saveBanner','preqDock','stepBar','mapSwitch'].forEach(id=>{ const el=document.getElementById(id); if(!el) return; let last=null; try{ Object.defineProperty(el,'innerHTML',{configurable:true,get(){ return D.get.call(el); },set(v){ v=v==null?'':String(v); if(v===last&&(v===''||el.firstChild)) return; last=v; D.set.call(el,v); }}); }catch(e){} }); })();
   initTools();
-  load(); resize(); requestAnimationFrame(draw); try{ switchMap(S.view||'hub',false); }catch(e){ console.error(e); S=freshState(); switchMap('hub',false); } markSeen(S); updateAlarm(); showIntro();
+  load(); resize(); requestAnimationFrame(draw); try{ switchMap(S.view||homeMap(),false); }catch(e){ console.error(e); S=freshState(); switchMap(homeMap(),false); } markSeen(S); updateAlarm(); showIntro();
   window.__ready=true; if(window.__slow){ window.__slow=false; warn(''); } pgStart();
   /* лентата горе се мери пак, щом шрифтовете дойдат и списъкът „Аз съм…“ се напълни — по височината ѝ се нареждат съобщенията */
   try{ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>fitTopbar()); }catch(e){} [400,1500,4000].forEach(ms=>setTimeout(fitTopbar,ms));

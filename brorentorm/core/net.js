@@ -6,7 +6,7 @@
    · Екран без ключа на Водещия е екран за играчите: не пише състояние, а праща заявки (act),
      които записва „водещият екран“ — последно ползваният екран на Водещия.
    · Показалци (ptr), сигнали (ping), живо влачене (drag) и камера (cam) не са в състоянието.
-   Стаята и хешът са само за Броренторм (отделни от Залата). Ключът е в dm-key.json и не се качва никъде.
+   Стаята е отделна за Броренторм и за всеки храм (window.TEMPLE); хешът на ключа е общ за тях (отделен от Залата). Ключът е в dm-key.json и не се качва никъде.
    ============================================================ */
 const PG={ room:ROOM, dmHash:'4556c1b693d6cb3ff5a0a6119fd7c1fe77c52ac72d3118b87865f5ae2f9ba6c4',
   urls:(window.__mqttUrls||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']),
@@ -23,7 +23,8 @@ async function checkKey(){ if(IS_PLAYER) return; let k=(location.hash.match(/[#&
 /* Отпечатък, който е еднакъв на всички екрани на Водещия и който играч не може да сметне: SHA-256(ключ + текст).
    За нива, които трябва да скрият нещо в общото състояние (например коя е вярната вещ). Самият ключ не излиза от ядрото. При играч връща null. */
 async function dmSeal(text){ if(IS_PLAYER||!PG.key) return null; try{ return await sha256hex(PG.key+'|seal|'+String(text)); }catch(e){ return null; } }
-const pgTopic=t=>'brorentorm/'+PG.room+'/'+t;
+/* темите на всеки храм са отделни: друго начало и друга стая */
+const pgTopic=t=>(TPL?'temple-'+TPL.id:'brorentorm')+'/'+PG.room+'/'+t;
 const pgOn=()=>PG.cl.some(c=>c.connected);
 function pgPub(t,obj,qos){ let msg; try{ msg=JSON.stringify(obj); }catch(e){ return 0; } let n=0; PG.cl.forEach(c=>{ if(c.connected){ try{ c.publish(pgTopic(t),msg,{qos:qos||0,retain:false}); n++; }catch(e){} } }); if(n) NS.tx++; return n; }
 function liveOut(topic,obj){ return pgPub(topic,obj,0); }

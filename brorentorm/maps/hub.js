@@ -26,7 +26,7 @@ registerMap({ id:'hub', kind:'hub', order:0, title:'Устата на Броре
 
 /* ---------- Хъб: чист екран, който само показва на коя стъпка е партито ---------- */
 const STEP_AT={st1:[.50,.90],st2:[.515,.60],st3:[.527,.39]};
-let stepDisp=null, lastStepTs=0;
+/* stepDisp и lastStepTs са в ядрото (core.js) — там са и общите stepIdx/setStep/stepMove/buildStepBar, които тези тук заместват за Броренторм */
 function stepIdx(){ const i=MAPS.hub.zones.findIndex(z=>z.id===(S&&S.step||'st1')); return i<0?0:i; }
 function setStep(zid){ if(IS_PLAYER) return; const z=MAPS.hub.zones.find(z=>z.id===zid); if(!z||S.step===zid) return; S.step=zid; S.stepTs=Date.now(); lastStepTs=S.stepTs; S.maps.hub.zoneActive=zid; log(`📍 Партито е на стъпка ${z.n} — „${z.name}“.`); save(true); buildScene(); buildStepBar(); }
 function stepMove(d){ const zs=MAPS.hub.zones; setStep(zs[Math.max(0,Math.min(zs.length-1,stepIdx()+d))].id); }

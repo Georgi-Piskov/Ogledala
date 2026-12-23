@@ -47,7 +47,8 @@ const EYE_MAT=new THREE.SpriteMaterial({map:EYE_TEX,color:0xffffff,blending:THRE
 function onModel(){ window.MINI3D.hasModel=true; window.MINI3D.glb=GLB; window.MINI3D.clips=CLIPS.map(c=>c.name); }
 function fallback(){ if(TEMPLATE) return; TEMPLATE=proceduralPilgrim(); HM=1.85; GLB=false; onModel(); }
 function onGLB(g){ try{ const wrap=new THREE.Group(); const sc=g.scene; wrap.add(sc); CLIPS=g.animations||[]; HM=1.8; try{ const idle=findClip('Idle'); if(idle){ const mx=new THREE.AnimationMixer(sc); mx.clipAction(idle).play(); mx.update(0); sc.updateMatrixWorld(true); const bx=new THREE.Box3().setFromObject(sc,true); const h=bx.max.y-bx.min.y; if(h>.3&&h<8){ HM=h; sc.position.y-=bx.min.y; } mx.stopAllAction(); mx.uncacheRoot(sc); } }catch(e){ console.warn('3D box',e); } sc.traverse(o=>{ if(o.isMesh){ o.frustumCulled=false; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(m) m.side=THREE.DoubleSide; }); } }); TEMPLATE=wrap; GLB=true; clearInst(); onModel(); }catch(e){ console.warn('3D glb',e); fallback(); } }
-(async()=>{ try{ const m=await import('../assets/pilgrim_glb.js'); const bin=atob(m.default); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+/* моделът е на Каменния поклонник от Броренторм; в друг храм (window.TEMPLE) го няма и не се търси */
+(async()=>{ if(window.TEMPLE) return; try{ const m=await import('../assets/pilgrim_glb.js'); const bin=atob(m.default); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
   const cib=window.createImageBitmap; try{ window.createImageBitmap=undefined; new GLTFLoader().parse(u.buffer,'',onGLB,e=>{ console.warn('3D parse',e); fallback(); }); } finally { window.createImageBitmap=cib; } }
   catch(e){ console.warn('3D: моделът не се зареди',e); fallback(); } })();
 
