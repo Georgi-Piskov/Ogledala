@@ -568,6 +568,7 @@ function arenaFloorLine(f){ if(f<0) return 'Гол камък. Нищо не д�
   if(id==='lava') return `${L('l')} (половин при успех) · ${L('g')} — при смяната, до 5 фута от отвора и 30 фута нагоре · димът е силно затъмнен (Heavily Obscured).`;
   if(id==='snow') return `Дълбокият сняг е труден терен · в преспа средно или по-дребно същество е силно затъмнено и може да се скрие (Прикриване DC 15) · ${L('k')} — при смяната · виелица: стрелбата с оръжие е със затруднение, летящите кацат в края на хода си или падат, Възприятие със затруднение.`;
   return `${L('i')} (по SRD е DC 10), труден терен · ${L('t')} — при смяната · ледените блокове са ¾ укритие (+5 КБ и Ловкост) и се катерят.`; }
+function arenaBoonUse(){ if(IS_PLAYER) return; if(typeof luckBoonUse==='function'){ luckBoonUse(); buildTraps(); } }
 function arenaPanel(){ const ms=MS(), ar=ms.arena; if(!ar) return ''; const f=ar.floor, nf=arenaNextOf(ar); const cats=ms.tokens.filter(t=>t.ak), pcs=ms.tokens.filter(t=>t.type==='pc');
   let h=`<div class="card" id="arenaCard"><div class="zhead"><div class="ticon">🐾</div><div class="tname">Арената — ${f<0?'гол камък':ARENA_FLOORS[f].icon+' '+ARENA_FLOORS[f].name} · рунд ${ms.round||0}</div></div>`;
   h+=`<div class="row"><button class="btn" id="arenaNext" onclick="nextRound()">▶ Следващ рунд</button></div>`;
@@ -577,6 +578,8 @@ function arenaPanel(){ const ms=MS(), ar=ms.arena; if(!ar) return ''; const f=ar
     h+=`<p id="arenaNx"><b>Следва:</b> ${ARENA_FLOORS[nf].icon} ${ARENA_FLOORS[nf].name}. При смяната хвърлят само стоящите върху: <b>${ARENA_T[w][0]}</b> (${ARENA_FX[w].ab} ${arenaDc(w)}).${on.length?' Сега там са: <b>'+arenaNames(on)+'</b>.':' Сега там няма никой.'}</p>`; }
   else h+=`<p id="arenaNx"><b>Следва:</b> гол камък.</p>`;
   h+=`<div class="row">`+ARENA_FLOORS.map((F,i)=>`<button class="btn sm${nf===i?' on':''}" id="arenaPick${i}" onclick="arenaPick(${i})">${F.icon} ${F.name}</button>`).join('')+`<button class="btn sm${nf===-1?' on':''}" id="arenaPickN" onclick="arenaPick(-1)">▫ Камък</button></div>`;
+  /* наградата от Стаята на късмета (maps/luck.js, ако е заредена): напомняне, докато не се използва */
+  { let lb=null; try{ lb=(typeof luckBoon==='function')?luckBoon():null; }catch(e){} if(lb&&lb.who&&!lb.used) h+=`<div class="dmnote" id="arenaBoon">🎲 ${lb.who==='party'?'<b>Групата хвърля с Барона:</b> веднъж те избират следващия под — с бутоните горе.':'<b>Барона хвърля срещу групата:</b> веднъж ти избираш пода срещу тях.'} <button class="btn sm" id="arenaBoonUse" onclick="arenaBoonUse()">✓ Използвано</button></div>`; }
   h+=`<p class="muted">Редът върви сам: шипове → лава → сняг → лед. Бутоните горе избират следващия на ръка („хвърлям с Барона“). Издайниците по пода показват на играчите какво идва — без думи.</p>`;
   /* начало на ход */
   const due=arenaDue(ms); if(due.length){ const by={}; due.forEach(d=>(by[d.ch]=by[d.ch]||[]).push(d));

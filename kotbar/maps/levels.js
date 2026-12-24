@@ -1,2 +1,2 @@
 /* Нивата на храма, по ред на зареждане. Ново ниво: maps/<id>.js и името тук. */
-window.LEVELS=['arena'];
+window.LEVELS=['hub', 'arena'];
