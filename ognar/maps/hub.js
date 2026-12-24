@@ -9,7 +9,8 @@
    · „Партито е тук“ — едно място от AREAS; мести го Водещият (бутон в „Сцена“ или Alt + клик върху областта).
    · Ден и вечер — едно състояние за целия храм; четат го и другите нива (hubNight(), hubDnTick()).
    · Таблица на съревнованията — празна; Водещият я включва и изключва за двата екрана.
-   В общото състояние (S.maps.hub.og) е само промененото: {at, night, sb:{on,rows}}.
+   В общото състояние (S.maps.hub.og) е само промененото: {at, night, sb:{on,rows}} и хората на храма {np, cr, notes} (виж maps/ognar_common.js).
+   Горе в лентата стоят само Комплексът и мястото, в което сте — останалите места се отварят от картата, от „Сцена“ и от „Врати“.
    На екрана за играчите няма имена на места, няма очертания и няма числа: виждат картата и маркера на партито.
    ============================================================ */
 
@@ -58,9 +59,11 @@ const GAMES={};
 function hubGame(id){ const a=AREAS[id]; return (a&&a.game&&GAMES[a.game])||null; }
 
 /* ---------- Състояние ---------- */
-const HUB_OG0=()=>({at:'gate',night:0,sb:{on:0,rows:[]}});
+const HUB_OG0=()=>({at:'gate',night:0,sb:{on:0,rows:[]},np:{},cr:{},notes:{}});
 function hubFresh(ms){ if(!ms.og||typeof ms.og!=='object') ms.og=HUB_OG0(); const o=ms.og; if(!AREAS[o.at]) o.at='gate'; o.night=o.night?1:0;
-  if(!o.sb||typeof o.sb!=='object') o.sb={on:0,rows:[]}; if(!Array.isArray(o.sb.rows)) o.sb.rows=[]; o.sb.on=o.sb.on?1:0; }
+  if(!o.sb||typeof o.sb!=='object') o.sb={on:0,rows:[]}; if(!Array.isArray(o.sb.rows)) o.sb.rows=[]; o.sb.on=o.sb.on?1:0;
+  /* хората на храма (maps/ognar_common.js): показани, представили се, преместени, скрита тълпа, бележки */
+  if(!o.np||typeof o.np!=='object') o.np={}; if(!o.cr||typeof o.cr!=='object') o.cr={}; if(!o.notes||typeof o.notes!=='object') o.notes={}; }
 /* състоянието на храма се чете и от другите нива (залата): винаги от картата hub */
 function hubOg(){ const ms=S&&S.maps&&S.maps.hub; if(!ms) return HUB_OG0(); if(!ms.og) hubFresh(ms); return ms.og; }
 function hubNight(){ return !!hubOg().night; }
@@ -91,6 +94,7 @@ function hubCss(){ if(document.getElementById('hubCss')) return; const st=docume
   #hubBoard table{border-collapse:collapse;width:100%}#hubBoard td{padding:4px 10px 4px 0;border-top:1px solid rgba(255,255,255,.08);vertical-align:top}
   #hubBoard td.pl{color:#b9b09a;white-space:nowrap}#hubBoard td.rs{color:#f3d27a;font-weight:700;text-align:right;padding-right:0}
   .hubArea{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #1c212b;font-size:12.5px}.hubArea b{flex:1;font-weight:600;cursor:pointer}.hubArea.here b{color:var(--gold2)}
+  #mapSwitch button:not(.on):not(:first-child){display:none}
   .hubSbRow{display:grid;grid-template-columns:96px 1fr 74px 26px;gap:4px;margin:4px 0}.hubSbRow input,.hubSbRow select{min-width:0;width:100%;font-size:12px}`;
   document.head.appendChild(st); }
 function hubBoardSync(force){ if(typeof FRAME==='number'&&FRAME%20&&!force) return; let el=document.getElementById('hubBoard'); const sb=hubOg().sb; let sig; try{ sig=JSON.stringify(sb); }catch(e){ sig=''; }
@@ -135,6 +139,7 @@ function hubPanel(){ const o=hubOg(); const here=AREAS[o.at]||AREAS.gate; let h=
     ((MAPS.hub.zones.find(z=>z.id===sel)||{}).read?`<div class="readaloud">${MAPS.hub.zones.find(z=>z.id===sel).read}</div>`:'')+
     `<div class="kv"><div>Какво е</div><div>${esc(a.what)}</div><div>Карта</div><div>${a.map&&MAPS[a.map]?'готова':'още няма'}</div>${a.form?`<div>Терен</div><div>${esc(a.form)}</div>`:''}<div>Игра</div><div>${g?esc(g.name||''):(a.form?'гнездото е празно':'—')}</div></div>`+
     (g&&typeof g.panel==='function'?`<div>${g.panel(S)||''}</div>`:'')+
+    hubPeopleRow(sel)+
     `<div class="row">${o.at===sel?'':`<button class="btn sm ok" onclick="hubSetAt('${sel}')">📍 Партито е тук</button>`}${a.map&&MAPS[a.map]?`<button class="btn sm ok" onclick="hubOpen('${sel}')">⚔ Отвори картата</button>`:''}<button class="btn sm" onclick="if(M.id!=='hub')goMap('hub');flyToZone('${sel}');pushCam('${sel}')">🎥 Насочи екраните</button></div></div>`; }
   ['in','out'].forEach(wh=>{ h+=`<h4>${wh==='in'?'Вътре':'Вън'}</h4>`; HUB_IDS.filter(id=>AREAS[id].where===wh).forEach(id=>{ const a=AREAS[id]; const ready=!!(a.map&&MAPS[a.map]);
     h+=`<div class="hubArea ${o.at===id?'here':''}" id="hubA_${id}"><b onclick="hubPick('${id}')">${esc(a.name)}</b>${a.form?`<span class="pill" title="Терен за съревнование: ${esc(a.form)}. Гнездото за игра е ${hubGame(id)?'пълно':'празно'}.">${hubGame(id)?'игра':'терен'}</span>`:''}${ready?`<button class="btn sm ok" id="hubGo_${id}" onclick="hubOpen('${id}')">⚔</button>`:''}<button class="btn sm ${o.at===id?'on':''}" id="hubAt_${id}" title="Партито е тук" onclick="hubSetAt('${id}')">📍</button></div>`; }); });
@@ -144,6 +149,8 @@ function hubPanel(){ const o=hubOg(); const here=AREAS[o.at]||AREAS.gate; let h=
   sb.rows.forEach((r,i)=>{ h+=`<div class="hubSbRow"><select onchange="hubSbSet(${i},'a',this.value)"><option value="">място</option>${HUB_IDS.map(id=>`<option value="${id}" ${r.a===id?'selected':''}>${esc(AREAS[id].name)}</option>`).join('')}</select><input type="text" maxlength="80" placeholder="кой срещу кого" value="${esc(r.t||'')}" onchange="hubSbSet(${i},'t',this.value)"><input type="text" maxlength="80" placeholder="изход" value="${esc(r.r||'')}" onchange="hubSbSet(${i},'r',this.value)"><button class="btn sm danger" onclick="hubSbDel(${i})">✕</button></div>`; });
   h+=`</div><div class="row"><button class="btn sm ${hubNames?'on':''}" onclick="hubNames=!hubNames;hubRefresh()">Имена върху картата (само при теб)</button></div>`;
   return h; }
+/* кои именувани са сега на това място — само при Водещия (имената идват от бележките му) */
+function hubPeopleRow(id){ if(IS_PLAYER||typeof ogAreaPeople!=='function') return ''; const L=ogAreaPeople(id); if(!L.length) return ''; return `<div class="kv"><div>Хора сега</div><div>${L.map(n=>esc(ogName(n)||'…')).join(', ')}</div></div>`; }
 /* надписът на раздела на ниво (в index.html стои общото „Капани“): залата го прави „Хора“ */
 function hubTab(txt){ const b=document.querySelector('#sideTabs button[data-p="traps"]'); if(b&&b.textContent!==txt) b.textContent=txt; }
 

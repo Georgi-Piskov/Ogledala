@@ -720,11 +720,12 @@ function openPitAt(k){ return !!k&&(MS().hz||[]).some(h=>h.k==='pit'&&h.key===k)
 function playerTokAt(x,y){ const t=tokenAt(x,y); return t&&t.type==='pc'&&!t.hidden?t:null; }
 function walkCum(pts){ const cum=[0]; for(let i=1;i<pts.length;i++) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])); return {cum,tot:cum[cum.length-1]}; }
 function feetLab(path){ if(!path||path.length<2) return null; return ((path.length-1)*(S.scaleFt||5))+' фута'; }
-/* Водещият прилага хода: пулчето върви поле по поле; гладна плоча по пътя го спира и се задейства */
+/* Водещият прилага хода: пулчето върви поле по поле; гладна плоча по пътя го спира и се задейства;
+   кука block(t,key,c,r) на нивото обявява поле за непроходимо — пулчето спира ПРЕДИ него */
 function applyPlayerMove(d){ if(IS_PLAYER||!d||d.map!==M.id) return; const ms=MS(); const t=ms.tokens.find(o=>o.id===d.tok); if(!t||t.type!=='pc') return;
   S.mvDone=(S.mvDone||[]).slice(-40); if(S.mvDone.includes(d.mid)) return; S.mvDone.push(d.mid);
   const blk=moveBlock(t); if(blk){ pushFx('pmsg',t.x,t.y,{txt:`${t.name} не може да се движи (${blk}).`}); save(true); return; }
-  let pts=[], rest=[], stopK=null, why=null, prevK=null;
+  let pts=[], rest=[], stopK=null, why=null, whyTxt=null, prevK=null;
   if(M.kind==='battle'&&Array.isArray(d.path)&&d.path.length){
     const c0=cellOfXY(t.x,t.y); let seq=d.path.map(p=>[p[0]|0,p[1]|0]);
     if(seq[0][0]!==c0[0]||seq[0][1]!==c0[1]) seq=[c0].concat(lineCells(c0,seq[0])).concat(seq.slice(1));
@@ -734,6 +735,7 @@ function applyPlayerMove(d){ if(IS_PLAYER||!d||d.map!==M.id) return; const ms=MS
       if(cx<0||cy<0||cx>W||cy>H){ why='edge'; rest=seq.slice(i); break; }
       if(openPitAt(k)){ why='pit'; rest=seq.slice(i); break; }
       const occ=tokInCell(c,r,t); if(occ&&occ.type!=='pc'){ why='blocked'; rest=seq.slice(i); break; }
+      { const bl=hook('block',t,k,c,r); if(bl){ why='blocked'; whyTxt=typeof bl==='string'?bl:null; rest=seq.slice(i); break; } }
       walked.push(seq[i]);
       if(k&&!occ&&hook('stopAt',t,k,c,r)){ stopK=k; rest=seq.slice(i+1); break; }
       prevK=k||prevK; }
@@ -746,7 +748,7 @@ function applyPlayerMove(d){ if(IS_PLAYER||!d||d.map!==M.id) return; const ms=MS
   t.walk={id:wid,mid:d.mid,pts:moved?pts.map(p=>[R(p[0]),R(p[1])]):[],spd,t0:Date.now()};
   ms.trails=ms.trails||{}; ms.trails[t.id]={id:wid,pts:t.walk.pts,rest:rest.map(p=>[R(p[0]),R(p[1])]),col:t.color,why:why||(stopK?'trap':null)};
   if(moved){ const z=zoneAt(t.x,t.y); if(z) checkZoneEntry(t,z); }
-  if(why==='pit') pushFx('pmsg',t.x,t.y,{txt:`${t.name} спира — отпред зее отвор.`}); else if(why==='blocked') pushFx('pmsg',t.x,t.y,{txt:`${t.name} спира — пътят е препречен.`});
+  if(why==='pit') pushFx('pmsg',t.x,t.y,{txt:`${t.name} спира — отпред зее отвор.`}); else if(why==='blocked') pushFx('pmsg',t.x,t.y,{txt:`${t.name} спира — ${whyTxt||'пътят е препречен.'}`});
   if(moved&&d.by&&d.by!==t.id) log(`🚶 <b>${esc(reqWho(d))}</b> мести <b>${esc(t.name)}</b>.`);
   save(true); try{ buildTokens(); buildPReq(); if(M.hooks.panel) buildTraps(); }catch(e){}
   { let len=0; for(let i=1;i<pts.length;i++) len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); const tid=t.id, pk=prevK, mid=M.id;
