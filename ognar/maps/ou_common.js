@@ -15,7 +15,7 @@
    ============================================================ */
 
 /* ---------- Хората на външните места: само видимото (образ и едрина). p:null = временен образ от look, докато дойде листът с портрети. ---------- */
-const OU_FACES=null;                 // когато листът дойде: 'assets/out_faces.webp' (3 в ред, клетка 256) и хората получават p:0…8
+const OU_FACES='assets/out_faces.webp';   // лист с портрети 3 × 3 (клетка 256), изрязан с assets/src/out_faces.py; хората са p:0…8. С null се рисува временен образ.
 if(OU_FACES) ogSheet('out',{src:OU_FACES,cols:3,cell:256});
 ogPeople([
   {id:'ou01',sheet:'out',p:OU_FACES?0:null,sz:1.15,look:{skin:'#a39d94',hair:'#3a332c',gol:1,cl:'#5d4a34',braid:1}},
