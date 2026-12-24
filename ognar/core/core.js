@@ -174,6 +174,7 @@ const FU={
  turn:{icon:'🔀',name:'Коремът се обръща',col:'#e0483c',ab:'Ловкост',dc:12,eff:'Целият път се надига и се пренарежда под краката. <b>Провал:</b> повален. <b>Успех:</b> остава на крака.'}
 };
 function newPid(){ return 'p'+Date.now().toString(36)+Math.floor(Math.random()*1e5).toString(36); }
+function pendKw(s){ return s&&typeof s.kw==='string'&&s.kw?esc(s.kw):'Спасително хвърляне'; }
 function pendSpec(p){ if(PEND[p.kind]) return PEND[p.kind].spec(p); if(p.kind==='plate'){ const P=PT[p.type]||PT.pit; return {icon:P.icon,name:P.name,col:P.col,ab:P.ab,dc:P.dc,dmg:P.dmg,dt:P.dt,half:P.half,eff:P.eff}; }
   if(p.kind==='trap'){ const t=M.traps.find(t=>t.id===p.trap)||{}; const m=String(t.save||'').match(/([A-Z]{3})\s*(\d+)/)||[]; return {icon:t.icon||'⚠',name:t.name||'Капан',col:'#e6a03c',ab:AB[m[1]]||m[1]||'Спасително',dc:+m[2]||10,dmg:t.dmg,dt:'',half:false,eff:t.effect||''}; }
   return FU[p.type]||FU.turn; }
@@ -499,7 +500,7 @@ const FT={bad:'#ff9488',good:'#8ef0b4',half:'#f3c977',stone:'#d5dbe0',sick:'#cfd
 function gazers(key){ const ms=MS(); const out=[]; M.traps.forEach(t=>{ if(t.fx!=='statue') return; const st=ms.traps[t.id]; if(!st||st.state==='triggered') return; if(ms.gazeT&&ms.gazeT[t.id]===key) out.push([st.x*W,st.y*H]); }); return out.slice(0,4); }
 /* кино-камера за екрана на играчите: приближава капана, после се връща */
 let cine=null;
-function cineFocus(x,y,cells,hold){ if(!IS_PLAYER||S.cine===false||M.kind!=='battle') return; if(drag) return; /* играчът влачи пулче или картата: изгледът не му се дърпа изпод пръста */ if(!cine) cine={ret:{x:cam.x,y:cam.y,s:cam.s,um:userMoved},until:0}; cine.until=Math.max(cine.until,Date.now()+(hold||2800)); const s=Math.min(6,Math.max(cam.s,Math.min(vw,vh)/(cellW()*cells))); flyTo(vw/2-x*s,vh/2-y*s,s,750); }
+function cineFocus(x,y,cells,hold){ if(!IS_PLAYER||S.cine===false||M.kind!=='battle') return; if(drag) return; /* играчът влачи пулче или картата: изгледът не му се дърпа изпод пръста */ if(!cine){ const a=camAnim; /* камерата още лети (напр. обратно от предишния близък план): връщаме се към целта на полета, не към междинното положение */ cine={ret:a?{x:a.x1,y:a.y1,s:a.s1,um:userMoved}:{x:cam.x,y:cam.y,s:cam.s,um:userMoved},until:0}; } cine.until=Math.max(cine.until,Date.now()+(hold||2800)); const s=Math.min(6,Math.max(cam.s,Math.min(vw,vh)/(cellW()*cells))); flyTo(vw/2-x*s,vh/2-y*s,s,750); }
 function cineTick(){ if(!cine) return; if(drag){ cine.until=Math.max(cine.until,Date.now()+900); return; } if(((MS()||{}).pend||[]).length){ cine.until=Math.max(cine.until,Date.now()+700); return; } if(Date.now()>cine.until&&!camAnim){ const r=cine.ret; cine=null; flyTo(r.x,r.y,r.s,1200); userMoved=r.um; } }
 const PFX={
  p_tell:(x,y,o,w)=>{ if(IS_PLAYER&&o.hid) return; if(o.c!=null){ addAnim('p_tell',x,y,o,900); for(let i=0;i<10;i++) parts.push({k:'dust',x:x+rnd(-w*.5,w*.5),y:y+rnd(-w*.5,w*.5),vx:rnd(-.3,.3),vy:rnd(-.5,-.1),g:0,r:rnd(6,12),l:rnd(40,70),a:.28}); debris(x,y,6,{sp0:.3,sp1:1.1,vz0:1.2,vz1:2.6,r0:.7,r1:1.6,spread:w*.4}); } shake=Math.max(shake,4); sfx('tell'); cineFocus(x,y,o.n>1?10:7,5000); },
@@ -781,13 +782,13 @@ function buildSave(){ const dock=document.getElementById('saveDock'), ban=docume
     /* играчите виждат само имената на видимите пулчета; хвърляне само за скрити пулчета не се обявява */
     const vis=q.map(p=>({p,who:p.targets.filter(t=>t.res==null).map(t=>ms.tokens.find(o=>o.id===t.id)).filter(t=>t&&tokShown(t))})).filter(v=>v.who.length);
     if(!vis.length){ ban.classList.remove('show'); return; } const p=vis[0].p, s=pendSpec(p); const me=typeof MEID==='string'?MEID:''; const who=vis[0].who.slice().sort((a,b)=>(a.id===me?0:1)-(b.id===me?0:1));
-    ban.style.setProperty('--c',s.col); ban.innerHTML=`<span class="sb-k">Спасително хвърляне</span><b>${s.ab}</b><span class="sb-n">${who.map(t=>t.id===me?`<em>${esc(t.name)}</em>`:esc(t.name)).join(' · ')}</span>${vis.length>1?`<span class="sb-more">и още ${vis.length-1} ${vis.length===2?'хвърляне':'хвърляния'}</span>`:''}`; ban.classList.add('show'); return; }
+    ban.style.setProperty('--c',s.col); ban.innerHTML=`<span class="sb-k">${pendKw(s)}</span><b>${s.ab}</b><span class="sb-n">${who.map(t=>t.id===me?`<em>${esc(t.name)}</em>`:esc(t.name)).join(' · ')}</span>${vis.length>1?`<span class="sb-more">и още ${vis.length-1} ${vis.length===2?'хвърляне':'хвърляния'}</span>`:''}`; ban.classList.add('show'); return; }
   ban.classList.remove('show'); const pq=document.getElementById('preqDock');
   if(!q.length){ dock.innerHTML=''; saveShown=null; if(pq) pq.innerHTML=preqHTML(); return; }
   if(pq) pq.innerHTML='';
   const p=q[0], s=pendSpec(p); const fresh=saveShown!==p.id;
   if(fresh){ saveShown=p.id; saveAt=performance.now(); }
-  let kick='Спасително хвърляне'; if(p.kind==='plate'){ const [c,r]=keyCR(p.key); const by=p.by&&ms.tokens.find(t=>t.id===p.by); kick=`Гладна плоча ${c+1}/${r+1}`+(p.o.obj?' · хвърлен предмет':p.chain?' · верижна реакция':by?' · стъпи '+esc(by.name):''); } else if(p.kind==='trap') kick='Капан · задействан'; else if(PEND[p.kind]) kick=PEND[p.kind].kick?PEND[p.kind].kick(p):'Спасително хвърляне'; else kick='Рунд '+(ms.round||0);
+  let kick='Спасително хвърляне'; if(p.kind==='plate'){ const [c,r]=keyCR(p.key); const by=p.by&&ms.tokens.find(t=>t.id===p.by); kick=`Гладна плоча ${c+1}/${r+1}`+(p.o.obj?' · хвърлен предмет':p.chain?' · верижна реакция':by?' · стъпи '+esc(by.name):''); } else if(p.kind==='trap') kick='Капан · задействан'; else if(PEND[p.kind]) kick=PEND[p.kind].kick?PEND[p.kind].kick(p):pendKw(s); else kick='Рунд '+(ms.round||0);
   const D=swDmg(p,s); const dmg=D?D.total:0; const dx=(s.dmg&&/\d/.test(String(s.dmg)))?String(s.dmg):'';
   const sd=D?`<div class="sw-dmg">Щета при провал <b>${dmg}</b>${dx||s.dt?` <span>(${dx}${s.dt?(dx?' ':'')+s.dt:''}${D.rolls?': '+D.rolls.join('+'):''})</span>`:''}${s.half?` · при успех <b>${Math.floor(dmg/2)}</b>`:''}</div>`:'';
   const n=p.targets.length, multi=n>1, left=p.targets.filter(t=>t.res==null).length;
@@ -796,7 +797,7 @@ function buildSave(){ const dock=document.getElementById('saveDock'), ban=docume
   const t0=ms.tokens.find(o=>o.id===(p.targets[0]||{}).id); const oldRows=dock.querySelector('.sw-rows'), sc=(!fresh&&oldRows)?oldRows.scrollTop:0; const pr=preqHTML();
   dock.innerHTML=`${pr?`<div class="sw-preq">${pr}</div>`:''}<div class="savewin ${fresh?'in':''} ${n>5?'many':''}" style="--c:${s.col}">
     <div class="sw-head"><div class="sw-ic">${s.icon}</div><div style="min-width:0"><div class="sw-kick">${kick}</div><div class="sw-name">${esc(s.name)}</div></div><div class="sw-x"><button class="btn sm" title="Покажи на картата" onclick="focusPend('${p.id}')">🎯</button><button class="btn sm" title="Отмени — нищо не се случва" onclick="swGuard()||dismissPend('${p.id}')">✕</button></div></div>
-    <div class="sw-dc"><span>Спасително хвърляне</span><b>${s.ab}</b><i><small>DC</small>${s.dc}</i></div>${sd}
+    <div class="sw-dc"><span>${pendKw(s)}</span><b>${s.ab}</b><i><small>DC</small>${s.dc}</i></div>${sd}
     ${multi?`<div class="sw-all"><span>${left?`Остават ${left} от ${n}`:'Всички са отбелязани'}</span><button class="btn sm danger" onclick="swGuard()||resolveAll('${p.id}',false)">останалите ✗</button><button class="btn sm ok" onclick="swGuard()||resolveAll('${p.id}',true)">останалите ✓</button></div>`:''}
     <div class="sw-eff">${s.eff||''}</div><div class="sw-rows">${rows}</div>
     <div class="sw-foot"><span style="flex:1">${multi?'Анимацията тръгва, щом всички са отбелязани.':(t0&&t0.type==='npc'?'Хвърляш ти — отбележи изхода.':'Играчът хвърля — отбележи изхода.')}</span></div>${next.length?`<div class="sw-next" title="${next.join(' · ')}">Следват още ${next.length}: ${next.join(' · ')}</div>`:''}</div>`;
@@ -1205,7 +1206,7 @@ function confirmAsk(){ const o=askOpen; if(!o) return; closeAsk(); if(o.onYes) o
 function newPend(kind,toks,extra){ if(IS_PLAYER) return null; const ms=MS(); const p=Object.assign({id:newPid(),kind,t0:Date.now(),targets:(toks||[]).map(t=>({id:t.id,name:t.name,res:null}))},extra||{});
   if(!p.targets.length){ firePend(p); return p; }
   ms.pend=ms.pend||[]; ms.pend.push(p); const a=pendAnchor(p); const hid=(toks||[]).every(t=>t&&t.hidden)?1:0; pushFx('p_tell',a[0],a[1],hid?{n:p.targets.length,hid:1}:{n:p.targets.length}); const s=pendSpec(p);
-  log(`⚠ ${s.icon} <b>${s.name}</b>: спасително <b>${s.ab} DC ${s.dc}</b> — ${p.targets.map(t=>esc(t.name)).join(', ')}.`,'warn'); save(true); buildSave(); return p; }
+  log(`⚠ ${s.icon} <b>${s.name}</b>: ${typeof s.kw==='string'&&s.kw?esc(s.kw).toLowerCase():'спасително'} <b>${s.ab}${(s.dc==null||s.logDc===false)?'':' DC '+s.dc}</b> — ${p.targets.map(t=>esc(t.name)).join(', ')}.`,'warn'); save(true); buildSave(); return p; }
 /* Водещият влачи пулче: другите екрани го виждат на живо, без да чакат записа */
 let dmDragT=0;
 function dmDragOut(t){ const n=performance.now(); if(n-dmDragT<60) return; dmDragT=n; liveOut('drag',{cid:CID,d:{dm:1,tok:t.id,map:M.id,x:R1(t.x),y:R1(t.y),seq:++PSEQ}}); }
