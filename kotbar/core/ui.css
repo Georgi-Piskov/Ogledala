@@ -1,0 +1,521 @@
+/* ============================================================================
+   „Резба“ — общият вид на трите храма (Броренторм, Котбар, Огнар).
+
+   Един файл за всички страници. Храмът се избира с data-temple на <html> (слага го index.html и core.js);
+   сменят се само цветовете и силуетът на ръба, подредбата е обща.
+
+   Правилата накратко:
+   · Избраното и главното е „люспа“ (.on, .go): плътна светла плоскост с едно отрязано ъгълче.
+   · Инструмент в ръка = люспа; включен изглед (грид, 3D, светлина) = само светнал знак.
+   · Ръбът на храма (зъби, вълни, пламъци) стои на панела, на прозорците и на гласа на бога.
+   · Букви: рязаната (Piazzolla) е за имена, заглавия и числа — 16, 18, 21, 28, 38, 72; Manrope е за работа — 12, 13, 14, 16.
+     Тежести при Manrope: 400 текст, 500 тих надпис, 650 бутон, 750 име; при рязаната: 500 за четене, 750 заглавие, 800 число.
+   · Закръгленията са три: --r-s (парченце), --r (бутон, поле, портрет), --r-l (плоча, прозорец).
+   · Тихият надпис стои под името, не над него; плоча в плоча няма.
+   · Знаците са от собствения шрифт core/icons.woff и стоят на мястото на емоджитата — в текста не се сменя нищо.
+   · Нищо не размива картата; движение има само в отговор на действие.
+
+   Старите имена (--gold, --gold2, --line …) остават, защото нивата в maps/ ги ползват; тук сочат към новите цветове.
+   ============================================================================ */
+
+/* ---------- Знаците ---------- */
+@font-face{font-family:Rezba;src:url(icons.woff?1) format('woff');font-weight:400 800;font-display:block;unicode-range:U+21A9-21AA,U+21B6,U+21BA-21BB,U+2302,U+23F3,U+23F9,U+25A0,U+25A6,U+25AB-25AC,U+25B2,U+25B4,U+25B6,U+25B8,U+25BC,U+25BE,U+25C0,U+25C9,U+25CB-25CC,U+25CF,U+25E3,U+25EF,U+2600-2601,U+2605,U+261D,U+2620,U+2630,U+263E,U+2668,U+2693-2694,U+2696,U+2699,U+26A0-26A1,U+26AB,U+26CF,U+26D3-26D4,U+26F5,U+270B,U+270E,U+2713-2715,U+2717,U+2725-2726,U+2728,U+2744,U+2753,U+2756,U+27A4,U+27F2,U+27F7,U+2922,U+2935,U+29C9,U+2B07,U+2B1A,U+E001-E003,U+E010-E012,U+1F300,U+1F30A-1F30B,U+1F311,U+1F32C,U+1F33F-1F340,U+1F356,U+1F39A,U+1F3A5,U+1F3AC-1F3AD,U+1F3AF,U+1F3B2,U+1F3C6,U+1F43E,U+1F441-1F442,U+1F445,U+1F464-1F465,U+1F480,U+1F493,U+1F4A1,U+1F4A5,U+1F4A7-1F4A8,U+1F4CD,U+1F4CF,U+1F4DC,U+1F500,U+1F507,U+1F50A,U+1F50D-1F50E,U+1F514,U+1F525,U+1F56F,U+1F573,U+1F590,U+1F5A5,U+1F5D1-1F5D2,U+1F5E1,U+1F5E3,U+1F5FF,U+1F64F,U+1F6B6,U+1F7E9,U+1F9B4,U+1F9B7,U+1F9CA,U+1F9ED,U+1F9F6,U+1FAA2,U+1FAA8,U+1FAB6,U+1FABD,U+1FAC0,U+1FAE7}
+@font-face{font-family:Manrope;src:url(icons.woff?1) format('woff');font-weight:400 800;font-display:block;unicode-range:U+21A9-21AA,U+21B6,U+21BA-21BB,U+2302,U+23F3,U+23F9,U+25A0,U+25A6,U+25AB-25AC,U+25B2,U+25B4,U+25B6,U+25B8,U+25BC,U+25BE,U+25C0,U+25C9,U+25CB-25CC,U+25CF,U+25E3,U+25EF,U+2600-2601,U+2605,U+261D,U+2620,U+2630,U+263E,U+2668,U+2693-2694,U+2696,U+2699,U+26A0-26A1,U+26AB,U+26CF,U+26D3-26D4,U+26F5,U+270B,U+270E,U+2713-2715,U+2717,U+2725-2726,U+2728,U+2744,U+2753,U+2756,U+27A4,U+27F2,U+27F7,U+2922,U+2935,U+29C9,U+2B07,U+2B1A,U+E001-E003,U+E010-E012,U+1F300,U+1F30A-1F30B,U+1F311,U+1F32C,U+1F33F-1F340,U+1F356,U+1F39A,U+1F3A5,U+1F3AC-1F3AD,U+1F3AF,U+1F3B2,U+1F3C6,U+1F43E,U+1F441-1F442,U+1F445,U+1F464-1F465,U+1F480,U+1F493,U+1F4A1,U+1F4A5,U+1F4A7-1F4A8,U+1F4CD,U+1F4CF,U+1F4DC,U+1F500,U+1F507,U+1F50A,U+1F50D-1F50E,U+1F514,U+1F525,U+1F56F,U+1F573,U+1F590,U+1F5A5,U+1F5D1-1F5D2,U+1F5E1,U+1F5E3,U+1F5FF,U+1F64F,U+1F6B6,U+1F7E9,U+1F9B4,U+1F9B7,U+1F9CA,U+1F9ED,U+1F9F6,U+1FAA2,U+1FAA8,U+1FAB6,U+1FABD,U+1FAC0,U+1FAE7}
+@font-face{font-family:Piazzolla;src:url(icons.woff?1) format('woff');font-weight:400 800;font-display:block;unicode-range:U+21A9-21AA,U+21B6,U+21BA-21BB,U+2302,U+23F3,U+23F9,U+25A0,U+25A6,U+25AB-25AC,U+25B2,U+25B4,U+25B6,U+25B8,U+25BC,U+25BE,U+25C0,U+25C9,U+25CB-25CC,U+25CF,U+25E3,U+25EF,U+2600-2601,U+2605,U+261D,U+2620,U+2630,U+263E,U+2668,U+2693-2694,U+2696,U+2699,U+26A0-26A1,U+26AB,U+26CF,U+26D3-26D4,U+26F5,U+270B,U+270E,U+2713-2715,U+2717,U+2725-2726,U+2728,U+2744,U+2753,U+2756,U+27A4,U+27F2,U+27F7,U+2922,U+2935,U+29C9,U+2B07,U+2B1A,U+E001-E003,U+E010-E012,U+1F300,U+1F30A-1F30B,U+1F311,U+1F32C,U+1F33F-1F340,U+1F356,U+1F39A,U+1F3A5,U+1F3AC-1F3AD,U+1F3AF,U+1F3B2,U+1F3C6,U+1F43E,U+1F441-1F442,U+1F445,U+1F464-1F465,U+1F480,U+1F493,U+1F4A1,U+1F4A5,U+1F4A7-1F4A8,U+1F4CD,U+1F4CF,U+1F4DC,U+1F500,U+1F507,U+1F50A,U+1F50D-1F50E,U+1F514,U+1F525,U+1F56F,U+1F573,U+1F590,U+1F5A5,U+1F5D1-1F5D2,U+1F5E1,U+1F5E3,U+1F5FF,U+1F64F,U+1F6B6,U+1F7E9,U+1F9B4,U+1F9B7,U+1F9CA,U+1F9ED,U+1F9F6,U+1FAA2,U+1FAA8,U+1FAB6,U+1FABD,U+1FAC0,U+1FAE7}
+@font-face{font-family:'Cormorant Garamond';src:url(icons.woff?1) format('woff');font-weight:400 800;font-display:block;unicode-range:U+21A9-21AA,U+21B6,U+21BA-21BB,U+2302,U+23F3,U+23F9,U+25A0,U+25A6,U+25AB-25AC,U+25B2,U+25B4,U+25B6,U+25B8,U+25BC,U+25BE,U+25C0,U+25C9,U+25CB-25CC,U+25CF,U+25E3,U+25EF,U+2600-2601,U+2605,U+261D,U+2620,U+2630,U+263E,U+2668,U+2693-2694,U+2696,U+2699,U+26A0-26A1,U+26AB,U+26CF,U+26D3-26D4,U+26F5,U+270B,U+270E,U+2713-2715,U+2717,U+2725-2726,U+2728,U+2744,U+2753,U+2756,U+27A4,U+27F2,U+27F7,U+2922,U+2935,U+29C9,U+2B07,U+2B1A,U+E001-E003,U+E010-E012,U+1F300,U+1F30A-1F30B,U+1F311,U+1F32C,U+1F33F-1F340,U+1F356,U+1F39A,U+1F3A5,U+1F3AC-1F3AD,U+1F3AF,U+1F3B2,U+1F3C6,U+1F43E,U+1F441-1F442,U+1F445,U+1F464-1F465,U+1F480,U+1F493,U+1F4A1,U+1F4A5,U+1F4A7-1F4A8,U+1F4CD,U+1F4CF,U+1F4DC,U+1F500,U+1F507,U+1F50A,U+1F50D-1F50E,U+1F514,U+1F525,U+1F56F,U+1F573,U+1F590,U+1F5A5,U+1F5D1-1F5D2,U+1F5E1,U+1F5E3,U+1F5FF,U+1F64F,U+1F6B6,U+1F7E9,U+1F9B4,U+1F9B7,U+1F9CA,U+1F9ED,U+1F9F6,U+1FAA2,U+1FAA8,U+1FAB6,U+1FABD,U+1FAC0,U+1FAE7}
+
+/* ---------- Цветовете: камък, зъб, око ---------- */
+:root{
+  --base:#161d19; --raise:#1f2823; --lift:#2c3831; --hover:#36453c; --press:#101613; --edge:#36443c;
+  --ink:#efead9; --dim:#a9b5ab; --bone:#ede3cb; --cut:#17140d; --light:#3fe08f;
+  --ok:#8fd6a0; --ok-b:#324638; --ok-h:#415c48;
+  --bad:#ff9b8d; --bad-b:#453932; --bad-h:#62453d;
+  --warn:#f2be6b; --warn-b:#43422f; --warn-h:#5e5539;
+  --jaw:#d8ceb4; --glow:63,224,143;
+  --bite-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='18'%3E%3Cpath d='M0 18L0 15L3 8L6 3L12 1L19 2L23 7L25 15L28 16L30 10L34 6L40 5L45 8L47 15L50 16L51 9L54 2L62 0L70 1L75 6L77 15L80 16L83 11L88 8L93 9L96 15L99 16L101 7L105 2L113 1L119 4L122 15L125 16L128 9L133 5L139 4L144 7L146 15L149 16L152 11L156 10L160 15L160 18Z'/%3E%3C/svg%3E");--bite-y:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='160'%3E%3Cpath d='M18 0L15 0L8 3L3 6L1 12L2 19L7 23L15 25L16 28L10 30L6 34L5 40L8 45L15 47L16 50L9 51L2 54L0 62L1 70L6 75L15 77L16 80L11 83L8 88L9 93L15 96L16 99L7 101L2 105L1 113L4 119L15 122L16 125L9 128L5 133L4 139L7 144L15 146L16 149L11 152L10 156L15 160L18 160Z'/%3E%3C/svg%3E");--bite-w:160px;--bite-h:18px;
+  --font:Manrope,Rezba,system-ui,'Segoe UI',Roboto,sans-serif; --carve:Piazzolla,Rezba,Cambria,'Noto Serif',Georgia,serif;
+  --side:380px; --top:56px; --r-s:6px; --r:10px; --r-l:14px;
+  --slab:0 0 0 1px var(--edge),0 16px 40px rgba(0,0,0,.5);
+  --flake:linear-gradient(225deg,transparent 7px,var(--bone) 7.7px);
+  /* старите имена */
+  --bg:#07080a; --panel:var(--base); --panel2:var(--raise); --line:var(--edge); --text:var(--ink); --muted:var(--dim);
+  --gold:var(--bone); --gold2:var(--bone); --green:var(--ok); --emer:var(--light); --red:#f0604f; --amber:var(--warn); --blue:#8fc3e8;
+}
+/* море, раковина, котешко око */
+:root[data-temple=kotbar]{
+  --base:#0e212b; --raise:#142c38; --lift:#1e3d4c; --hover:#284c5d; --press:#0a1820; --edge:#2a4c5c;
+  --ink:#eaf3f2; --dim:#9fb9c1; --bone:#e6efe6; --cut:#0b1a20; --light:#d6e66b;
+  --ok:#8fd6b0; --ok-b:#29494a; --ok-h:#395f57; --bad-b:#3c3c43; --bad-h:#5a484c; --warn-b:#3a4541; --warn-h:#575847;
+  --jaw:#4f8ea3; --glow:214,230,107;
+  --bite-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='16'%3E%3Cpath d='M0 16L0 14L10 13L20 8L30 2L40 0L50 3L55 8L53 12L47 11L44 7L39 6L36 10L42 14L56 15L66 14L74 10L81 6L88 6L92 10L89 12L85 11L83 13L96 14L96 16Z'/%3E%3C/svg%3E");--bite-y:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='96'%3E%3Cpath d='M16 0L14 0L13 10L8 20L2 30L0 40L3 50L8 55L12 53L11 47L7 44L6 39L10 36L14 42L15 56L14 66L10 74L6 81L6 88L10 92L12 89L11 85L13 83L14 96L16 96Z'/%3E%3C/svg%3E");--bite-w:96px;--bite-h:16px;
+}
+/* опушен дъб, рог, жар */
+:root[data-temple=ognar]{
+  --base:#211812; --raise:#2d211a; --lift:#3d2d23; --hover:#4b382b; --press:#17100b; --edge:#523c2d;
+  --ink:#f6ebda; --dim:#c4ae96; --bone:#f0d9b0; --cut:#1d120a; --light:#ff8a3c;
+  --ok:#a9d293; --ok-b:#3e4031; --ok-h:#4a5742; --bad:#ff9079; --bad-b:#51332a; --bad-h:#6c4037; --warn-b:#4e3c28; --warn-h:#685032;
+  --jaw:#e0702a; --glow:255,138,60;
+  --bite-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='20'%3E%3Cpath d='M0 20L0 17L6 9L9 14L16 2L21 11L25 6L30 16L36 12L42 0L49 10L52 5L58 15L64 17L70 8L74 13L80 4L87 14L91 10L96 17L104 13L110 3L115 11L119 7L125 16L132 17L132 20Z'/%3E%3C/svg%3E");--bite-y:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='132'%3E%3Cpath d='M20 0L17 0L9 6L14 9L2 16L11 21L6 25L16 30L12 36L0 42L10 49L5 52L15 58L17 64L8 70L13 74L4 80L14 87L10 91L17 96L13 104L3 110L11 115L7 119L16 125L17 132L20 132Z'/%3E%3C/svg%3E");--bite-w:132px;--bite-h:20px;
+}
+
+/* ---------- Основа ---------- */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--font);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+#app{position:fixed;inset:0}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000;touch-action:none;cursor:grab}
+#map.tool-fog,#map.tool-ui{cursor:crosshair}#map.tool-ruler{cursor:cell}#map.dragging{cursor:grabbing}
+.ic{font-style:normal}
+.spacer{flex:1 1 0}
+.muted{color:var(--dim);font-size:13px;line-height:1.5}
+p{margin:8px 0;line-height:1.5;font-size:14px}
+h3{font:750 18px/1.25 var(--carve);margin:14px 0 6px;color:var(--ink)}
+h4{font:650 13px/1.3 var(--font);margin:20px 0 6px;color:var(--dim)}h4:first-child{margin-top:8px}
+kbd{display:inline-block;min-width:20px;text-align:center;background:var(--lift);border-radius:var(--r-s);padding:1px 6px;font:650 12px/1.5 var(--font);color:var(--ink)}
+
+/* ---------- Бутони ---------- */
+.btn,.tb button,#mapSwitch button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:var(--r);background:var(--btn,var(--lift));color:var(--ink);font:650 13px/1.15 var(--font);text-decoration:none;white-space:nowrap;transition:background-color .14s,color .14s,transform .08s}
+.btn{min-height:38px;padding:7px 14px}
+.btn.sm{min-height:34px;padding:6px 9px;gap:5px}
+.btn:hover{background-color:var(--hover)}
+.btn:active,.tb button:active,#mapSwitch button:active,.sw-b:active,.dice button:active{transform:translateY(1px)}
+.btn.ok{background:var(--ok-b);color:var(--ok)}.btn.ok:hover{background:var(--ok-h);color:#d6f5dc}
+.btn.danger{background:var(--bad-b);color:var(--bad)}.btn.danger:hover{background:var(--bad-h);color:#ffd9d2}
+.btn.warn{background:var(--warn-b);color:var(--warn)}.btn.warn:hover{background:var(--warn-h);color:#ffe3b4}
+.btn.on,#app .btn.go{background:var(--flake);color:var(--cut)}
+.btn.on:hover,#app .btn.go:hover{background:linear-gradient(225deg,transparent 7px,#fff 7.7px)}
+.btn:disabled{opacity:.38;cursor:default;pointer-events:none}
+.row{display:flex;gap:6px 5px;flex-wrap:wrap;margin-top:10px}.card .row{font-size:13px}
+
+/* ---------- Горната лента: отделни плочи над картата ---------- */
+#topbar{position:absolute;left:0;right:var(--side);top:0;height:var(--top);display:flex;align-items:center;gap:8px;padding:8px 10px 0;z-index:5;pointer-events:none}
+body:not(.player):not(.sidehidden) #topbar{padding-right:calc(var(--bite-h) + 6px)}
+#topbar>*{pointer-events:auto;flex:none}
+#topbar>.spacer{flex:1 1 0;pointer-events:none}
+#title,#mapSwitch,.tg,#meBox,.tend{background:var(--base);border-radius:var(--r-l);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.35)}
+#title{display:flex;flex-direction:column;justify-content:center;position:relative;height:44px;padding:0 16px 0 50px;font:750 16px/1.1 var(--carve);color:var(--ink);white-space:nowrap}
+#title small{font:500 12px/1.25 var(--font);color:var(--dim);max-width:300px;overflow:hidden;text-overflow:ellipsis}
+#title::before,#voiceBox>#voiceWho::before{content:'\e001';font:400 24px/1 Rezba;color:var(--light)}
+#title::before{position:absolute;left:12px;top:10px}
+[data-temple=kotbar] #title::before,[data-temple=kotbar] #voiceBox>#voiceWho::before{content:'\e002'}
+[data-temple=ognar] #title::before,[data-temple=ognar] #voiceBox>#voiceWho::before{content:'\e003'}
+#mapSwitch{display:flex;gap:2px;padding:4px;height:44px;flex:0 1 auto;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+#mapSwitch::-webkit-scrollbar{display:none}
+#mapSwitch:has(button+button){min-width:168px}[data-temple=ognar] #mapSwitch{min-width:0}
+/* картите не се събират: краят им избледнява — натам има още */
+#mapSwitch.ml::before,#mapSwitch.mr::after{content:'';position:sticky;z-index:1;flex:none;width:30px;margin:-4px 0;pointer-events:none}
+#mapSwitch.ml::before{left:-4px;margin-right:-32px;background:linear-gradient(270deg,transparent,var(--base) 70%)}
+#mapSwitch.mr::after{right:-4px;margin-left:-32px;background:linear-gradient(90deg,transparent,var(--base) 70%)}
+#mapSwitch button{flex:none;height:36px;padding:0 12px;background:none;color:var(--dim)}
+#mapSwitch button:hover{color:var(--ink);background:var(--lift)}
+#mapSwitch button.on{background:var(--flake);color:var(--cut)}
+.tb{display:flex;gap:8px}
+.tg{display:flex;gap:2px;padding:4px;height:44px}
+.tb button,.tend .btn{height:36px;min-height:0;min-width:38px;padding:0 10px;background:none;color:var(--dim)}
+.tb button:hover,.tend .btn:hover{background:var(--lift);color:var(--ink)}
+.tb .ic,.tend .ic,#bCopyLink,#sideToggle{font-size:16px}
+/* инструмент в ръка — люспа; включен изглед — светнал знак */
+#bPtr.on,#bSpell.on,#bRuler.on,#bEdit.on,#bFog.on{background:var(--flake);color:var(--cut)}
+#bGrid.on,#b3D.on,#bLight.on,#bPM.on,#bPO.on,#bSound.on{color:var(--ink)}
+#bGrid.on .ic,#b3D.on .ic,#bLight.on .ic,#bPM.on .ic,#bPO.on .ic,#bSound.on .ic{color:var(--light)}
+#bUndo:disabled{opacity:.35;cursor:default}
+#bFog,#modeTag{display:none!important}
+.tend{display:flex;align-items:center;gap:2px;padding:4px;height:44px}
+#net{display:flex;align-items:center;gap:7px;padding:0 8px;font:500 12px/1 var(--font);color:var(--dim);white-space:nowrap}
+#net::before{content:'';width:9px;height:9px;border-radius:2px;transform:rotate(45deg);background:var(--red);flex:none}
+#net.ok::before{background:var(--ok)}#net.warn::before{background:var(--warn);animation:wait 1.1s ease-in-out infinite}
+@keyframes wait{50%{opacity:.25}}
+#topbar.c1 .tb .tl{display:none}
+#topbar.c1 #title small{max-width:190px}
+#topbar.c2 #title small,#topbar.c2 #bSound .tl,#topbar.c2 #bPlayerWin .tl{display:none}
+#topbar.c2 #net{font-size:0;gap:0;padding:0 7px}
+#topbar.c2{gap:6px}#topbar.c2 .tb{gap:6px}
+#topbar.c3 #title{width:44px;padding:0;font-size:0;overflow:hidden}
+#topbar.c3 #title::before{left:10px}
+#topbar.c3{gap:5px}#topbar.c3 .tb{gap:5px}#topbar.c3 #mapSwitch button{padding:0 8px}#topbar.c3 #mapSwitch{gap:0}
+#topbar.c3 .tb button,#topbar.c3 .tend .btn{min-width:31px;padding:0 5px}#topbar.c3 .tg{gap:1px}#topbar.c3 .tg,#topbar.c3 .tend,#topbar.c3 #mapSwitch{padding:4px 3px}
+#topbar.c4{flex-wrap:wrap;height:auto;row-gap:6px;padding:8px 8px 0}
+#topbar.c4 .tb{display:contents}#topbar.c4 #mapSwitch{flex:1 1 190px}
+body.player #side,body.player #sideToggle,body.player #compass,body.player #mapSwitch{display:none}
+body.player #topbar,body.sidehidden #topbar{right:0}
+body.player .dmonly{display:none!important}
+body.hub #bGrid,body.hub #bRuler,body.hub #bEdit,body.hub #b3D,body.hub #bLight,body.hub #bPM,body.hub #bPO,body.hub #bSpell,body.hub #compass,body.hub #sideTabs button[data-p=traps],body.hub #sideTabs button[data-p=tokens]{display:none}
+body.no-grid #bGrid,body.no-ruler #bRuler,body.no-spell #bSpell,body.no-spell #spell,body.no-edit #bEdit,body.no-3d #b3D,body.no-light #bLight,body.no-pown #bPO,body.no-mobs .mobadd,body.no-tokens #sideTabs button[data-p=tokens]{display:none!important}
+/* плоча, в която всички бутони са скрити, не оставя празно петно */
+body.player .tg-play,body.hub .tg-play,body.hub .tg-view,body.no-grid.no-3d.no-light .tg-view{display:none}
+
+/* ---------- „Аз съм…“ ---------- */
+body:not(.player) #meBox{display:none}
+#meBox{position:relative;display:flex;align-items:center;height:44px;padding-left:5px;cursor:pointer}
+#meSel{-webkit-appearance:none;appearance:none;pointer-events:none;height:44px;min-width:0;width:132px;padding:0 30px 0 10px;border:0;background:none;color:var(--ink);font:750 14px/1 var(--font);text-overflow:ellipsis;opacity:1}
+#meSel option{background:var(--raise);color:var(--ink)}
+#meBox::after{content:'▾';position:absolute;right:9px;top:50%;translate:0 -50%;font:14px/1 Rezba;color:var(--dim);pointer-events:none}
+#meBox:hover::after{color:var(--ink)}
+#meBox:has(:focus-visible){outline:2px solid var(--light);outline-offset:2px}
+.face{position:relative;flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:var(--r);background:var(--lift);color:var(--dim);font:16px/1 Rezba;overflow:hidden}
+.face::after,.tokdot[data-id^=pc]::after{content:'';position:absolute;inset:0;border-radius:inherit;background:url(heroes.webp) 0 0/700% 100%}
+.face:not([data-id^=pc])::after{display:none}
+[data-id=pc2]::after{background-position:16.667% 0!important}[data-id=pc3]::after{background-position:33.333% 0!important}[data-id=pc4]::after{background-position:50% 0!important}[data-id=pc5]::after{background-position:66.667% 0!important}[data-id=pc6]::after{background-position:83.333% 0!important}[data-id=pc7]::after{background-position:100% 0!important}
+#meBox.need{background:var(--flake)}#meBox.need #meSel,#meBox.need::after{color:var(--cut)}#meBox.need .face{background:rgba(0,0,0,.12);color:var(--cut)}
+#meBox.nudge{animation:nudge .32s ease-in-out 4}
+@keyframes nudge{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#mePick{position:absolute;right:10px;top:calc(var(--tbh,56px) + 8px);z-index:14;width:min(400px,calc(100vw - 16px));padding:14px;border-radius:var(--r-l);background:var(--base);box-shadow:var(--slab);display:none;animation:drop .16s ease-out}
+#mePick.show{display:block}
+#mePick h3{margin:0 2px 10px;font-size:21px}
+.mp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mp{display:flex;flex-direction:column;align-items:center;gap:7px;padding:8px 4px 9px;border:0;border-radius:var(--r);background:var(--raise);font:650 13px/1.15 var(--font);transition:background-color .14s,transform .08s}
+.mp:hover{background-color:var(--lift)}.mp:active{transform:translateY(1px)}
+.mp .face{width:min(64px,84%);height:auto;aspect-ratio:1;border-radius:var(--r);font-size:28px;box-shadow:0 0 0 2px var(--c,var(--edge))}
+.mp.on{background:var(--flake);color:var(--cut)}
+@keyframes drop{from{opacity:.5;transform:translateY(-6px)}}
+
+/* ---------- Панелът на Водещия ---------- */
+#side{position:absolute;top:0;right:0;bottom:0;width:var(--side);background:var(--base);z-index:6;display:flex;flex-direction:column;transition:transform .22s cubic-bezier(.3,.7,.2,1)}
+#side::before{content:'';position:absolute;top:0;bottom:0;left:calc(1px - var(--bite-h));width:var(--bite-h);background:var(--base);-webkit-mask:var(--bite-y) repeat-y;mask:var(--bite-y) repeat-y;pointer-events:none}
+#side.hidden{transform:translateX(calc(100% + 16px))}
+#sideTabs{display:flex;gap:2px;padding:8px 12px 8px}
+#sideTabs button{flex:1 1 0;min-width:0;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:var(--r);background:none;color:var(--dim);font:650 12px/1 var(--font);transition:background-color .14s,color .14s}
+#sideTabs button::before{font:18px/1 Rezba,system-ui;content:'⌂'}
+#sideTabs button[data-p=traps]::before{content:'⚡'}#sideTabs button[data-p=tokens]::before{content:'👥'}#sideTabs button[data-p=dice]::before{content:'🎲'}#sideTabs button[data-p=log]::before{content:'📜'}
+[data-temple=ognar] #sideTabs button[data-p=traps]::before{content:'🗣'}   /* там разделът е „Хора“ */
+#sideTabs button:hover{color:var(--ink);background:var(--raise)}
+#sideTabs button.on{background:var(--flake);color:var(--cut)}
+#sideBody{flex:1;overflow:auto;overscroll-behavior:contain;padding:4px 12px 40px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.pane{display:none}.pane.on{display:block;animation:pane .16s ease-out}
+@keyframes pane{from{opacity:.5;transform:translateY(5px)}}
+
+/* ---------- Плочи (карти) ---------- */
+.card{background:var(--raise);border:1px solid transparent;border-radius:var(--r-l);padding:12px;margin:8px 0}
+.card .card{background:var(--lift);--btn:var(--hover)}
+/* плоча в плоча: външната остава само като заглавие и разстояние, за да изпъкне вътрешната */
+.card:has(>.card){background:none;border-color:transparent!important;padding:12px 0 4px}.card:has(>.card)>.card{background:var(--raise);--btn:var(--lift)}.card:has(>.card)>.card .ticon,.card:has(>.card)>.card .pill{background:var(--lift)}
+.card[style*="#5a4320"]{border-color:transparent!important}   /* стара украса по нивата: рамка, която не значи нищо */
+.card.zone{cursor:pointer;transition:background-color .14s}
+.card.zone:not(.active){background:none;padding:9px 12px;margin:2px 0}
+.card.zone:not(.active):hover{background:var(--raise)}
+.card.zone.active{padding:14px 14px 15px;margin:8px 0 12px}
+.zhead,.thead{display:flex;align-items:center;gap:10px;min-width:0}
+.znum{width:30px;height:30px;border-radius:var(--r-s);display:grid;place-items:center;font:750 16px/1 var(--carve);background:var(--lift);color:var(--ink);flex:none}
+.zone.active>.zhead{flex-wrap:wrap}.zone.active>.zhead .zname{flex:1 1 auto}   /* дълго име: бутоните слизат на втори ред */
+.zone.active>.zhead .znum{background:var(--flake);color:var(--cut)}
+.zname{font:750 16px/1.2 var(--carve);flex:1;min-width:0}
+.zone.active>.zhead .zname{font-size:21px}
+.pill{display:inline-flex;align-items:center;gap:5px;font:650 12px/1.2 var(--font);padding:4px 8px;border-radius:var(--r-s);border:1px solid transparent;background:var(--lift);color:var(--dim)}
+.card .card .pill{background:var(--raise)}
+.pill[style]{border-color:transparent!important}   /* цветът е в знака и числото; рамката го повтаря */
+.pill.rev{background:var(--ok-b);color:var(--ok)}
+/* за четене на глас: само то е с големи рязани букви; бележката е за Водещия и стои по-тихо, вдлъбната */
+.readaloud{font:500 18px/1.5 var(--carve);color:var(--ink);margin:14px 0 16px}
+.dmnote{font-size:14px;line-height:1.5;color:var(--dim);background:var(--press);border-radius:var(--r);padding:10px 12px;margin:12px 0}
+.dmnote b{color:var(--ink);font-weight:750}
+.kv{display:grid;grid-template-columns:92px 1fr;gap:7px 10px;font-size:14px;line-height:1.45;margin:10px 0}
+.kv div:nth-child(odd){color:var(--dim);font-size:13px;line-height:1.55}
+/* в тясна плоча името стои над текста */
+.card .card .kv{grid-template-columns:1fr;gap:0}.card .card .kv div:nth-child(even){margin-bottom:7px}
+.ticon{width:32px;height:32px;border-radius:var(--r-s);display:grid;place-items:center;background:var(--lift);color:var(--ink);flex:none;font-size:16px}
+.card .card .ticon{background:var(--raise)}
+.tname{font:750 14px/1.3 var(--font);flex:1;min-width:0}
+.trap{padding:9px 12px 9px 9px;margin:4px 0}
+.thead{cursor:pointer}
+.trap .thead::after{content:'▾';font:14px/1 Rezba;color:var(--dim);transition:transform .16s}.trap.open .thead::after{transform:rotate(180deg)}
+.trap.triggered .ticon{background:var(--bad-b);color:var(--bad)}.trap.spotted .ticon{background:var(--warn-b);color:var(--warn)}.trap.disarmed .ticon{background:var(--ok-b);color:var(--ok)}
+.tstate{display:inline-flex;align-items:center;gap:6px;font:650 13px/1.2 var(--font)}
+.tstate::before{content:'';width:7px;height:7px;transform:rotate(45deg);background:currentColor;border-radius:1px;flex:none}
+.tstate.hidden{color:var(--dim)}.tstate.spotted{color:var(--warn)}.tstate.triggered{color:var(--bad)}.tstate.disarmed{color:var(--ok)}
+.tbody{display:none;padding:6px 4px 4px}.trap.open .tbody{display:block}
+.log{font-size:14px;line-height:1.45;margin-top:6px}
+/* часът е в своя колона: вторият ред на записа не минава под него */
+.log>div{padding:8px 0 8px 46px;text-indent:-46px;border-bottom:1px solid var(--raise)}
+.log .t{display:inline-block;width:46px;text-indent:0;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.log .dmg{color:var(--bad);font-weight:750}.log b+.muted{margin-left:8px}.log .good{color:var(--ok)}.log .warn{color:var(--warn)}.log .voice{color:var(--light)}
+
+/* ---------- Полета ---------- */
+input[type=text],input[type=number],select,textarea{background:var(--press);border:1px solid var(--edge);color:var(--ink);border-radius:var(--r);padding:8px 11px;font:500 14px/1.35 var(--font);width:100%;min-height:38px;-webkit-user-select:text;user-select:text}
+input::placeholder,textarea::placeholder{color:var(--dim);opacity:.75}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--light);outline-offset:0;border-color:transparent}
+input[type=range]{width:100%;height:28px;accent-color:var(--bone)}
+input[type=checkbox],input[type=radio]{width:17px;height:17px;margin:0;accent-color:var(--bone);cursor:pointer}
+input[type=number]{font-variant-numeric:tabular-nums}
+
+/* ---------- Пулчета ---------- */
+.tok{display:flex;align-items:center;gap:8px;padding:8px 0 2px}
+.tokdot{position:relative;width:36px;height:36px;border-radius:var(--r);display:grid;place-items:center;font:750 13px/1 var(--font);color:#14110c;flex:none;overflow:hidden}
+.tokdot[data-id^=pc]::after{inset:2px;border-radius:calc(var(--r) - 2px);background-color:var(--lift)}
+ /* видимо е обичайното: стои тихо; скритото изпъква */
+.tok .btn.on{background:none;color:var(--dim)}.tok .btn.on::before{content:'👁'}.tok .btn.on:hover{background:var(--raise);color:var(--ink)}
+.tokname{flex:1;min-width:0;font:750 14px/1.25 var(--font);overflow:hidden;text-overflow:ellipsis}
+.card .tok{gap:6px;padding:7px 0 3px}.card .tokdot{width:30px;height:30px}.card .tokname{font-size:13px}.card .tok .btn.sm{padding:6px 9px}.card .hp input{width:46px}
+.tokname .muted{font-weight:500}
+.hp{display:flex;align-items:center;gap:5px;font:500 13px/1 var(--font);color:var(--dim)}
+.hp input{width:52px;min-height:34px;padding:4px 6px;text-align:center;font-weight:650}
+/* ред на същество: точките живот и три бутона, а името пак трябва да се чете цяло */
+.tok:has(.hp){gap:6px}.tok:has(.hp) .tokname{font-size:13px}.tok .hp{gap:3px}.tok .hp input{width:46px;padding:0 5px 0 8px}.tok .hp~.btn{padding:0 7px;min-width:32px;margin-left:-2px}.tok .hp~.btn.on::before{margin-right:4px}
+/* показателите на същество */
+.stat{font-size:13px;line-height:1.5}.stat p{margin:7px 0}.stat .n{font:750 21px/1.3 var(--carve)}.stat em{font-style:normal;font-weight:750;color:var(--ink)}
+.stat .ab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:10px 0}.stat .ab div{padding:5px 0 6px;border-radius:var(--r-s);background:var(--press);text-align:center;font-size:12px;line-height:1.35;white-space:nowrap}.stat .ab b{display:block;font:500 12px/1.35 var(--font);color:var(--dim)}
+.tokinfo{font-size:13px;color:var(--dim);margin:0 0 6px 44px;line-height:1.45}
+.condrow{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 5px 36px}
+.cchip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:30px;height:28px;padding:0 7px;border:0;border-radius:var(--r-s);background:none;color:var(--dim);font:650 13px/1 var(--font);transition:background-color .14s}
+.cchip svg{opacity:.5;transition:opacity .14s}
+.cchip span{display:none}
+.cchip:hover{background:var(--raise)}.cchip:hover svg{opacity:1}
+.cchip.on{background:var(--lift);color:var(--ink)}.cchip.on svg{opacity:1}.cchip.on span{display:inline}
+
+/* ---------- Зарове ---------- */
+.dres{font:800 72px/1 var(--carve);font-variant-numeric:lining-nums;text-align:center;color:var(--ink);margin:14px 0 18px;min-height:98px}
+.dres small{display:block;font:500 13px/1.4 var(--font);color:var(--dim);margin-top:8px}
+.dice{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}
+.dice button{position:relative;isolation:isolate;height:78px;border:0;border-radius:var(--r-l);background:var(--raise);color:var(--ink);font:750 16px/1 var(--font);transition:background-color .14s,transform .08s}
+.dice button::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:62px;height:62px;translate:-50% -50%;background:var(--hover);transition:background-color .14s;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
+.dice button:nth-child(1)::before{clip-path:polygon(50% 0,100% 92%,0 92%)}.dice button:nth-child(1){padding-top:16px}
+.dice button:nth-child(2)::before{clip-path:polygon(9% 9%,91% 9%,91% 91%,9% 91%)}
+.dice button:nth-child(3)::before{clip-path:polygon(50% 0,96% 50%,50% 100%,4% 50%)}
+.dice button:nth-child(4)::before{clip-path:polygon(50% 0,100% 58%,50% 100%,0 58%)}
+.dice button:nth-child(5)::before{clip-path:polygon(50% 0,100% 38%,81% 97%,19% 97%,0 38%)}
+.dice button:nth-child(7)::before{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+.dice button:hover::before{background:var(--bone)}.dice button:hover{color:var(--cut)}
+
+/* ---------- Молби на играчите ---------- */
+#preqDock{position:absolute;left:50%;top:calc(var(--tbh,56px) + 12px);transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:6px;align-items:center}
+body:not(.player):not(.sidehidden) #preqDock{left:calc((100% - var(--side))/2)}
+.preq{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-radius:var(--r-l);background:var(--base);box-shadow:var(--slab);font-size:14px;color:var(--ink)}
+.preq>span{margin-right:6px}
+.preq b{font-weight:750}.preq .pq-by{font-style:normal;color:var(--dim);font-size:13px}
+
+/* ---------- Прозорецът за хвърляне ----------
+   Събира се на екрана: редовете с героите се превъртат вътре, а „останалите ✗/✓“ са над тях */
+#saveDock{position:absolute;left:24px;top:62px;z-index:10;width:440px;pointer-events:none;display:flex;flex-direction:column;gap:12px;max-height:calc(100% - 64px)}
+#saveDock>*{flex:none}#saveDock .preq{pointer-events:auto}.sw-preq{display:flex;flex-direction:column;gap:6px}
+#saveDock>.savewin{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.savewin>*{flex:none}
+.savewin{position:relative;pointer-events:auto;background:var(--base);border-radius:var(--r-l);padding:16px 16px 12px;box-shadow:var(--slab)}
+.savewin::before,.ta-win::before,#mePick::before{content:'';position:absolute;left:12px;right:12px;bottom:calc(100% - 1px);height:var(--bite-h);background:var(--base);-webkit-mask:var(--bite-x) 0 0/auto 100% round;mask:var(--bite-x) 0 0/auto 100% round;pointer-events:none}
+.savewin.in{animation:swIn .22s cubic-bezier(.2,.8,.3,1)}
+@keyframes swIn{from{opacity:0;transform:translateY(10px)}}
+.savewin.in .sw-b,.savewin.in .sw-all .btn{animation:swLock .42s linear}
+@keyframes swLock{from{opacity:.35}95%{opacity:.35}to{opacity:1}}
+.sw-head{display:flex;align-items:center;gap:12px}.sw-head>div:nth-child(2){display:flex;flex-direction:column-reverse}
+.sw-ic{width:46px;height:46px;border-radius:var(--r);display:grid;place-items:center;font-size:24px;background:var(--c);color:var(--cut);flex:none}
+.sw-kick{font:500 13px/1.35 var(--font);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw-name{font:750 21px/1.15 var(--carve);color:var(--ink)}
+.sw-x{margin-left:auto;display:flex;gap:4px;flex:none}.sw-x .btn{width:36px;padding:0}
+.sw-dc{display:grid;grid-template:auto auto/1fr auto;align-items:center;gap:2px 12px;margin:14px 0 4px;padding:10px 14px 11px;border-radius:var(--r);background:var(--press)}
+.sw-dc span{grid-row:2;font:500 13px/1.3 var(--font);color:var(--dim)}
+.sw-dc b{grid-row:1;font:750 28px/1.05 var(--carve);color:var(--c)}
+.sw-dc i{grid-area:1/2/3/3;font:800 38px/1 var(--carve);font-variant-numeric:lining-nums;color:var(--ink)}
+.sw-dc i small{font:500 13px/1 var(--font);color:var(--dim);margin-right:7px}
+.sw-dmg{font-size:14px;line-height:1.4;color:var(--ink);margin:9px 2px 0}.sw-dmg b{color:var(--bad);font-size:16px}.sw-dmg span{color:var(--dim)}
+/* „останалите“ стои точно над редовете, за които се отнася */
+.sw-all{order:1;display:flex;align-items:center;gap:6px;padding:2px 0 6px 2px;font-size:13px;color:var(--dim)}.sw-all span{flex:1}
+.sw-eff{font-size:13px;line-height:1.5;color:var(--dim);margin:9px 2px 9px;max-height:7.6em;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.sw-eff b{color:var(--ink)}
+.savewin>.sw-rows,.savewin>.sw-foot,.savewin>.sw-next{order:2}
+.savewin>.sw-rows{flex:1 1 auto;min-height:46px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.sw-row{display:flex;align-items:center;gap:8px;padding:5px 0}
+.sw-row+.sw-row{border-top:1px solid var(--raise)}
+.sw-tn{flex:1;font:750 16px/1.2 var(--font);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw-hid{font-style:normal;font-size:12px;color:var(--dim);margin-left:8px;font-weight:500}
+.sw-b{min-height:40px;border:0;border-radius:var(--r);padding:0 15px;font:650 14px/1 var(--font);white-space:nowrap;transition:background-color .12s,color .12s,transform .08s}
+.sw-b.fail{background:var(--bad-b);color:var(--bad)}.sw-b.ok{background:var(--ok-b);color:var(--ok)}
+.sw-b.fail:hover{background:var(--bad-h);color:#ffe0da}.sw-b.ok:hover{background:var(--ok-h);color:#e2f8e6}
+.sw-b.fail.on{background:var(--bad);color:#2b0d08}.sw-b.ok.on{background:var(--ok);color:#0c2313}
+.sw-foot{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:9px;border-top:1px solid var(--raise);font-size:13px;color:var(--dim)}
+.sw-next{font-size:13px;color:var(--warn);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.savewin.many{padding:12px 14px 10px}.savewin.many .sw-row{padding:3px 0}.savewin.many .sw-b{min-height:32px;padding:0 12px;font-size:13px}.savewin.many .sw-tn{font-size:14px}.savewin.many .sw-eff{max-height:4.5em}.savewin.many .sw-dc{margin:9px 0 2px;padding:5px 12px 6px;grid-template:auto/auto 1fr auto}.savewin.many .sw-dc b{font-size:21px}.savewin.many .sw-dc span{grid-area:1/2/2/3}.savewin.many .sw-dc i{grid-area:1/3/2/4}.savewin.many .sw-dc i{font-size:28px}.savewin.many .tokdot{width:30px;height:30px}
+
+/* ---------- Лентата за хвърляне при играчите ---------- */
+#saveBanner{position:absolute;left:50%;top:calc(var(--tbh,56px) + 12px);transform:translate(-50%,-14px);z-index:9;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;padding:11px 20px 12px;border-radius:var(--r-l);width:max-content;max-width:min(94vw,860px);text-align:center;background:var(--base);box-shadow:var(--slab);opacity:0;transition:opacity .22s,transform .22s cubic-bezier(.2,.8,.3,1);pointer-events:none}
+/* горната челюст: зъбите (вълните, пламъците) сочат надолу, към партито */
+#saveBanner::after{content:'';position:absolute;left:12px;right:12px;top:calc(100% - 1px);height:var(--bite-h);background:var(--base);transform:scaleY(-1);-webkit-mask:var(--bite-x) 0 0/auto 100% round;mask:var(--bite-x) 0 0/auto 100% round}
+#saveBanner.show{opacity:1;transform:translate(-50%,0)}
+.sb-k{font:500 13px/1.3 var(--font);color:var(--dim)}
+#saveBanner b{font:750 28px/1.05 var(--carve);color:var(--c,var(--bone))}
+.sb-n{font:750 16px/1.5 var(--font);color:var(--ink);min-width:0}
+.sb-n em{font-style:normal;background:var(--flake);color:var(--cut);padding:3px 11px 4px 9px;border-radius:var(--r-s)}
+.sb-more{font:500 13px/1.3 var(--font);color:var(--dim)}
+
+/* ---------- Гласът на бога: говори между зъбите, вълните или пламъците ---------- */
+#voice{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);width:min(620px,78vw);z-index:8;pointer-events:none;opacity:0;transition:opacity .35s}
+body:not(.player):not(.sidehidden) #voice{left:calc((100% - var(--side))/2);width:min(620px,calc((100% - var(--side))*.8))}
+body.hub #voice{bottom:84px}
+#voice.show{opacity:1}#voice.show #voiceBox{pointer-events:auto;cursor:pointer}
+body.asking #voice{bottom:auto;top:calc(var(--tbh,56px) + 74px)}
+#voiceBox{position:relative;background:#050706;border-radius:var(--r-l);padding:20px 24px 19px;box-shadow:0 0 0 1px rgba(var(--glow),.22),0 0 46px rgba(var(--glow),.16),0 16px 40px rgba(0,0,0,.6)}
+#voiceBox::before,#voiceBox::after{content:'';position:absolute;left:0;right:0;height:14px;border-radius:0 0 var(--r-l) var(--r-l);background:var(--jaw);-webkit-mask:var(--bite-x) 0 0/auto 100% round;mask:var(--bite-x) 0 0/auto 100% round;pointer-events:none;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+#voiceBox::before{top:0;transform-origin:top;transform:scaleY(-1.9) translateY(-100%)}
+#voiceBox::after{bottom:0;transform-origin:bottom;transform:scaleY(1.9)}
+#voice.show #voiceBox::before{transform:scaleY(-1) translateY(-100%)}#voice.show #voiceBox::after{transform:none}
+/* името стои на къса плочка над устата; кликът минава през нея — под гласа може да стои герой, когото някой иска да хване */
+#voiceWho{position:absolute;left:16px;bottom:calc(100% - 3px);display:flex;align-items:center;gap:7px;height:28px;padding:0 13px 0 9px;border-radius:var(--r) var(--r) 0 0;background:#050706;font:650 13px/1 var(--font);color:var(--ink);white-space:nowrap;pointer-events:none}
+#voiceWho b{font-weight:inherit}#voiceWho span{display:none;font-weight:500;color:var(--dim)}body.hub #voiceWho span{display:inline;margin-left:-3px;white-space:pre}
+#voiceBox>#voiceWho::before{font-size:18px}
+#voiceText{font:500 18px/1.36 var(--carve);color:var(--ink);min-height:1.36em;max-height:5.44em;overflow:hidden}
+#voiceText .cur{display:inline-block;width:.5ch;border-bottom:2px solid var(--light);margin-left:2px;animation:blink .8s infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ---------- Тревогата ---------- */
+#alarm{position:absolute;inset:0;z-index:7;pointer-events:none;display:none}#alarm.show{display:block}
+#alarmV{position:absolute;inset:0;box-shadow:inset 0 0 180px rgba(224,72,60,.6);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+#alarmN{position:absolute;top:14vh;left:50%;transform:translateX(-50%);text-align:center}
+#alarmN b{display:block;font:800 clamp(84px,13vw,176px)/.9 var(--carve);font-variant-numeric:lining-nums;color:#ffe2dc;text-shadow:0 4px 30px rgba(120,16,8,.9)}
+#alarmN span{font:650 16px/1.3 var(--font);color:#ffbdb3;text-shadow:0 1px 8px #000}
+
+/* ---------- Встъпителният екран ---------- */
+#intro{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;background:#000;transition:opacity .5s}
+/* „Влез“: първо си отива текстът, после картината се слива с картата под нея */
+#intro.gone{opacity:0;pointer-events:none;transition:opacity .9s .12s}
+#introBox{transition:opacity .3s}#intro.gone #introBox{opacity:0;transition-duration:.18s}
+#introVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.5s}
+#introVideo.show{opacity:1}
+#introImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;transform-origin:50% 40%;animation:kb 16s cubic-bezier(.2,.6,.3,1) both}   /* приближава веднъж и спира */
+@keyframes kb{to{transform:scale(1.08)}}
+#introShade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,7,6,.96) 0,rgba(5,7,6,.82) 26%,rgba(5,7,6,.28) 56%,transparent 78%)}
+#introBox{position:relative;display:flex;flex-direction:column;align-items:flex-start;max-width:880px;padding:0 6vw 7vh;text-align:left}
+#introBox h1{order:-1}
+#introBox .kicker{font:650 16px/1.4 var(--font);color:var(--light);margin-top:clamp(12px,1.9vw,26px)}
+#introBox .kicker:empty{display:none}
+#introBox h1{font:800 clamp(42px,7.4vw,96px)/.95 var(--carve);letter-spacing:-.012em;margin:0;color:var(--ink);text-wrap:balance}
+#introBox h1 b{font-weight:inherit}
+#introBox .sub{font:500 clamp(18px,1.6vw,21px)/1.45 var(--carve);color:var(--ink);opacity:.88;margin:14px 0 26px;max-width:34em}
+#introBox .btn{min-height:54px;min-width:190px;padding:0 34px;font:750 18px/1 var(--font);background:var(--flake);color:var(--cut)}
+#introBox .btn:hover{background:linear-gradient(225deg,transparent 7px,#fff 7.7px)}
+#introBox .hint{margin-top:18px;font-size:13px;line-height:1.5;color:var(--dim);max-width:46em}
+
+/* ---------- Съобщения, подсказки, въпроси ---------- */
+#toast{position:absolute;left:50%;top:calc(var(--tbh,56px) + 12px);transform:translate(-50%,-6px);background:linear-gradient(225deg,transparent 9px,var(--bone) 9.8px);color:var(--cut);padding:11px 22px 12px 18px;border-radius:var(--r);font:650 14px/1.35 var(--font);z-index:13;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;width:max-content;max-width:min(92vw,640px);text-align:center;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+body:not(.player):not(.sidehidden) #toast{left:calc((100% - var(--side))/2)}
+#tip{position:absolute;z-index:7;pointer-events:none;background:var(--base);border-radius:var(--r);padding:10px 12px;font-size:13px;line-height:1.45;max-width:320px;display:none;box-shadow:var(--slab)}
+#tip b{display:block;font:750 16px/1.25 var(--carve);color:var(--ink);margin-bottom:3px}#tip .st{font-size:13px;color:var(--dim)}
+#zoneLabel{position:absolute;left:22px;bottom:20px;z-index:5;pointer-events:none;color:var(--ink);text-shadow:0 2px 14px #000,0 0 3px #000;opacity:0;transition:opacity .3s}
+#zoneLabel.show{opacity:1}#zoneLabel small{display:none}#zoneLabel span{font:750 28px/1.1 var(--carve)}
+#compass{position:absolute;left:12px;top:66px;z-index:5;font-size:12px;color:var(--dim);line-height:1.7;background:var(--base);padding:8px 12px;border-radius:var(--r);opacity:.88}
+#toothAsk{position:absolute;left:50%;bottom:9vh;transform:translate(-50%,14px);z-index:12;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s}
+body:not(.player):not(.sidehidden) #toothAsk{left:calc((100% - var(--side))/2)}
+#toothAsk.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.ta-win{position:relative;display:flex;align-items:center;gap:16px;background:var(--base);border-radius:var(--r-l);padding:16px;box-shadow:var(--slab);max-width:min(94vw,600px)}
+.ta-l{width:56px;height:56px;border-radius:var(--r);background:var(--lift);color:var(--ink);display:grid;place-items:center;font:750 28px/1 var(--carve);flex:none}
+.ta-t{display:flex;flex-direction:column;gap:4px;min-width:0}.ta-t b{font:750 21px/1.2 var(--carve)}.ta-t span{font-size:14px;line-height:1.4;color:var(--dim)}.ta-t span:empty{display:none}
+.ta-b{display:flex;gap:8px;margin-left:auto}.ta-b .btn{min-height:46px;padding:0 20px;font-size:16px}
+#askYes{background:var(--flake);color:var(--cut)}#askYes:hover{background:linear-gradient(225deg,transparent 7px,#fff 7.7px)}
+#warn{position:absolute;left:50%;top:calc(var(--tbh,56px) + 10px);transform:translateX(-50%);z-index:30;display:none;width:max-content;max-width:88vw;background:var(--warn);border-radius:var(--r);padding:11px 16px;font:650 14px/1.4 var(--font);color:#2b1a05;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+#warn .btn{background:rgba(43,26,5,.16);color:inherit}
+#diag{position:absolute;left:10px;bottom:10px;z-index:30;display:none;max-width:70vw;background:var(--base);border-radius:var(--r);padding:8px 11px;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--dim);white-space:pre-wrap;pointer-events:none;box-shadow:var(--slab)}
+#vflash{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0}
+
+/* ---------- Стъпките на партито ---------- */
+#stepBar{position:absolute;left:calc((100% - var(--side))/2);bottom:16px;transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:16px;padding:10px 20px 10px 14px;border-radius:var(--r-l);background:var(--base);box-shadow:var(--slab);white-space:nowrap}
+#stepBar.show{display:flex}
+body.player #stepBar,body.sidehidden #stepBar{left:50%}
+.st-pips{display:flex;align-items:center;gap:5px}.st-pips>i{display:none}
+.st-pips .pip{width:14px;height:19px;background:var(--hover);display:grid;place-items:center;font:750 16px/1 var(--carve);color:var(--cut);clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)}
+.st-pips .pip.done{background:var(--dim)}
+.st-pips .pip.cur{width:30px;height:34px;background:var(--bone)}
+body:not(.player) .st-pips .pip{cursor:pointer}body:not(.player) .st-pips .pip:not(.cur):hover{background:var(--ink)}
+.st-t{display:flex;flex-direction:column-reverse}.st-t small{display:block;font:500 13px/1.3 var(--font);color:var(--dim)}
+.st-t b{font:750 21px/1.15 var(--carve);color:var(--ink)}
+
+/* ---------- Състоянията ----------
+   При играчите легендата се свива и отваря с клик; на телефон е свита и не покрива картата */
+#condLegend{position:absolute;left:14px;bottom:76px;z-index:5;width:min(340px,62vw);background:var(--base);border-radius:var(--r-l);padding:10px 14px 9px;display:none;pointer-events:none;box-shadow:var(--slab)}
+#condLegend.show{display:block}
+body.player #condLegend:not(.shut){width:min(384px,62vw)}
+body.player #condLegend{pointer-events:auto;max-height:46vh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+#condLegend.shut{width:auto;padding:0 12px;bottom:14px;left:10px}
+button.cl-h{display:flex;align-items:center;gap:7px;width:100%;background:none;border:0;padding:4px 0;margin:0 0 3px;color:var(--ink);font:750 14px/1.2 var(--font);text-align:left}
+button.cl-h span{flex:1}button.cl-h i{font-style:normal;font-weight:500;font-size:13px;color:var(--dim)}
+#condLegend.shut button.cl-h{margin:0;height:42px;padding:0}
+/* при Водещия: тясна колона в празното поле вляво от картата — партито тръгва от средата долу и не бива да е под нея */
+#condLegend{transition:opacity .2s}#condLegend.mini{width:234px;bottom:14px;padding:8px 12px 9px}
+#app:has(#voice.show) #condLegend.mini{opacity:0}   /* докато богът говори, думите са само негови */
+.cl-m{position:relative;padding:4px 0 4px 24px}.cl-m>:first-child{position:absolute;left:1px;top:5px}.cl-m b{display:block;font:750 13px/1.3 var(--font)}.cl-m i{display:block;font:400 12px/1.35 var(--font);color:var(--dim)}
+.cl-row{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+.cl-row b,#tip .cl-row b{display:block;font:750 14px/1.3 var(--font);margin:0}
+.cl-row span{display:block;font-size:13px;line-height:1.4;color:var(--dim)}
+.cl-row b em,.cl-m b em{font-style:normal;font-weight:500;font-size:12px;color:var(--dim);margin-left:4px}
+
+/* ---------- Думата в устата и копчетата за зъбите ---------- */
+.wordrow{display:flex;gap:5px;margin:12px 0 8px}
+.wl{flex:1;text-align:center;font:750 18px/1 var(--carve);padding:9px 0;border-radius:var(--r-s);background:var(--press);color:var(--dim)}
+.wl.on{color:var(--cut);background:var(--flake)}
+.wl.next{box-shadow:inset 0 0 0 2px var(--bone);color:var(--ink)}
+.tgrid{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:8px}
+.tgrid .muted{width:46px;font-size:12px}
+.tb1{width:28px;height:30px;padding:0;border-radius:var(--r-s);border:0;background:var(--lift);color:var(--ink);font:650 14px/1 var(--font)}
+.tb1:hover{background:var(--hover)}
+.tb1.used{background:var(--warn-b);color:var(--warn)}
+.tb1.sel{background:var(--bone);color:var(--cut)}
+
+/* ---------- Форми за магии ---------- */
+#spell{position:absolute;left:10px;top:calc(var(--tbh,56px) + 8px);z-index:9;display:none;width:min(372px,calc(100vw - 20px));background:var(--base);border-radius:var(--r-l);padding:12px;box-shadow:var(--slab)}
+#spell.show{display:block;animation:drop .16s ease-out}
+#spell .sr{display:grid;gap:6px;margin-bottom:12px}
+#spell .sr:first-child{grid-template-columns:repeat(4,1fr)}#spZ{grid-template-columns:repeat(5,1fr)}#spC{grid-template-columns:repeat(8,1fr)}#spell .sr.dmonly{grid-template-columns:1fr 1fr}
+#spell .sr:last-child{margin-bottom:0}
+#spell .btn{padding:0 6px;min-height:40px}
+#spell .sh{color:var(--dim);font-size:13px;line-height:1.5;margin-bottom:10px}
+#spell .sw{aspect-ratio:1;width:100%;max-width:40px;justify-self:center;border-radius:var(--r);border:0;padding:0;transition:transform .1s}
+#spell .sw.on{box-shadow:0 0 0 3px var(--base),0 0 0 5px var(--ink);transform:scale(.86)}
+
+/* ---------- Прозорците на нивата ----------
+   Всяко ниво носи и свой стил (maps/*.js). Тук е само онова, което го доближава до общия вид: плоскост, шрифт, бутони.
+   Правилата почват с :root, за да са по-силни от стила, който нивото добавя след този файл. */
+:root .sc-win,:root #billPick,:root #hubBoard{background:var(--base);border:0;border-radius:var(--r-l);box-shadow:var(--slab);color:var(--ink)}
+:root .sc-name,:root #ogCard b{font:750 21px/1.2 var(--carve);letter-spacing:0;color:var(--ink)}:root #ogCard b{font-size:28px;line-height:1.1}
+:root .sc-x,:root .sc-nav{background:var(--raise);border:0;color:var(--ink)}:root .sc-x:hover,:root .sc-nav:hover{background:var(--lift)}
+:root .sc-god,:root #scaleMsg{font:500 18px/1.4 var(--carve);color:var(--ink);text-shadow:none}
+:root #scaleMsg{background:var(--base);border:0;box-shadow:inset 0 3px 0 var(--light),var(--slab);padding:14px 22px 13px}
+:root #billPick{left:0;right:0;width:max-content;max-width:min(640px,calc(100vw - 16px));margin:0 auto;transform:none;padding:10px}:root #billPick .bp-row{gap:6px}:root #billPick .bp-row button{flex:1 1 74px}:root #billPick .bp-row button.bp-x{flex:0 1 46px;align-items:center}
+:root #billPick button{background:var(--raise);border:0;border-radius:var(--r);color:var(--ink);font:650 13px/1.2 var(--font);min-height:58px;transition:background-color .14s}:root #billPick button:hover{background:var(--lift)}:root #billPick button.bp-x{color:var(--dim)}
+:root #ogCard canvas{border-color:var(--bone);box-shadow:0 18px 50px rgba(0,0,0,.6),0 0 0 6px var(--base)}
+:root #hubBoard h3{font:750 18px/1.2 var(--carve);letter-spacing:0;text-transform:none;color:var(--ink)}:root #hubBoard td{border-top-color:var(--lift)}:root #hubBoard td.pl{color:var(--dim)}:root #hubBoard td.rs{color:var(--light)}
+:root .ogRow,:root .trophyRow,:root .hubArea{border-bottom-color:var(--raise)}:root .ogRow.sel,:root .trophyRow.sel{background:var(--raise)}
+:root .ogTag,:root .trophyTag{border:0;border-radius:var(--r-s);background:var(--lift);font:650 12px/1.2 var(--font);letter-spacing:0;text-transform:none;padding:4px 8px}
+:root .trophyPl b,:root .trophyLn small,:root #selfVoice .muted{letter-spacing:0!important;text-transform:none!important}:root .trophyLn small,:root #selfVoice span.muted{font-size:12px!important}
+:root #z2Cap,:root #z2Top{top:calc(var(--tbh,56px) + 10px)!important}#app:has(#saveBanner.show) #z2Cap{visibility:hidden}
+:root #ogNote,:root #trophyFree{background:var(--press);border-color:var(--edge);color:var(--ink)}
+/* човек в залата: име и роля на първи ред, бутоните под тях */
+:root .ogRow{flex-wrap:wrap;gap:6px 8px;padding:8px 0;border-radius:var(--r-s)}:root .ogRow .nm{flex-basis:178px}:root .ogRow:has([id^=ogShow_]) .nm{flex-basis:calc(100% - 118px)}:root .ogRow [id^=ogShow_]{margin-left:38px}
+
+/* ---------- Тесен екран, пръст, спокойно движение ---------- */
+@media (max-width:900px){:root{--side:min(380px,92vw)}}
+@media (max-width:1700px){#compass{display:none}}
+@media (pointer:coarse){
+  .btn,.btn.sm{min-height:44px}.tb1{width:36px;height:40px}.cchip{height:36px;min-width:38px}
+  :root #topbar .tb button,:root #topbar .tend .btn,:root #topbar #mapSwitch button{height:44px;min-width:44px}:root #topbar .tg,:root #topbar .tend,:root #topbar #mapSwitch{padding:0}#topbar .tb .ic,#topbar .tend .ic{font-size:18px}
+  .sw-b{min-height:44px}.savewin.many .sw-b{min-height:38px}.sw-x .btn{width:44px}
+}
+@media (max-width:700px){
+  :root #hubBoard{left:8px;right:8px;max-width:none;padding:10px 12px}:root #hubBoard td{padding:5px 8px 5px 0}
+  /* един ред стига ли? емблемата отстъпва място; при два реда пак е тук */
+  body.player #topbar.c3:not(.c4) #title{display:none}#topbar.c3:not(.c4) #meSel{width:118px}
+  #topbar.c4 #meBox{order:0;flex:1 1 150px}#topbar.c4 #meSel{width:auto;flex:1}
+  #topbar.c4 .tend{order:1}#topbar.c4 .spacer{display:none}#topbar.c4 .tb{order:2}
+  #topbar.c4 #tools{display:flex;flex:1 1 auto;gap:0;background:var(--base);border-radius:var(--r-l);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.35)}
+  #topbar.c4 .tg{display:contents}
+  #topbar.c4 #tools button{flex:1 1 44px}
+  #saveBanner{top:calc(var(--tbh,56px) + 8px);padding:9px 14px 8px;gap:4px 11px}#saveBanner::before{content:'';order:1;flex:0 0 100%;height:0;margin-top:-4px}.sb-k{order:2}.sb-more{order:3}#saveBanner b{font-size:21px}.sb-n{font-size:14px}.sb-n em{padding:2px 9px 3px 8px}
+  .ta-win{flex-wrap:wrap;width:min(420px,calc(100vw - 24px))}.ta-t{flex:1 1 180px}.ta-b{margin-left:0;width:100%}.ta-b .btn{flex:1;min-height:50px}
+  #introBox{padding:0 20px 30px;width:100%}#introBox .btn{width:100%;min-height:58px}#introBox .kicker{margin-top:14px}#introBox .sub{margin:10px 0 22px}
+  #introShade{background:linear-gradient(0deg,rgba(5,7,6,.97) 0,rgba(5,7,6,.86) 36%,rgba(5,7,6,.3) 64%,transparent 82%)}
+  .mp-grid{gap:6px}.mp{font-size:12px}
+  /* формите: избереш ли форма, обяснението отстъпва мястото си на картата */
+  #spell{padding:8px}#spell .btn{min-height:44px}#spell .sr{gap:5px;margin-bottom:8px}#spell:has([data-st].on) .sh{display:none}#spell:has([data-st].on) #spC{margin-bottom:0}
+  .sw-all .btn{padding:6px 9px}.sw-b{padding:0 11px}
+}
+@media (max-width:700px),(max-height:520px){
+  /* гласът сяда под картата, върху свитата лентичка „Състояния“ — героите тръгват от долния ръб и не бива да остават под него */
+  #voice{bottom:8px;width:calc(100vw - 18px)}#voiceBox{padding:15px 16px 14px}#voiceBox::before,#voiceBox::after{height:10px}#voiceWho{display:none}#voiceText{font-size:16px;line-height:1.3;max-height:3.9em}
+  body.player #condLegend{bottom:14px;left:10px;max-height:40vh}
+  body.player #condLegend:not(.shut){width:min(384px,86vw)}
+  #saveBanner{padding:9px 14px 8px}#saveBanner b{font-size:21px}.sb-n{font-size:14px}.sb-n em{padding:2px 9px 3px 8px}
+  .st-t b{font-size:18px}#stepBar{gap:12px}
+}
+/* телефон настрани: картата стига до долния ръб и там са героите — гласът застава над тях */
+@media (min-width:701px) and (max-height:520px){#voice{bottom:62px;width:min(560px,78vw)}}
+/* няма празно място до картата: отворените „Състояния“ се отдръпват, докато богът говори */
+@media (max-width:1420px){#app:has(#voice.show) #condLegend:not(.shut){opacity:0;pointer-events:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+#mapSwitch button .ic{display:none}#mapSwitch button[data-kind=hub] .ic{display:inline}

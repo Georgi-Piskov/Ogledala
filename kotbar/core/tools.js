@@ -14,9 +14,9 @@ function uiLabel(txt,x,y,color){ if(!txt) return; const fs=clamp(cellPx()*.2,9/c
 /* ---------- „Аз съм…“: показалецът и магиите носят името и цвета на героя ---------- */
 let MEID=''; try{ MEID=localStorage.getItem('brorentorm_me')||''; }catch(e){}
 const GUESTC=['#f08a5d','#6fd3ff','#b8e986','#f5d76e','#c39bd3','#7fdbca'][Math.floor(hsh(CID)*6)];
-function ME(){ if(!IS_PLAYER) return {name:'Водещ',color:'#e8c56c'}; const h=PCS.find(h=>h.id===MEID); return h?{name:h.name,color:h.color}:{name:'Гост',color:GUESTC}; }
+function ME(){ if(!IS_PLAYER) return {name:'Водещ',color:UIC.bone}; const h=PCS.find(h=>h.id===MEID); return h?{name:h.name,color:h.color}:{name:'Гост',color:GUESTC}; }
 function syncMe(){ const el=document.getElementById('meSel'); if(!el||el.dataset.done===MEID+'|1') return; el.dataset.done=MEID+'|1';
-  el.classList.toggle('need',IS_PLAYER&&!MEID); el.innerHTML='<option value="">Аз съм…</option>'+PCS.map(h=>`<option value="${h.id}"${h.id===MEID?' selected':''}>${esc(h.name)}</option>`).join(''); if(typeof fitTopbar==='function') fitTopbar(); }
+  el.classList.toggle('need',IS_PLAYER&&!MEID); { const bx=document.getElementById('meBox'), fc=document.getElementById('meFace'); if(bx) bx.classList.toggle('need',IS_PLAYER&&!MEID); if(fc) fc.dataset.id=MEID||''; } el.innerHTML='<option value="">Аз съм…</option>'+PCS.map(h=>`<option value="${h.id}"${h.id===MEID?' selected':''}>${esc(h.name)}</option>`).join(''); if(typeof fitTopbar==='function') fitTopbar(); }
 
 const ptrCell=cellPx, ptrLabel=uiLabel;   /* блокът надолу е един и същ в Броренторм и в Залата; разликата е само в тези две имена и curMap */
 /* ---------- Показалци и сигнали (не се пазят — виждат се, докато траят) ----------
@@ -128,7 +128,7 @@ function drawShapes(now){ if(!M||M.kind!=='battle') return; const list=SH(); if(
     const gp=gripPos(o,g), gr=gripR(); if(g.at){ ctx.globalAlpha=.7; ctx.lineWidth=Math.max(1/cam.s,cs*.02); ctx.beginPath(); ctx.moveTo(g.x,g.y); ctx.lineTo(gp[0],gp[1]); ctx.stroke(); }
     ctx.globalAlpha=1; ctx.beginPath(); ctx.arc(gp[0],gp[1],gr,0,7); ctx.fillStyle=col; ctx.fill(); ctx.lineWidth=Math.max(1.5/cam.s,gr*.2); ctx.strokeStyle='#14110c'; ctx.stroke();
     ctx.fillStyle='#14110c'; ctx.font=`700 ${gr*1.15}px system-ui,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(g.at?'⚓':'✦',gp[0],gp[1]+gr*.06); ctx.restore();
-    const hits=shHits(o,g); labs.push([(o.by?o.by+' · ':'')+g.z+' ф'+(hits.length?' · '+hits.join(', '):''),gp[0],gp[1]-gr*1.45,col]); }); labs.forEach(l=>pill(l[0],l[1],l[2],l[3])); }
+    const hits=shHits(o,g); labs.push([(o.by?o.by+', ':'')+g.z+' ф'+(hits.length?': '+hits.join(', '):''),gp[0],gp[1]-gr*1.45,col]); }); labs.forEach(l=>pill(l[0],l[1],l[2],l[3])); }
 function drawShapeSel(o,now){ const g=shGeom(o), hr=handleR(), tp=tipPos(g), dp=delPos(g), col=(SPC[o.c]||SPC[0])[1];
   ctx.save(); ctx.setLineDash([7/cam.s,5/cam.s]); ctx.lineDashOffset=-now/60; ctx.lineWidth=1.6/cam.s; ctx.strokeStyle='#fff'; shPath(g); ctx.stroke(); ctx.setLineDash([]);
   if(canShape()){ ctx.beginPath(); ctx.arc(tp[0],tp[1],hr,0,7); ctx.fillStyle='#fff'; ctx.fill(); ctx.lineWidth=Math.max(1.5/cam.s,hr*.16); ctx.strokeStyle=col; ctx.stroke(); ctx.fillStyle='#14110c'; ctx.font=`700 ${hr*1.15}px system-ui,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(g.t==='c'?'↔':'⤢',tp[0],tp[1]+hr*.06);
@@ -208,7 +208,14 @@ addEventListener('keydown',e=>{ const tg=e.target&&e.target.tagName; if(tg==='IN
 function syncSpellUI(){ const box=document.getElementById('spell'); if(!box) return; const so=selShape?shFind(selShape):null, z=so?PS(so).z:SPUI.z, c=so?so.c:SPUI.c, t=UT&&UT.place?UT.place:(so?so.t:null);
   box.querySelectorAll('[data-st]').forEach(b=>b.classList.toggle('on',b.dataset.st===t)); box.querySelectorAll('[data-sz]').forEach(b=>b.classList.toggle('on',+b.dataset.sz===z)); box.querySelectorAll('[data-sc]').forEach(b=>b.classList.toggle('on',+b.dataset.sc===c)); }
 function syncUiTools(){ const bp=document.getElementById('bPtr'), bs=document.getElementById('bSpell'), box=document.getElementById('spell'); if(!bp||!bs||!box) return; bp.classList.toggle('on',UT==='ptr'); bs.classList.toggle('on',box.classList.contains('show')); cv.classList.toggle('tool-ui',!!UT); syncMe(); syncSpellUI(); syncUndo(); }
-function initTools(){ const box=document.getElementById('spell');
+/* „Аз съм…“ с портрети: плочките само избират стойност в #meSel — той си остава истинският избор */
+function initMePick(){ const bx=document.getElementById('meBox'), pk=document.getElementById('mePick'), sel=document.getElementById('meSel'); if(!bx||!pk||!sel) return;
+  const shut=()=>pk.classList.remove('show'), tile=(id,name,col)=>`<button class="mp ${id===(MEID||'')?'on':''}" data-me="${id}" style="--c:${col}"><i class="face" data-id="${id}">👤</i>${esc(name)}</button>`;
+  bx.addEventListener('click',()=>{ if(pk.classList.contains('show')){ shut(); return; } pk.innerHTML='<h3>Аз съм…</h3><div class="mp-grid">'+PCS.map(h=>tile(h.id,h.name,h.color)).join('')+tile('','Гост',GUESTC)+'</div>'; pk.classList.add('show'); });
+  pk.addEventListener('click',e=>{ const b=e.target.closest('[data-me]'); if(!b) return; shut(); sel.value=b.dataset.me; sel.dispatchEvent(new Event('change')); });
+  addEventListener('pointerdown',e=>{ if(pk.classList.contains('show')&&!pk.contains(e.target)&&!bx.contains(e.target)) shut(); },true);
+  addEventListener('keydown',e=>{ if(e.key==='Escape'&&pk.classList.contains('show')){ shut(); e.stopPropagation(); } },true); }
+function initTools(){ const box=document.getElementById('spell'); initMePick();
   document.getElementById('spZ').innerHTML=SPZ.map(z=>`<button class="btn sm" data-sz="${z}">${z} ф</button>`).join('');
   document.getElementById('spC').innerHTML=SPC.map((c,i)=>`<button class="sw" data-sc="${i}" title="${c[0]}" style="background:${c[1]}"></button>`).join('');
   box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const so=selShape?shFind(selShape):null;

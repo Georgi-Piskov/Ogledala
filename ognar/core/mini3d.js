@@ -94,7 +94,7 @@ function render(now,shx,shy){ const dt=Math.min(.1,Math.max(0,(now-lastT)/1000))
   const s=cam.s, cx=cam.x+shx, cy=cam.y+shy, zr=8000, zc=H/2;
   camera.projectionMatrix.set(2*s/vw,0,0,2*cx/vw-1, 0,2*K*s/vh,-2*s/vh,1-2*cy/vh, 0,-K/zr,-1/zr,zc/zr, 0,0,0,1); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   const lit=(typeof useLight!=='undefined'&&useLight&&M.kind==='battle'); hemi.intensity=lit?.78:1.05; sun.intensity=lit?.9:1.2;
-  const dark=new Set(((ms.hz)||[]).filter(h=>h.k==='dark').map(h=>h.bi)); FIRE.forEach((l,i)=>{ const b=(M.lights||[])[i]; if(!b||dark.has(i)){ l.intensity=0; return; } l.position.set(b[0]*W,ppm*.9,b[1]*H); l.distance=cw*6; l.intensity=(.7+.16*Math.sin(now/120+i*1.7)+.07*Math.sin(now/37+i))*(typeof bowlF==='function'?bowlF(i):1); });
+  const dark=new Set(((ms.hz)||[]).filter(h=>h.k==='dark').map(h=>h.bi)); FIRE.forEach((l,i)=>{ const b=(M.lights||[])[i]; if(!b||dark.has(i)){ l.intensity=0; return; } l.position.set(b[0]*W,ppm*.9,b[1]*H); l.distance=cw*6; l.intensity=.72*(typeof flickF==='function'?flickF(i,now):1)*(typeof bowlF==='function'?bowlF(i):1); });
   const tn=Date.now(); FXL.forEach(l=>{ const u=l.userData; const k=(tn-u.t0)/u.dur; l.intensity=k<0||k>1?0:u.I*(k<.08?k/.08:Math.pow(1-(k-.08)/.92,1.4)); });
   if(lastDPR!==DPR){ lastDPR=DPR; R3.setPixelRatio(DPR); } const cwpx=Math.floor(vw*DPR), chpx=Math.floor(vh*DPR); if(R3.domElement.width!==cwpx||R3.domElement.height!==chpx) R3.setSize(vw,vh,false);
   R3.render(scene,camera); return true; }
