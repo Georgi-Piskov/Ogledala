@@ -8,7 +8,8 @@
    · Показалци (ptr), сигнали (ping), живо влачене (drag) и камера (cam) не са в състоянието.
    Стаята е отделна за Броренторм и за всеки храм (window.TEMPLE); хешът на ключа е общ за тях (отделен от Залата). Ключът е в dm-key.json и не се качва никъде.
    ============================================================ */
-const PG={ room:ROOM, dmHash:'4556c1b693d6cb3ff5a0a6119fd7c1fe77c52ac72d3118b87865f5ae2f9ba6c4',
+/* dmHash2: втори ключ на Водещия (за втория компютър на Георги, 25.12.2026). Важат и двата; при синхронизиране на ядрото този ред да се запази. */
+const PG={ room:ROOM, dmHash:'4556c1b693d6cb3ff5a0a6119fd7c1fe77c52ac72d3118b87865f5ae2f9ba6c4', dmHash2:'195bc27781a84df6b4e7d3bb3331774edf9bb663e28b616c092198192b28f839',
   urls:(window.__mqttUrls||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']),
   cl:[], key:null, got:false, chain:Promise.resolve(), fixT:null, bad:false };
 let HYD=false, maxRev=0, myAct=0, pendingSave=false, netT=null, lastPub=0, lastCamTs=0;
@@ -18,7 +19,7 @@ const PEERS={}, NS={rx:{act:0,dm:0,drag:0},tx:0,pubs:0,snaps:0,err:''};
 async function sha256hex(t){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); }
 /* вика се от boot.js преди всичко друго: грешен или липсващ ключ = екран за играчите */
 async function checkKey(){ if(IS_PLAYER) return; let k=(location.hash.match(/[#&]dm=([^&]+)/)||[])[1]||'', ok=false;
-  try{ k=decodeURIComponent(k); ok=(await sha256hex(k))===PG.dmHash; }catch(e){}
+  try{ k=decodeURIComponent(k); const kh=await sha256hex(k); ok=kh===PG.dmHash||kh===PG.dmHash2; }catch(e){}
   if(ok) PG.key=k; else { IS_PLAYER=true; PG.bad=true; } }
 /* Отпечатък, който е еднакъв на всички екрани на Водещия и който играч не може да сметне: SHA-256(ключ + текст).
    За нива, които трябва да скрият нещо в общото състояние (например коя е вярната вещ). Самият ключ не излиза от ядрото. При играч връща null. */
