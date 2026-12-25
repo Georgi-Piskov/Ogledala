@@ -42,10 +42,14 @@ const Z2_FIRES=[[130,1225],[255,1340],[620,1330],[145,980],[650,1060],[848,770],
    hook — кука; tile — отрязък от плитката, който се редува безшевно. Всичко е в px от листа. */
 const Z2_FX={src:'assets/z2_fx.webp',cov:[[3,3,187,260],[193,3,177,266],[373,3,184,263]],ring:[3,272,172,182,86.2,89.2,50.7],knot:[178,272,178,220,90.3,88.7,40.5],hook:[359,272,177,182],tile:[542.0,272,123.6,60]};
 /* Z2_FX_END */
+/* Z2_ATL_BEGIN — пише го assets/src/fx_z2/z2_make.py; не се пипа на ръка */
+/* местата на рисуваните парчета (x,y,w,h в px от листа): fx = assets/z2_fx2.webp, lit = assets/z2_lit.webp; card = лицето на голямата плоча (дялове) и w/h.
+   slab и tag имат и: горен и долен ръб на камъка, край на левия кичур, начало на десния; gaze — радиусът на зеницата */
+const Z2_ATL={fx:{slab:[[4,475,1159,227,26.4,183.2,136.8,1026.4],[4,241,1159,230,25.6,184.8,136.8,1026.4],[4,4,1159,233,25.6,184,136.8,1026.4]],strand:[[634,962,518,39],[4,968,518,39]],tip:[[924,1005,249,36],[526,1005,249,37]],tuft:[[498,915,70,46],[634,915,41,43],[780,1005,77,37],[1068,853,38,51],[438,915,55,47],[70,1011,65,33],[680,915,46,40],[4,1011,61,35]],tag:[406,706,711,143,67.3,136.9,63.8,643.8],leaf:[[1122,706,58,58],[1016,853,47,58],[836,853,55,58],[1122,768,58,58],[376,915,58,49],[530,853,57,58],[592,853,57,58],[716,853,56,58],[4,892,58,57],[896,853,55,58],[252,892,58,51],[1122,830,58,58],[1110,892,58,50],[406,853,58,58],[654,853,57,58],[66,892,58,57],[128,892,58,54],[190,892,58,54],[468,853,58,58],[776,853,56,58],[956,853,55,58],[572,915,58,46],[314,892,58,51],[862,1005,58,37]],carve:[[4,706,130,182],[138,706,130,182],[272,706,130,182]]},lit:{gaze:[4,4,640,640,116.5],water:[[648,323,200,200],[648,527,200,200],[4,648,200,200],[208,648,200,200]],fall:[[648,4,78,315],[730,4,78,315],[812,4,78,315],[894,4,78,315]],spray:[[852,549,142,63],[852,401,142,72],[852,477,142,68],[852,323,142,74]]},card:[0.1032,0.1322,0.8968,0.863,1.7933]};
+/* Z2_ATL_END */
 /* ръчни мерки по картинката (не са в z2_geom3.json) */
 const Z2_FALL=[-.78,.62];               // накъде е пропастта от долния край на стълбището (единичен вектор)
 const Z2_FALLS=[[640,440,565],[715,570,705],[960,430,555],[415,622,700],[440,892,990],[895,885,1015]];   // водопадчетата: x, от y, до y
-const Z2_FOG=[[0,1470,210,7,.15],[520,1512,240,5,.17],[900,1440,180,9,.12],[300,1385,150,6,.07],[100,700,170,4,.06],[700,1130,150,5,.05]];   // мъглата: начало x, y, радиус, px/s, плътност
 /* подреждане и ходене */
 const Z2_BRW=14, Z2_COVK=2, Z2_WRR=.47;   // дебелина на плитката (px); мъхът върху плоча е толкова пъти по-широк от нея; радиус на дупката на венец около пулче (в клетки)
 const Z2_STEP=46, Z2_GAP=43;            // стъпка на колоната по пътя; най-малко разстояние между две пулчета
@@ -348,33 +352,70 @@ const Z2_PEND={
       else { if(hung) delete t.walk; setCond(t,'prone',1); z2Fx('z2_fall',from[0],from[1],{id:t.id,n:tot}); log('🕳 <b>'+esc(t.name)+'</b> пада в пропастта: <b>'+tot+'</b> ('+(p.dexpr||'')+'). Брадата го издърпва обратно на долния край на стълбището, съборен.','warn'); } }); save(true); } } };
 
 /* ---------- Ефекти ---------- */
-/* Спокойни: без проблясъци през целия екран и без тръскане — звук, малко прах, мека светлина. Самото вървене го играе ядрото (t.walk). */
+/* Спокойни: без проблясъци през целия екран и без тръскане — звук, прах, листа, мека светлина. Самото вървене го играе ядрото (t.walk).
+   Рисуваните парчета са в „Рисуваните листове“ по-долу; тук е само кога какво се случва. */
+function z2An(type,x,y,o,dur,delay){ ANIM.push({type,x,y,o:o||{},t0:Date.now()+(delay||0),dur}); }
 Object.assign(PFX,{
-  z2_gaze:(x,y,o,w)=>{ sfx('beam'); if(o&&o.id) cineFocus(x,y,12,2600); },
-  z2_ask:(x,y,o,w)=>{ sfx('tell'); },
-  z2_words:(x,y,o,w)=>{ z2WAt=Date.now(); z2Rev={}; sfx('rumble'); cineFocus(x,y,16,5200); },
-  z2_link:(x,y,o,w)=>{ sfx('close'); },
-  z2_true:(x,y,o,w)=>{ if(o&&o.w) z2Rev[o.w]=Date.now(); if(o&&o.ok){ sfx('bell'); addLight(x,y,w*3.4,'246,220,146',.36,1600); } else { sfx('slam'); addLight(x,y,w*3.4,'224,96,70',.3,1600); } cineFocus(x,y,14,3000); },
-  z2_move:(x,y,o,w)=>{ sfx('stone'); if(o&&!o.up) debris(o.x0,o.y0,6,{}); },
+  z2_gaze:(x,y,o,w)=>{ sfx('beam'); if(o&&o.id){ z2Gn=1; z2DrT=Date.now()-1500; cineFocus(x,y,12,2600); } else { z2DrT=Date.now(); flickerUntil=Date.now()+1100; } },
+  z2_ask:(x,y,o,w)=>{ sfx('tell'); z2DrT=Date.now()-1800; },
+  z2_words:(x,y,o,w)=>{ z2WAt=Date.now(); z2Rev={}; sfx('rumble'); cineFocus(x,y,16,5200); flickerUntil=Date.now()+900;
+    const ms=MS(), z=ms&&ms.z2; if(z) (z.words.length?z.words.map((q,i)=>z2WXY(ms,i)):((z.lq&&z.lq.pos)||[]).map(p=>[p[0]*w,p[1]*w])).forEach((p,i)=>{ z2An('z2_puff',p[0],p[1]+w*.5,{n:7,w:w*3.4,s:i*7+1},1500,i*380); z2An('z2_leaf',p[0],p[1]-w*.2,{n:4,w:w*3,s:i*5+2,dry:1},1800,i*380+260); }); },
+  z2_link:(x,y,o,w)=>{ sfx('close'); z2LnP=Date.now(); },
+  z2_true:(x,y,o,w)=>{ const n=Date.now(); if(o&&o.w) z2Rev[o.w]=n; z2Foc={x,y,t:n};
+    if(o&&o.ok){ sfx('bell'); addLight(x,y,w*3.4,'246,220,146',.36,1600); z2An('z2_leaf',x,y,{n:15,w:w*4,s:x,up:1},2300,120); z2An('z2_mote',x,y,{n:20,w:w*4.4,h:w*1.6,s:y},2000,160); }
+    else { sfx('slam'); addLight(x,y,w*3.4,'224,96,70',.3,1600); flickerUntil=n+620; z2An('z2_chip',x,y+4,{n:17,w:w*1.9,s:x+y},1500,90); z2An('z2_puff',x,y+w*.3,{n:9,w:w*3.4,s:x},1500,90); } cineFocus(x,y,14,3000); },
+  z2_move:(x,y,o,w)=>{ sfx('stone'); if(!o) return; z2MvT[o.id]={t:Date.now(),up:o.up,big:o.up&&o.id===z2LastTg};
+    if(!o.up){ debris(o.x0,o.y0,9,{r0:.8,r1:2.4,sp0:.5,sp1:2,vz0:1,vz1:3}); steam(o.x0,o.y0+4,7,{spr:'dust',spread:14,r0:6,r1:12,a:.3,vz0:.1,vz1:.45,l0:34,l1:66}); tokShake(o.id,0,520,2.2); z2An('z2_puff',o.x0,o.y0+6,{n:6,w:62,s:o.x0},1300); z2An('z2_chip',o.x0,o.y0+6,{n:6,w:44,s:o.y0,sm:1},1000); z2An('z2_tuft',o.x0,o.y0-6,{n:6,w:34,s:o.x0},1300); }
+    else z2An('z2_up',o.x0,o.y0,{id:o.id,big:z2MvT[o.id].big?1:0},z2MvT[o.id].big?2200:1500); },
   /* кичур хваща пулчето, изведено извън колоната му, и го връща на мястото му */
-  z2_tug:(x,y,o,w)=>{ sfx('close'); if(!o||!o.id) return; tokGlide(o.id,o.x0,o.y0,280,640,0,{ease:'in'}); addAnim('z2_tugs',x,y,{id:o.id,ax:o.ax,ay:o.ay},1350); },
-  z2_braid:(x,y,o,w)=>{ if(o) z2BrT[o.a+'|'+o.b]=Date.now(); sfx('close'); },
-  z2_hold:(x,y,o,w)=>{ sfx('tell'); if(o&&o.id) addAnim('z2_rings',x,y,{id:o.id},2100); },
-  z2_hang:(x,y,o,w)=>{ sfx('rumble'); shake=Math.max(shake,4); debris(x,y,8,{}); cineFocus(x,y,9,2600); },
-  z2_hurt:(x,y,o,w)=>{ if(o&&o.n) floatT(x,y-w*.6,'−'+o.n,'#ff9a7a',0,0); if(o&&o.id) tokTint(o.id,0,700,'#ff5a4a',.45,1); },
-  z2_fall:(x,y,o,w)=>{ sfx('slam'); shake=Math.max(shake,6); if(o&&o.id){ tokFall(o.id,0,900); tokGlide(o.id,x,y,900,700,0); } if(o&&o.n) floatT(x,y-w*.6,'−'+o.n,'#ff9a7a',500,1); },
-  z2_shift:(x,y,o,w)=>{ sfx('stone'); shake=Math.max(shake,4); debris(x,y,10,{}); cineFocus(x,y,9,2400); },
-  z2_line:(x,y,o,w)=>{ sfx('stone'); addLight(x,y,w*3,'246,220,146',.4,2200); cineFocus(x,y,8,2600); later(900,()=>z2CardShow(o.i)); },
+  z2_tug:(x,y,o,w)=>{ sfx('close'); if(!o||!o.id) return; tokGlide(o.id,o.x0,o.y0,280,640,0,{ease:'in'}); tokShake(o.id,200,260,2); z2An('z2_tugs',x,y,{id:o.id,ax:o.ax,ay:o.ay},1350); steam(o.x0,o.y0+4,4,{spr:'dust',spread:10,r0:5,r1:9,a:.24,vz0:.05,vz1:.3,l0:28,l1:50,delay:14}); },
+  z2_braid:(x,y,o,w)=>{ if(o){ z2BrT[o.a+'|'+o.b]=Date.now(); later(1040,()=>{ const ms=MS(); [o.a,o.b].forEach((id,i)=>{ const t=z2Tok(ms,id); if(!t||!tokShown(t)) return; const p=dispPos(t); z2An('z2_tuft',p.x,p.y-8,{n:6,w:30,s:p.x+i},1100); z2An('z2_mote',p.x,p.y-12,{n:7,w:44,h:36,s:p.y},1300); if(!p.walking) tokSquash(id,0,420,1.07,.92); }); }); } sfx('close'); },
+  z2_hold:(x,y,o,w)=>{ sfx('tell'); if(!o||!o.id) return; if(o.by) z2BrV[z2BrKey(o.id,o.by)]=Date.now(); addAnim('z2_rings',x,y,{id:o.id},2100); tokShake(o.id,0,380,2.6); tokSquash(o.id,260,520,.93,1.05); z2An('z2_tuft',x,y-14,{n:9,w:46,s:x},1300,240); steam(x,y+4,5,{spr:'dust',spread:14,r0:6,r1:10,a:.26,vz0:.05,vz1:.35,l0:30,l1:56}); debris(x,y,5,{r0:.7,r1:1.8,sp0:.4,sp1:1.5,vz0:.8,vz1:2.2}); },
+  z2_hang:(x,y,o,w)=>{ sfx('rumble'); shake=Math.max(shake,4); const e=z2At(0); z2An('z2_chip',e[0]-10,e[1]+8,{n:15,w:46,s:e[0],sm:2},1500,120); z2An('z2_chip',e[0]-14,e[1]+6,{n:8,w:30,s:e[1],sm:1},1500,900); steam(e[0],e[1]+4,8,{spr:'dust',spread:18,r0:7,r1:14,a:.32,vz0:.05,vz1:.4,vx:-.18,vy:.14,l0:44,l1:90,delay:18}); z2An('z2_crk',e[0]+4,e[1]+6,{i:0,s:w*2.1},5200); if(o&&o.id) tokTint(o.id,0,1100,'26,22,34',.42,0); cineFocus(x,y,9,2600); },
+  z2_hurt:(x,y,o,w)=>{ if(o&&o.n) floatT(x,y-w*.6,'−'+o.n,'#ff9a7a',0,0); if(o&&o.id){ tokTint(o.id,0,700,'255,90,74',.5,1); tokShake(o.id,0,420,3); } z2An('z2_chip',x,y-10,{n:16,w:w*.9,s:x,sm:2},950); z2An('z2_puff',x,y+5,{n:7,w:w*1.8,s:y,a:1.7},1050); steam(x,y+4,5,{spr:'dust',spread:14,r0:6,r1:11,a:.3,vz0:.05,vz1:.35,l0:26,l1:48}); },
+  z2_fall:(x,y,o,w)=>{ sfx('slam'); shake=Math.max(shake,6); if(o&&o.id){ tokFall(o.id,0,900); tokGlide(o.id,x,y,900,700,0); z2An('z2_haul',x,y,{id:o.id},1150,760); later(1620,()=>{ const t=z2Tok(MS(),o.id); if(!t||!tokShown(t)) return; landPuff(t.x,t.y); debris(t.x,t.y,7,{r0:.8,r1:2}); tokSquash(o.id,0,420,1.14,.84); z2An('z2_tuft',t.x,t.y-6,{n:7,w:34,s:t.x},1200); }); }
+    z2An('z2_deep',x,y,{},1500); steam(x,y,9,{spread:20,r0:9,r1:18,a:.26,vz0:.1,vz1:.6,l0:50,l1:100}); if(o&&o.n) floatT(x,y-w*.6,'−'+o.n,'#ff9a7a',500,1); },
+  /* поклонникът се откъсва от скалата: пукнатини, зелена светлина отдолу, прах, парчета камък */
+  z2_shift:(x,y,o,w)=>{ sfx('stone'); shake=Math.max(shake,4); flickerUntil=Date.now()+1500; z2An('z2_wake',x,y,{},3400); addLight(x,y,w*3.2,'120,235,170',.5,2300); debris(x,y,30,{r0:1.1,r1:4,sp0:.5,sp1:2.6,vz0:1.2,vz1:4.6,spread:w*.3,l0:90,l1:170,delay:16}); steam(x,y+4,12,{spr:'dust',spread:w*.4,r0:8,r1:17,a:.34,vz0:.1,vz1:.6,l0:60,l1:120,delay:22});
+    const ms=MS(), t=(ms.tokens||[]).filter(q=>q.z2).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]; if(t){ tokShake(t.id,0,1100,3.2); tokSquash(t.id,120,900,1.1,.8); tokTint(t.id,0,1700,'143,138,132',.6,0); } cineFocus(x,y,9,2400); },
+  z2_line:(x,y,o,w)=>{ sfx('stone'); addLight(x,y,w*3,'246,220,146',.4,2200); cineFocus(x,y,8,2600); z2An('z2_leaf',x,y-6,{n:22,w:w*1.9,s:x},2500); z2An('z2_tuft',x,y,{n:10,w:w*1.7,s:y},1900,120); z2An('z2_puff',x,y+w*.4,{n:7,w:w*1.8,s:x},1700); debris(x,y+w*.6,7,{r0:.7,r1:1.9,sp0:.3,sp1:1.1,vz0:.4,vz1:1.6,spread:w*.6}); later(900,()=>z2CardShow(o.i)); },
   z2_card:(x,y,o,w)=>{ z2CardShow(o.i); }
 });
+/* венец около фигура: k — ходът на ефекта, sd — половината (-1 задна, 1 предна). При z2_tugs свободните му краища сочат към мястото в колоната. */
+function z2Tie(a,k,sd){ const ms=MS(), t=ms&&z2Tok(ms,a.o.id); if(!t||!tokShown(t)) return; const p=dispPos(t), L=p.lean||[0,0], x=p.x+L[0], R=Z2_CW*Z2_WRR, ws=z2Wst(t);
+  if(a.type==='z2_tugs'){ const al=Math.max(0,k<.1?k/.1:k<.72?1:(1-k)/.28), d=Math.hypot(a.o.ax-p.x,a.o.ay-p.y); if(sd<0&&d>Z2_CW*.6) { ctx.save(); ctx.globalAlpha=al; z2DrawBraid({x:a.o.ax,y:a.o.ay},{x,y:p.y-ws*.5},Math.min(1,k*5),Date.now(),0,{v:.5}); ctx.restore(); } z2Wreath(Z2_FX.knot,x,p.y-ws*.55+L[1],R*(.8+.4*Math.max(0,1-k*6)),d>4?Math.atan2(a.o.ay-p.y,a.o.ax-p.x)-Math.PI/2:0,al,sd); return; }
+  /* z2_rings: ляга широк в краката, изкачва се до кръста и се стяга; накрая се отпуска и избледнява */
+  const al=Math.max(0,k<.1?k/.1:k<.76?1:(1-k)/.24), e=easeO(Math.min(1,k/.22)), b=k>.2&&k<.42?Math.sin((k-.2)/.22*Math.PI*3)*(1-(k-.2)/.22)*.07:0, off=k>.76?(k-.76)/.24:0; z2Wreath(Z2_FX.ring,x,p.y-2-(ws-3)*e+L[1]+off*9,R*(1.75-.98*e+b+off*.35),(1-e)*1.5+off*.3,al,sd); }
+function z2Haul(a,k,sd){ const t=z2Tok(MS(),a.o.id); if(!t||!tokShown(t)) return; const p=dispPos(t), e=z2At(Math.min(110,Z2_CUM[Z2_CUM.length-1])), al=Math.max(0,k<.12?k/.12:k<.75?1:(1-k)/.25);
+  if(sd<0&&Math.hypot(p.x-e[0],p.y-e[1])>20){ ctx.save(); ctx.globalAlpha=al; z2DrawBraid({x:e[0],y:e[1]},{x:p.x,y:p.y-z2Wst(t)*.5},Math.min(1,k*6),Date.now(),0,{v:.6}); ctx.restore(); } z2Wreath(Z2_FX.knot,p.x,p.y-z2Wst(t)*.55,Z2_CW*Z2_WRR*.72,Math.atan2(e[1]-p.y,e[0]-p.x)-Math.PI/2,al,sd); }
 Object.assign(ANIMD,{
-  /* кичур се протяга от мястото в колоната до пулчето и го стяга с венец; свободните краища на венеца сочат назад към мястото */
-  z2_tugs:{ over:(a,k)=>{ const ms=MS(), t=ms&&z2Tok(ms,a.o.id); if(!t) return; const p=dispPos(t), al=Math.max(0,k<.1?k/.1:k<.7?1:(1-k)/.3), d=Math.hypot(a.o.ax-p.x,a.o.ay-p.y);
-    ctx.save(); ctx.globalAlpha=al; if(d>Z2_CW*.6) z2DrawBraid({x:a.o.ax,y:a.o.ay},{x:p.x,y:p.y},Math.min(1,k*5),0);
-    z2Wreath(Z2_FX.knot,p.x,p.y,Z2_CW*Z2_WRR*.88,d>4?Math.atan2(a.o.ay-p.y,a.o.ax-p.x)-Math.PI/2:0,1); ctx.restore(); } },
-  /* плитката удържа героя: затворен венец ляга около пулчето, стяга се и избледнява */
-  z2_rings:{ over:(a,k)=>{ const ms=MS(), t=ms&&z2Tok(ms,a.o.id); if(!t) return; const p=dispPos(t), al=Math.max(0,k<.14?k/.14:k<.72?1:(1-k)/.28), e=easeO(Math.min(1,k/.3));
-    z2Wreath(Z2_FX.ring,p.x,p.y,Z2_CW*Z2_WRR*(1.22-.22*e),(1-e)*.5,al); } }
+  /* кичур се протяга от мястото в колоната до пулчето и го стяга с венец */
+  z2_tugs:{ over:(a,k)=>{ z2Tie(a,k,1); } },
+  /* плитката удържа героя: затворен венец ляга около него, стяга се и избледнява */
+  z2_rings:{ over:(a,k)=>{ z2Tie(a,k,1); } },
+  /* брадата издърпва падналия обратно */
+  z2_haul:{ under:(a,k)=>z2Haul(a,k,-1), over:(a,k)=>z2Haul(a,k,1) },
+  /* листа и мъх, които се отронват: o.up — вихрят се нагоре; o.dry — сухи */
+  z2_leaf:{ over:(a,k)=>{ const e=z2Sh('fx2'); if(!e) return; const o=a.o, F=Z2_ATL.fx.leaf, T=a.dur/1e3, t=k*T; for(let j=0;j<o.n;j++){ const q=i=>z2Q(o.s+j,i), dl=q(9)*.22*T, s=t-dl; if(s<=0) continue; const u=s/(T-dl), r=F[o.dry?6+Math.floor(q(1)*12):Math.floor(q(1)*(o.up?22:18))], w=(7+7*q(2)), side=q(3)-.5; const x=a.x+side*o.w+side*(o.up?70:26)*s+Math.sin(s*(4+3*q(4))+j)*7, y=a.y+(q(5)-.5)*34+(o.up?-58*(.5+q(6))*s+34*s*s:12*s+30*s*s*(.5+q(6)));
+      z2Pc(e,r,x,y,w,w*r[3]/r[2]*(.4+.6*Math.abs(Math.cos(s*(3+4*q(7))+j))),s*(q(8)-.5)*7+j,Math.min(1,u*9)*(1-z2Sm(.62,1,u))); } } },
+  /* откъснати косъмчета */
+  z2_tuft:{ over:(a,k)=>{ const o=a.o, T=a.dur/1e3; for(let j=0;j<o.n;j++){ const q=i=>z2Q(o.s*3+j,i), r=Z2_ATL.fx.tuft[Math.floor(q(1)*8)], e=z2Tn('fx2',r,q(2)<.5?'#b8a586':'#94836a'); if(!e) return; const s=k*T, an=q(3)*6.28, v=18+34*q(4), w=8+7*q(5); z2Pc(e,e.r,a.x+(q(6)-.5)*o.w+Math.cos(an)*v*s*(1-.4*k),a.y+Math.sin(an)*v*.5*s-20*s+34*s*s,w,w*r[3]/r[2],an+s*(q(7)-.5)*6,Math.min(1,k*10)*(1-z2Sm(.5,1,k))); } } },
+  /* каменни парчета от плочка: отскачат и падат надолу */
+  z2_chip:{ over:(a,k)=>{ const e=z2F('stone','206,196,192'); if(!e) return; const o=a.o, s=k*a.dur/1e3; for(let j=0;j<o.n;j++){ const q=i=>z2Q(o.s+j*1.7,i), d=q(1)-.5, w=(o.sm===1?3:4)+(o.sm===1?4:o.sm?6:8)*q(2)*q(2); fxR(e,Math.floor(q(3)*24),a.x+d*o.w+d*(o.sm?90:150)*s,a.y+(q(4)-.5)*30-(30+80*q(5))*s+230*s*s,w,w,s*(q(6)-.5)*14+j,Math.min(1,k*20)*(1-z2Sm(.55,1,k))); } } },
+  /* прах над пулчетата (около плочките) */
+  z2_puff:{ over:(a,k)=>{ const e=z2F('puff',PTINT.dust); if(!e) return; const o=a.o, s=easeO(k); for(let j=0;j<o.n;j++){ const q=i=>z2Q(o.s+j*2.3,i), d=(j+.5)/o.n-.5, w=26+30*q(1)+44*s; fxR(e,3+Math.floor(q(2)*6),a.x+d*o.w*(1+.35*s),a.y+(q(3)-.5)*12-9*s,w,w*.8,q(4)*6.28+(q(5)-.5)*k*1.6,.42*(o.a||1)*Math.min(1,k*9)*Math.pow(1-k,1.3)); } } },
+  /* светли прашинки, които се издигат */
+  z2_mote:{ over:(a,k)=>{ const o=a.o; ctx.globalCompositeOperation='lighter'; for(let j=0;j<o.n;j++){ const q=i=>z2Q(o.s+j*3.1,i), u=Math.max(0,Math.min(1,k*1.35-q(1)*.35)), x=a.x+(q(2)-.5)*o.w+Math.sin(u*5+j)*5, y=a.y+(q(3)-.4)*o.h-u*(26+30*q(4)), al=Math.sin(Math.PI*u); z2Spk(x,y,6.5+4*q(5),'236,206,120','255,246,206',al); } } },
+  /* Погледът ляга: светъл кръг се разтваря по камъка */
+  z2_land:{ under:(a,k)=>{ const w=Z2_CW, e=easeO(k); fxRing(a.x,a.y,w*(.6+2.3*e),PTINT.dust,.8*(1-k)*(1-k)); }, over:(a,k)=>{ const w=Z2_CW, e=easeO(k), E=z2F('ring','206,255,224'); if(!E) return; ctx.globalCompositeOperation='lighter'; fxR(E,0,a.x,a.y,w*(1+5*e),w*(1+5*e)*.86,.4,.5*(1-k)*(1-k)); } },
+  /* брадата повдига героя: зеленикав дъх под краката и кичурче, което го побутва */
+  z2_up:{ under:(a,k)=>{ const w=Z2_CW; fxRing(a.x,a.y,w*(.4+(a.o.big?1.9:1.1)*easeO(k)),PTINT.dust,.55*(1-k)*(1-k)); }, over:(a,k)=>{ const t=z2Tok(MS(),a.o.id); if(!t||!tokShown(t)) return; const p=dispPos(t), al=Math.sin(Math.PI*Math.min(1,k*1.05)), b=a.o.big; ctx.globalCompositeOperation='lighter'; z2Glow(p.x,p.y+2,b?62:40,'214,232,142',(b?.4:.24)*al,.5); if(b){ ctx.globalAlpha=.3*al; ctx.drawImage(z2Shaft(),p.x-34,p.y-150,68,164); } } },
+  /* пукнатина в камъка, която бавно изчезва */
+  z2_crk:{ under:(a,k)=>{ fxCrack(a.o.i,a.x,a.y,a.o.s,(fxH(a.x,a.y)%63)/10,k<.6?.95:.95*(1-(k-.6)/.4),Math.min(1,k*30)); } },
+  /* бездната поглъща падналия */
+  z2_deep:{ under:(a,k)=>{ const V=fxVortex(); if(!V) return; const w=Z2_CW, al=k<.2?k/.2:(1-k)/.8; ctx.translate(a.x,a.y); ctx.rotate(-k*5); ctx.globalAlpha=.46*al; const R=w*(2.6-1.1*k); ctx.drawImage(V,-R,-R,R*2,R*2); }, over:(a,k)=>{ const t=k<.6?k/.6:1; ctx.globalAlpha=.5*Math.sin(Math.PI*t); ctx.drawImage(SPR.dark,a.x-46,a.y-40,92,92); } },
+  z2_wake:{ under:(a,k)=>{ const w=Z2_CW, al=k<.55?1:1-(k-.55)/.45, g=Math.min(1,k*9); fxCrack(3,a.x,a.y,w*3.1,(fxH(a.x,a.y)%63)/10,.95*al,g); fxRing(a.x,a.y,w*(.5+2.2*easeO(Math.min(1,k*1.8))),PTINT.dust,.95*Math.pow(1-Math.min(1,k*1.8),1.5)); },
+    over:(a,k)=>{ const w=Z2_CW, al=Math.sin(Math.PI*Math.min(1,k*1.4))*.55; if(k<.72){ ctx.globalCompositeOperation='lighter'; z2Glow(a.x,a.y+4,w*1.25,'104,232,150',al*(.8+.2*Math.sin(k*60)),.55); } } }
 });
 /* Ходенето по стълбите с отпускане в началото и в края. Ядрото разиграва t.walk с постоянна скорост; за ходовете на това ниво (walk.z2e)
    тук само се пресмята къде по същите точки е пулчето в същия момент — тръгва бавно, върви равно, спира плавно. Времетраенето е същото. */
@@ -384,18 +425,36 @@ function z2EaseOn(){ if(typeof dispPos!=='function'||dispPos.z2e) return; const 
       const T=c.tot/(wk.spd||200), el=(performance.now()-c.t0)/1000, ta=Math.min(.55,T*.38), vp=c.tot/Math.max(.001,T-ta), rem=Math.max(0,T-el);
       let d=el<ta?vp*el*el/(2*ta):el<T-ta?vp*(el-ta/2):c.tot-vp*rem*rem/(2*ta); d=Math.max(0,Math.min(c.tot,d));
       let i=1; while(i<c.cum.length-1&&c.cum[i]<d) i++; const a=wk.pts[i-1], b=wk.pts[i], u=(d-c.cum[i-1])/((c.cum[i]-c.cum[i-1])||1); p.x=a[0]+(b[0]-a[0])*u; p.y=a[1]+(b[1]-a[1])*u;
-      const w=cellW(); p.wu=d/(w*.5); if(!t.model) p.hop=0; } }catch(e){} return p; };
+      const w=cellW(); p.wu=d/(w*.5); if(!t.model) p.hop=0; }
+    else if(p&&t&&!p.lean&&z2Hang(MS().z2||{},t.id)){ const n=Date.now()/1000; p.lean=[5.2*Math.sin(n*1.75),1.6*Math.cos(n*3.5)]; }   // виси на кичура: полюшва се
+    /* тръскането и полюшването не са ход: иначе ядрото обръща фигурата на всеки кадър и тя застава на ръб */
+    if(p&&t&&M.id==='z2'){ const F=BBF[t.id], lx=p.lean?p.lean[0]:0; if(F) F.px+=lx-(p.z2l||0); p.z2l=lx; }
+    }catch(e){} return p; };
   f.z2e=1; dispPos=f; }
 
 /* ---------- Картата с ред от гатанката (на всички екрани) ---------- */
 function z2Host(){ const v=document.getElementById('voice'); return (v&&v.parentElement)||document.body; }
 function z2CardHide(){ clearTimeout(z2CardT); const el=document.getElementById('z2Card'); if(el) el.style.display='none'; }
+/* каменната плоча е рисувана (assets/z2_card.webp) и се реже на девет: рамката с плитките стои отстрани, лицето се разтяга според дължината на реда */
 function z2CardShow(i){ if(!M||M.id!=='z2') return; const z=MS().z2; if(!z||!z.shown[i]) return; const txt=(z.lines[i]||'').trim(); if(!txt) return;
-  let el=document.getElementById('z2Card'); if(!el){ el=document.createElement('div'); el.id='z2Card'; el.style.cssText='position:absolute;inset:0;z-index:11;display:none;align-items:center;justify-content:center;background:rgba(4,5,6,.5);cursor:pointer'; el.onclick=z2CardHide; z2Host().appendChild(el); }
-  el.innerHTML='<div data-i="'+i+'" style="max-width:min(720px,86vw);padding:30px 46px 28px;border-radius:14px;text-align:center;background:radial-gradient(130% 170% at 50% 0%,rgba(46,42,34,.97),rgba(14,13,11,.96));border:1px solid rgba(232,197,108,.34);box-shadow:0 0 70px rgba(232,197,108,.1),0 30px 90px rgba(0,0,0,.7)">'+
-    '<div style="font-size:10px;letter-spacing:.35em;text-transform:uppercase;color:#c9a24c;opacity:.85;margin-bottom:14px">Изсечено под брадата</div>'+
-    '<div id="z2CardText" style="font-family:\'Cormorant Garamond\',serif;font-size:clamp(22px,3vw,38px);line-height:1.32;color:#efe7d2;text-shadow:0 0 18px rgba(232,197,108,.14)">'+esc(txt).split(/\n+/).map(l=>'<div>'+l+'</div>').join('')+'</div></div>';
+  let el=document.getElementById('z2Card'); if(!el){ el=document.createElement('div'); el.id='z2Card'; el.style.cssText='position:absolute;inset:0;z-index:11;display:none;align-items:center;justify-content:center;background:radial-gradient(70% 70% at 50% 50%,rgba(5,5,7,.45),rgba(4,4,6,.82));cursor:pointer'; el.onclick=z2CardHide; z2Host().appendChild(el); }
+  el.innerHTML='<div data-i="'+i+'" class="z2Cd" style="'+z2CardCss()+'">'+
+    '<div style="font-size:10px;letter-spacing:.35em;text-transform:uppercase;color:#c9b487;opacity:.8;margin-bottom:12px">Изсечено под брадата</div>'+
+    '<div id="z2CardText" style="font-family:\'Cormorant Garamond\',serif;font-weight:600;font-size:clamp(22px,3vw,38px);line-height:1.3;color:#efe4c8;text-shadow:0 -1px 1px rgba(0,0,0,.9),0 1px 0 rgba(255,236,200,.16),0 0 22px rgba(255,190,104,.34)">'+esc(txt).split(/\n+/).map(l=>'<div>'+l+'</div>').join('')+'</div></div>';
   el.style.display='flex'; clearTimeout(z2CardT); z2CardT=setTimeout(z2CardHide,16000); }
+const z2CdImg=new Image();
+function z2CardCss(){ const c=Z2_ATL.card, W=1180, H=Math.round(W/c[4]), cut=[Math.round(c[1]*H)+6,Math.round((1-c[2])*W)+8,Math.round((1-c[3])*H)+6,Math.round(c[0]*W)+8], k=Math.max(.36,Math.min(.62,vw/1700)); if(!z2CdImg.src) z2CdImg.src='assets/z2_card.webp';
+  return 'box-sizing:border-box;max-width:min(860px,94vw);min-width:min(520px,90vw);text-align:center;padding:clamp(14px,2.4vw,34px) clamp(8px,2vw,30px);border-style:solid;border-width:'+cut.map(v=>Math.round(v*k)+'px').join(' ')+';border-image:url(assets/z2_card.webp) '+cut.join(' ')+' fill stretch;filter:drop-shadow(0 26px 40px rgba(0,0,0,.75))'; }
+/* таймерът: рисуваният кичур, оцветен веднъж и подаден на HTML-а като картинка */
+let z2HairU=''; function z2HairURL(){ if(z2HairU) return z2HairU; const q=z2Tn('fx2',Z2_ATL.fx.strand[0],'#cfc3a0'); if(!q) return ''; try{ z2HairU=q.m[0].toDataURL('image/webp',.86); }catch(e){} return z2HairU; }
+function z2TmCss(){ const u=z2HairURL(); return u?'position:relative;height:30px;top:-9px;background:url('+u+') 50% 50%/auto 30px repeat-x;filter:drop-shadow(0 3px 3px rgba(0,0,0,.85))':'position:relative;height:100%;border-radius:6px;background:#a79d80'; }
+/* Външният вид на нивото при влизане и излизане: едрите размити петна мъгла на ядрото отпадат (мъглата е рисувана), искрите остават по три на огън, както на Моста;
+   сиянието на огъня е по-тясно, защото под него вече гори истински пламък. При излизане всичко се връща. */
+let z2FireO=null;
+function z2LookOn(){ for(let i=parts.length-1,f=0;i>=0;i--) if(parts[i].perm==='mist'||(parts[i].perm==='fire'&&f++%2)) parts.splice(i,1);
+  if(!z2FireO){ z2FireO=SPR.fire; SPR.fire=mkSprite(128,radial([[0,'rgba(255,166,78,.7)'],[.08,'rgba(255,154,64,.52)'],[.19,'rgba(255,142,54,.26)'],[.45,'rgba(255,112,34,.09)'],[1,'rgba(255,96,28,0)']])); }
+  if(!document.getElementById('z2Css')){ const s=document.createElement('style'); s.id='z2Css'; s.textContent='.z2Em{position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:radial-gradient(circle,#fff3cf 0,#ffc061 18%,rgba(255,118,34,.55) 42%,rgba(255,90,20,0) 70%);animation:z2em .7s ease-in-out infinite alternate}@keyframes z2em{from{transform:scale(.72);opacity:.75}to{transform:scale(1.12);opacity:1}}.z2Cd{animation:z2cd .62s cubic-bezier(.2,.75,.25,1) both}@keyframes z2cd{from{transform:translateY(26px) scale(.93);opacity:0}to{transform:none;opacity:1}}#z2CardText{animation:z2ct 1.5s ease-out .22s both}@keyframes z2ct{from{opacity:0;letter-spacing:.05em}to{opacity:1;letter-spacing:0}}'; document.head.appendChild(s); } }
+function z2LookOff(){ if(z2FireO){ SPR.fire=z2FireO; z2FireO=null; } const s=document.getElementById('z2Css'); if(s) s.remove(); }
 function z2LineAt(x,y){ return Z2_SEC.findIndex(s=>Math.abs(x-s.x)<=Z2_PLW/2+8&&Math.abs(y-s.y)<=Z2_PLH/2+8); }
 
 /* ---------- Екранът на играча: поле за една дума, избор на автор. Без правила и без числа. ---------- */
@@ -418,7 +477,7 @@ function z2UiSync(){ if(!M||M.id!=='z2') return; const ms=MS(), z=ms&&ms.z2; if(
   const cap=lq?['','#39e07a',Z2_V.lq]:(z.ph>=1&&z.ph<=5&&z.tg?[z2Name(ms,z.tg),z2Col(ms,z.tg),z.th]:null);
   /* лентата на ядрото за спасително хвърляне стои на същото място горе — тогава надписът слиза под нея */
   const bn=document.getElementById('saveBanner'), bnY=bn&&bn.classList.contains('show')?Math.round(bn.getBoundingClientRect().bottom+8):0;
-  const sig=[bnY,mode,rid,z.ph,cap?cap.join('|'):'',me,wordPh&&!lq?z.t0+'/'+z.tl:'',mode==='guess'?z.words.map(w=>w.w+':'+(z2Pick[w.w]||'')).join():''].join('~'); if(sig===z2UiSig) return; z2UiSig=sig;
+  const sig=[bnY,mode,rid,z.ph,cap?cap.join('|'):'',me,wordPh&&!lq?z.t0+'/'+z.tl+(z2HairURL()?1:0):'',mode==='guess'?z.words.map(w=>w.w+':'+(z2Pick[w.w]||'')).join():''].join('~'); if(sig===z2UiSig) return; z2UiSig=sig;
   let el=document.getElementById('z2Ui'); if(!el){ el=document.createElement('div'); el.id='z2Ui'; el.style.cssText='position:absolute;inset:0;z-index:9;pointer-events:none;font-family:Manrope,system-ui,sans-serif'; z2Host().appendChild(el); }
   const keep=document.getElementById('z2In'), kv=keep&&document.activeElement===keep?keep.value:null; let h='';
   let capH=''; if(cap) capH='<div id="z2Cap" style="max-width:86vw;text-align:center;padding:10px 26px 12px;border-radius:14px;background:radial-gradient(120% 160% at 50% 0%,rgba(10,20,14,.82),rgba(5,6,8,.72));border:1px solid rgba(46,230,135,.22)">'+
@@ -426,7 +485,7 @@ function z2UiSync(){ if(!M||M.id!=='z2') return; const ms=MS(), z=ms&&ms.z2; if(
   const chip=(lab,col,on,fn)=>'<button onclick="'+fn+'" style="pointer-events:auto;cursor:pointer;margin:2px;padding:6px 11px;border-radius:999px;font:600 13px Manrope;white-space:nowrap;color:'+(on?'#0c0d0f':'#ece6d4')+';background:'+(on?col:'rgba(20,21,27,.86)')+';border:2px solid '+col+'">'+esc(lab)+'</button>';
   let box='';
   if(wordPh&&!lq&&z.t0){ const left=Math.max(0,z.tl-(Date.now()-z.t0)/1000), pc=Math.max(0,Math.min(100,left/z.tl*100));   // таймерът: кичур, който се свива
-    box+='<div style="height:12px;margin:0 auto 12px;width:min(460px,70vw)"><div id="z2Tm" data-left="'+left.toFixed(1)+'" style="height:100%;margin:0 auto;width:'+pc.toFixed(1)+'%;border-radius:6px;background:repeating-linear-gradient(115deg,#cfc6a8 0 7px,#8d866f 7px 14px);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.6)"></div></div>'; }
+    box+='<div style="height:12px;margin:0 auto 12px;width:min(460px,70vw)"><div id="z2Tm" data-left="'+left.toFixed(1)+'" style="margin:0 auto;width:'+pc.toFixed(1)+'%;'+z2TmCss()+'">'+[0,1].map(i=>'<i class="z2Em" style="'+(i?'right':'left')+':-11px"></i>').join('')+'</div></div>'; }
   if(mode==='who') box+='<div style="text-align:center"><div style="font:600 13px Manrope;color:#cfc8b4;margin-bottom:6px">Аз съм…</div>'+z2Pcs(ms).sort((a,b)=>z2Idx(a.id)-z2Idx(b.id)).map(t=>chip(t.name,t.color,false,'z2UiMe(\''+t.id+'\')')).join('')+'</div>';
   else if(mode==='word'){ const v=kv!=null?kv:(z2MyW[rid]||''); box+='<div style="display:flex;gap:8px;justify-content:center;pointer-events:auto"><input id="z2In" type="text" maxlength="22" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(v)+'" oninput="if(/\\s/.test(this.value)) this.value=this.value.replace(/\\s+/g,\'\')" onkeydown="if(event.key===\'Enter\') z2UiSend()" style="width:min(340px,58vw);padding:12px 16px;border-radius:12px;border:2px solid '+z2Col(ms,me)+';background:rgba(12,13,16,.94);color:#f1ead8;font:600 22px \'Cormorant Garamond\',serif;text-align:center;outline:none">'+
       '<button id="z2Ok" onclick="z2UiSend()" style="cursor:pointer;width:52px;border-radius:12px;border:0;background:'+z2Col(ms,me)+';color:#0c0d0f;font:700 22px Manrope">➤</button></div>'; }
@@ -459,84 +518,269 @@ function z2Layout(ms,texts,tg){ const cw=Z2_CW, gt=tg&&z2Tok(ms,tg), foc=gt?[gt.
       const sc=hard.filter(k=>hit(k,r)).length*500+toks.filter(k=>hit(k,r)).length*60+plq.filter(k=>hit(k,r)).length*30+(hit(top,r)?8:0)+on*1.2+Math.hypot(x-foc[0],y-foc[1])/cw; if(!best||sc<best.sc) best={sc,x,y,r}; }
     if(!best) best={x:Z2_W/2,y:Z2_H/2,r:[0,0,0,0]}; placed.push(best.r); out.push([Math.round(best.x/cw*10)/10,Math.round(best.y/cw*10)/10]); }); return out; }
 function z2WXY(ms,i){ const wd=ms.z2.words[i]; return wd&&wd.p?[wd.p[0]*Z2_CW,wd.p[1]*Z2_CW]:[Z2_W/2,Z2_H*.3+i*Z2_CW*2]; }
-/* храстът, който покрива плоча: изрязан е от самата картина; при отваряне се отдръпва настрани и избледнява */
+
+/* ---------- Рисуваните листове ---------- */
+/* beds — огнищата без нарисувания пламък (по едно за всеки огън); fx2 — плочки за думите, кичури, табелка, листа, издълбани редове; lit — светлина и вода.
+   Сглобяват ги assets/src/fx_z2/z2_beds.py и z2_make.py. Пламъкът, мъглата, прахът, пукнатините и камъчетата са листовете на Моста (fxS/fxT в ядрото).
+   Лист се държи като платно (от <img> всяко рисуване е в пъти по-скъпо) с две умалени копия — дребното иначе трепти; докато го няма, ефектът се прескача. */
+const Z2_SHT={}, Z2_TN={}, Z2_GL={};
+function z2Cv(w,h){ const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w)); c.height=Math.max(1,Math.round(h)); return c; }
+function z2Sh(n,go){ let e=Z2_SHT[n]; if(!e){ if(!go) return null; e=Z2_SHT[n]={ok:0,bad:0,m:[],n:0}; const i=new Image(), src='assets/z2_'+n+'.webp';
+    const done=()=>{ if(!i.naturalWidth) return; [1,.5,.25].forEach((k,l)=>{ const c=z2Cv(i.naturalWidth*k,i.naturalHeight*k), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(l?e.m[l-1]:i,0,0,c.width,c.height); e.m[l]=c; }); e.ok=1; };
+    i.onload=()=>{ if(i.decode) i.decode().then(done,done); else done(); }; i.onerror=()=>{ e.bad=1; if(++e.n<5) setTimeout(()=>{ i.src=src+'?'+e.n; },1500*e.n); }; i.src=src; } return e.ok?e:null; }
+/* изгледът е отдалеч (цялата карта, телефон): дребното се рисува с по-малко парчета, разликата не личи */
+function z2Far(){ return cam.s*DPR<.7; }
+/* Листовете се теглят един по един и чак след самата карта: на бавна връзка първо идва картината, после животът в нея. Никой друг не ги тегли —
+   рисуването взема само това, което вече е дошло (z2Sh, z2F), и дотогава прескача ефекта. */
+const Z2_SHN=['flame','beds','lit','mist','fx2','puff','ring','crack','stone']; let z2Rdy=0;
+function z2F(n,col){ const e=FXI[n]; return e&&e.ok?(col?fxT(n,col):e):null; }
+function z2Load(){ if(z2Rdy) return 1; if(!getImg('z2').complete) return 0; for(const n of Z2_SHN){ const own=n==='beds'||n==='lit'||n==='fx2'; if(own?z2Sh(n,1):fxS(n)) continue; const e=own?Z2_SHT[n]:FXI[n]; if(!e||!e.bad) return 0; }
+  z2CardCss(); return z2Rdy=Z2_SHN.every(n=>z2Sh(n)||z2F(n))?1:0; }
+function z2Ready(){ return z2FxOk()&&!!z2Load(); }
+/* парче r=[x,y,w,h] от лист: средата му ляга на (x,y), w×h px от картата */
+function z2Pc(e,r,x,y,w,h,rot,al){ if(!e||al<=.004) return; const k=Math.abs(w)*cam.s*DPR/r[2], l=k<.27?2:k<.54?1:0, q=l===2?.25:l?.5:1, g=ctx.globalAlpha; ctx.globalAlpha=g*(al<1?al:1);
+  if(rot){ const c=Math.cos(rot), s=Math.sin(rot); ctx.transform(c,s,-s,c,x,y); ctx.drawImage(e.m[l],r[0]*q,r[1]*q,r[2]*q,r[3]*q,-w/2,-h/2,w,h); ctx.transform(c,-s,s,c,-c*x-s*y,s*x-c*y); }
+  else ctx.drawImage(e.m[l],r[0]*q,r[1]*q,r[2]*q,r[3]*q,x-w/2,y-h/2,w,h); ctx.globalAlpha=g; }
+/* оцветено копие на сиво парче (кичурите се боядисват в цвета на героя) */
+function z2Tn(n,r,col){ const k=n+r[0]+','+r[1]+col; let q=Z2_TN[k]; if(q) return q; const e=z2Sh(n); if(!e) return null; q=Z2_TN[k]={m:[],r:[0,0,r[2],r[3]]};
+  [1,.5,.25].forEach((s,l)=>{ const c=z2Cv(r[2]*s,r[3]*s), g=c.getContext('2d'), d=()=>g.drawImage(e.m[0],r[0],r[1],r[2],r[3],0,0,c.width,c.height); g.imageSmoothingQuality='high'; d(); g.globalCompositeOperation='multiply'; g.fillStyle=col; g.fillRect(0,0,c.width,c.height); g.globalCompositeOperation='destination-in'; d(); q.m[l]=c; }); return q; }
+/* цветът на героя като боя за коса: по-убит, та да не свети от картата */
+const Z2_DY={}; function z2Dye(c){ if(Z2_DY[c]) return Z2_DY[c]; const v=rgbOf(c).split(',').map(Number), l=v[0]*.3+v[1]*.59+v[2]*.11; return Z2_DY[c]='rgb('+v.map(q=>Math.round((q*.66+l*.34)*.9+10)).join(',')+')'; }
+/* меко сияние: рисува се веднъж за цвят */
+function z2Gl(col){ return Z2_GL[col]||(Z2_GL[col]=mkSprite(128,radial([[0,'rgba('+col+',1)'],[.22,'rgba('+col+',.74)'],[.5,'rgba('+col+',.34)'],[.76,'rgba('+col+',.09)'],[1,'rgba('+col+',0)']]))); }
+function z2Glow(x,y,R,col,a,sq){ if(a<=.003) return; const g=ctx.globalAlpha, h=R*(sq||1); ctx.globalAlpha=g*Math.min(1,a); ctx.drawImage(z2Gl(col),x-R,y-h,R*2,h*2); ctx.globalAlpha=g; }
+/* искра: ореол и светло сърце в един спрайт — светулки и прашинки са по едно рисуване */
+const Z2_SPK={}; function z2Spk(x,y,R,halo,core,a){ if(a<=.02) return; const k=halo+core, sp=Z2_SPK[k]||(Z2_SPK[k]=mkSprite(48,radial([[0,'rgba('+core+',1)'],[.13,'rgba('+core+',.95)'],[.26,'rgba('+halo+',.4)'],[.6,'rgba('+halo+',.12)'],[1,'rgba('+halo+',0)']]))), g=ctx.globalAlpha; ctx.globalAlpha=g*Math.min(1,a); ctx.drawImage(sp,x-R,y-R,R*2,R*2); ctx.globalAlpha=g; }
+/* клетка от лист на ядрото, нарочно взета от дребното копие: излиза размита, като истинска пара */
+function z2Soft(e,i,x,y,w,h,rot,al){ if(al<=.004) return; const im=fxM(e,.2*e.w/(cam.s*DPR)), q=im.width/(e.w*e.c), g=ctx.globalAlpha, c=Math.cos(rot), s=Math.sin(rot); ctx.globalAlpha=g*Math.min(1,al); ctx.transform(c,s,-s,c,x,y); ctx.drawImage(im,(i%e.c)*e.w*q,Math.floor(i/e.c)*e.h*q,e.w*q,e.h*q,-w/2,-h/2,w,h); ctx.transform(c,-s,s,c,-c*x-s*y,s*x-c*y); ctx.globalAlpha=g; }
+/* непроменлива „случайност“: еднаква на всички екрани */
+function z2Q(s,j){ const v=Math.sin(s*12.9898+j*78.233)*43758.5453; return v-Math.floor(v); }
+function z2Sm(a,b,v){ v=Math.max(0,Math.min(1,(v-a)/(b-a))); return v*v*(3-2*v); }
+
 function z2FxOk(){ return z2FxImg.complete&&z2FxImg.naturalWidth>0; }
-/* спрайт r=[x,y,w,h,…] от листа: точката (ax,ay) от него (по подразбиране средата) ляга на (x,y); w — ширина в px от картата */
+/* спрайт r=[x,y,w,h,…] от стария лист (мъх, венци, кука, плитка): точката (ax,ay) от него (по подразбиране средата) ляга на (x,y); w — ширина в px от картата */
 function z2Spr(r,x,y,w,rot,a,ax,ay){ if(!z2FxOk()||!r||a<=.01) return; const k=w/r[2]; ctx.save(); ctx.globalAlpha*=Math.min(1,a); ctx.translate(x,y); if(rot) ctx.rotate(rot);
   ctx.drawImage(z2FxImg,r[0],r[1],r[2],r[3],-(ax==null?r[2]/2:ax)*k,-(ay==null?r[3]/2:ay)*k,w,r[3]*k); ctx.restore(); }
-/* венец около пулче: дупката му (радиус R) ляга върху пулчето */
-function z2Wreath(r,x,y,R,rot,a){ z2Spr(r,x,y,r[2]*R/r[6],rot,a,r[4],r[5]); }
-/* плочата е обрасла с мъх, докато редът не е отворен; при отваряне мъхът се отдръпва встрани и избледнява */
-function z2DrawCover(i,vis){ if(vis<=.01) return; const s=Z2_SEC[i], r=Z2_FX.cov[i%Z2_FX.cov.length], dir=s.x<Z2_W/2?-1:1, e=easeO(1-vis), w=Z2_PLW*Z2_COVK;
-  z2Spr(r,s.x+dir*e*w*.4,s.y+e*w*.12,w,dir*e*.14,Math.min(1,vis*1.6)); }
-/* Погледът: мека светлина, която бавно се премества върху Погледнатия и го следва; в покой угасва към отвора горе */
+/* Венец около фигура: дупката му (радиус R) ляга върху нея, приплеснат е, защото я обгръща. Фигурите са изправени, затова венецът е на две половини:
+   sd=-1 — задната (рисува се под пулчетата), sd=1 — предната (върху тях). */
+function z2Wreath(r,x,y,R,rot,a,sd,sq){ if(!z2FxOk()||a<=.01) return; const k=R/r[6], w=r[2]*k*1.2; ctx.save(); ctx.globalAlpha*=Math.min(1,a); ctx.translate(x,y); if(sd){ ctx.beginPath(); ctx.rect(-w,sd<0?-w:0,w*2,w); ctx.clip(); } ctx.scale(1,sq||.6); if(rot) ctx.rotate(rot);
+  ctx.drawImage(z2FxImg,r[0],r[1],r[2],r[3],-r[4]*k,-r[5]*k,r[2]*k,r[3]*k); ctx.restore(); }
+
+/* на каква височина е кръстът на фигурата (героите са различни на ръст) */
+function z2Wst(t){ const b=typeof BBS!=='undefined'&&BBS[t.id]; return b&&b.hm?b.hm*10.5:10; }
+
+/* ---------- Огън, мъгла, вода, порта: живото в картината ---------- */
+/* къде е ръбът на купата спрямо Z2_FIRES (измерва го z2_beds.py): dx, dy */
+const Z2_BED=[[1.4,5.5],[1,6.2],[-.4,4.3],[1,6.3],[.4,4.9],[-.4,4.7],[.6,7],[1.2,9],[-.2,14.7],[-1.4,3.1],[0,2.1],[.4,1.9],[-1,.3],[-.4,4.7],[-.2,2.5],[3,2.9],[1.4,4.9],[1,3.5],[-.4,5.3]];
+function z2Beds(){ const e=z2Sh('beds'); if(!e) return; Z2_FIRES.forEach((f,i)=>{ const x=f[0]+Z2_BED[i][0], y=f[1]+Z2_BED[i][1]; if(!fxOff(x,y,46)) z2Pc(e,[(i%7)*132,Math.floor(i/7)*180,132,180],x,y-14,44,60,0,1); }); }
+/* живият пламък: кадрите на Моста, преливани един в друг, в мярката на тези купи; над него — тънка нишка дим */
+function z2Flames(now){ const e=z2F('flame'), sm=z2F('puff','104,98,96'), n=Date.now(), far=z2Far(); if(!e) return; Z2_FIRES.forEach((f,i)=>{ const X=f[0]+Z2_BED[i][0], Y=f[1]+Z2_BED[i][1]+2.5, bf=bowlF(i); if(fxOff(X,Y,60)) return;
+    if(sm&&!far) for(let j=0;j<2;j++){ const u=(n/6200+i*.37+j*.5)%1; fxR(sm,6+(i+j)%3,X+Math.sin(u*4.2+i*2)*5+u*7,Y-20-u*52,11+u*34,11+u*34,i+u*1.4,.2*bf*Math.sin(Math.PI*Math.pow(u,.7))); }
+    const ph=i*9.7, t=now/80+ph, a=Math.floor(t), u=t-a, fl=flickF(i+ph,now*1.25), b=.34+.2*bf, h=58*b*(1.1*fl-.1), w=44*b*(1.4-.4*fl), sw=.1*Math.sin(now/880+ph)+.05*Math.sin(now/390+ph*2), al=.35+.65*bf;
+    ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.transform(i%2?-1:1,0,-sw,1,X,Y); if(far||u<.94){ ctx.globalAlpha=far?al:al*(1-u); fxC(e,a%36,-w/2,-h*.917,w,h); } if(!far&&u>.06){ ctx.globalAlpha=al*u; fxC(e,(a+1)%36,-w/2,-h*.917,w,h); } ctx.restore(); }); }
+/* Мъглата: рисувани ивици върху малко платно в координатите на картата (пренарежда се през няколко кадъра — толкова е бавна, че не личи).
+   Пълзи в пропастите; над стълбището и терасата е изтрита до прозрачност; долу вляво, в бездната, бавно се върти. Минава под светлината, та огньовете я топлят. */
+const Z2_FQ=.375; let z2FgC=null, z2FgM=null, z2FgF=-9;
+const Z2_MIST=(()=>{ const o=[]; for(let i=0;i<22;i++){ const u=(i+.5)/22, q=j=>z2Q(i+3,j); o.push([q(1)*1900,60+1470*Math.pow(u,.8),340+q(2)*320,(2.4+q(3)*6)*(q(4)<.3?-1:1),.3+.34*u*(.5+.5*q(5)),Math.floor(q(6)*6),q(7)*6.28]); } return o; })();   // начало x, y, ширина, px/s, плътност, рисунка, фаза
+function z2FogMask(){ const c=z2Cv(Z2_W*Z2_FQ,Z2_H*Z2_FQ), g=c.getContext('2d'); g.scale(Z2_FQ,Z2_FQ); g.lineCap=g.lineJoin='round';
+  const T=[[396,-40],[400,185],[190,428],[170,470],[182,640],[262,640],[262,500],[585,392],[890,395],[1005,268],[1060,290],[1060,-40]];
+  [[88,.2],[62,.26],[36,.3],[10,.34]].forEach(q=>{ g.strokeStyle=g.fillStyle='rgba(0,0,0,'+q[1]+')'; g.beginPath(); T.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.closePath(); g.lineWidth=q[0]; g.stroke(); g.fill(); g.beginPath(); Z2_PATH.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.lineWidth=Z2_SW+q[0]; g.stroke(); }); return c; }
+function z2Fog(n){ const e=z2F('mist','172,184,206'); if(!e) return; if(!z2FgC){ z2FgC=z2Cv(Z2_W*Z2_FQ,Z2_H*Z2_FQ); z2FgM=z2FogMask(); }
+  if(FRAME-z2FgF>=(z2Far()?5:3)||FRAME<z2FgF){ z2FgF=FRAME; const g=z2FgC.getContext('2d'), q=Z2_FQ, im=fxM(e,.4*e.w/(cam.s*DPR)), cw=im.width/e.c, ch=cw*e.h/e.w; g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.clearRect(0,0,z2FgC.width,z2FgC.height);
+    const V=fxVortex(); if(V){ const a=-n/19000, c=Math.cos(a)*q, s=Math.sin(a)*q; g.setTransform(c,s*.8,-s,c*.8,46*q,1452*q); g.globalAlpha=.3; g.drawImage(V,-330,-330,660,660); }
+    Z2_MIST.forEach((m,i)=>{ const w=m[2], P=Z2_W+w*2, x=((m[0]+n/1000*m[3])%P+P)%P-w, y=m[1]+Math.sin(n/9000+m[6])*15, r=.1*Math.sin(n/15000+m[6]*2), h=w*(.42+.05*Math.sin(n/11000+i)), c=Math.cos(r)*q, s=Math.sin(r)*q; g.setTransform(i%2?-c:c,i%2?-s:s,-s,c,x*q,y*q); g.globalAlpha=m[4]*(.74+.26*Math.sin(n/5600+m[6]*3)); g.drawImage(im,(m[5]%e.c)*cw,Math.floor(m[5]/e.c)*ch,cw,ch,-w/2,-h/2,w,h); });
+    g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='destination-out'; g.globalAlpha=1; g.drawImage(z2FgM,0,0); }
+  ctx.globalAlpha=.8; ctx.drawImage(z2FgC,0,0,Z2_W,Z2_H); ctx.globalAlpha=1; }
+/* водата в басейните: четири рисувани мрежи от отблясъци, които се сменят и се въртят една срещу друга; от време на време пада капка */
+const z2WtC=[]; function z2Wtr(i){ if(z2WtC[i]) return z2WtC[i]; const e=z2Sh('lit'); if(!e) return null; const r=Z2_ATL.lit.water[i], c=z2Cv(128,128), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(e.m[0],r[0]+r[2]*.19,r[1]+r[3]*.19,r[2]*.62,r[3]*.62,0,0,128,128); g.globalCompositeOperation='destination-in'; const q=g.createRadialGradient(64,64,0,64,64,64); q.addColorStop(0,'#000'); q.addColorStop(.86,'#000'); q.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=q; g.fillRect(0,0,128,128); return z2WtC[i]=c; }
+function z2Pools(n){ if(!z2Wtr(0)||!z2F('ring')) return; ctx.save(); ctx.globalCompositeOperation='lighter'; Z2_POOLS.forEach((p,i)=>{ if(fxOff(p[0],p[1],p[2])) return; const R=p[2]*.81;
+    for(let j=0;j<4;j++){ const a=Math.max(0,Math.sin(n/3300+j*1.5708+i*2)); if(a<.05) continue; const t=(j%2?-1:1)*n/21000+j*1.3, c=Math.cos(t), s=Math.sin(t); ctx.globalAlpha=.44*a; ctx.transform(c,s,-s,c,p[0],p[1]); ctx.drawImage(z2Wtr((j+i)%4),-R,-R,R*2,R*2); ctx.transform(c,-s,s,c,-c*p[0]-s*p[1],s*p[0]-c*p[1]); }
+    ctx.globalAlpha=1; const u=((n+i*3700)%7900)/2700; if(u<1) fxRing(p[0]+(i?6:-5),p[1]+(i?-4:4),3+p[2]*.56*easeO(u),'176,236,222',.7*(1-u)*Math.min(1,u*9)); }); ctx.restore(); }
+/* водопадчетата: рисувани ленти, които текат надолу върху общо малко платно (през кадър), с меки краища; долу се вдигат пръски */
+let z2FlC=null, z2FlM=null, z2FlF=-9; const Z2_FLW=[21,13,20,9,10,19], Z2_FLI=[0,1,0,2,2,1];   // ширина на картата и коя лента
+function z2Falls(n){ const e=z2Sh('lit'); if(!e) return; const F=Z2_ATL.lit.fall, cw=44, ch=292;
+  if(!z2FlC){ z2FlC=z2Cv(cw*Z2_FALLS.length,ch); z2FlM=z2Cv(cw*Z2_FALLS.length,ch); const g=z2FlM.getContext('2d'); Z2_FALLS.forEach((f,i)=>{ const L=(f[2]-f[1])*2, q=g.createLinearGradient(0,0,0,L); q.addColorStop(0,'rgba(0,0,0,0)'); q.addColorStop(.2,'rgba(0,0,0,.85)'); q.addColorStop(.6,'#000'); q.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=q; g.fillRect(i*cw,0,cw,L); }); }
+  if(FRAME-z2FlF>=3||FRAME<z2FlF){ z2FlF=FRAME; const g=z2FlC.getContext('2d'); g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.clearRect(0,0,z2FlC.width,ch); Z2_FALLS.forEach((f,i)=>{ const L=(f[2]-f[1])*2; if(fxOff(f[0],(f[1]+f[2])/2,L*.3)) return; for(let j=0;j<2;j++){ const r=F[Math.min(3,Z2_FLI[i]+j)], th=Math.round(r[3]*(j?.74:.6)), o=((n/1000*(j?212:168)+i*71)%th); g.globalAlpha=j?.55:1; for(let y=o-th;y<L;y+=th) g.drawImage(e.m[0],r[0],r[1],r[2],r[3],i*cw,y,cw,th+.6); } });
+    g.globalCompositeOperation='destination-in'; g.globalAlpha=1; g.drawImage(z2FlM,0,0); }
+  ctx.save(); ctx.globalCompositeOperation='lighter'; Z2_FALLS.forEach((f,i)=>{ const L=f[2]-f[1], w=Z2_FLW[i]; if(fxOff(f[0],(f[1]+f[2])/2,L*.6)) return; ctx.globalAlpha=.4; ctx.drawImage(z2FlC,i*cw,0,cw,L*2,f[0]-w/2,f[1],w,L); ctx.globalAlpha=1;
+    const S=Z2_ATL.lit.spray; for(let j=0;j<(i%3?1:2);j++){ const u=(n/2600+j*.5+i*.31)%1, r=S[(i+j+Math.floor(n/2600+j*.5+i*.31))%4], sw=w*(2+1.4*u); z2Pc(e,r,f[0]+(j?3:-3),f[2]-8-9*u,sw,sw*r[3]/r[2]*1.25,0,.5*Math.sin(Math.PI*u)); } }); ctx.restore(); }
+/* Отворът горе диша: издиша зеленикава пара, която се стеле към терасата. z2DrT — последната по-силна въздишка (въпрос, край на рунд). */
+let z2DrT=0;
+function z2DoorFx(n,z){ const X=Z2_DOOR[0], Y=Z2_DOOR[1], b=.5+.5*Math.sin(n/2300), ex=Math.max(0,1-(n-z2DrT)/4200), e=z2F('mist','140,228,176'); if(fxOff(X,Y+90,190)) return; ctx.save(); ctx.globalCompositeOperation='lighter';
+  z2Glow(X+1,Y+2,46,'92,226,150',.1+.13*b+.26*ex,1.15); z2Glow(X,Y+58,104,'92,226,150',.04+.05*b+.13*ex,.6);
+  if(e) for(let j=0;j<6;j++){ const T=8200, q=n/T+j/6, u=q%1, k=Math.floor(q), born=.5+.5*Math.sin((n-u*T)/2300), a=(.22+.7*born+.35*ex)*Math.sin(Math.PI*Math.pow(u,.8))*.34, r=z2Q(k,j), w=60+210*u; z2Soft(e,(k+j)%6,X+(r-.5)*(24+150*u)+Math.sin(u*4+j)*9,Y+20+168*Math.pow(u,.82),w,w*(.62-.14*u),(r-.5)*1.1+u*(r-.5)*1.6,a*.95); }
+  ctx.restore(); if(z.lq&&z.lq.on){ if(!z2LqT) z2LqT=n; } else z2LqT=0; if(z2LqT) z2Eye(X+1,Y+18,48,z2Sm(300,2600,n-z2LqT),.9,n); }
+let z2LqT=0;
+
+/* ---------- Погледът: око от светлина ---------- */
+/* Пълзи по камъка от отвора до парчето, притворено; щом стигне, се отваря около него — пулчето стои в зеницата. От време на време мига. */
+let z2GzO=-1, z2GzF=-9, z2Gp=0, z2Gn=0, z2GzT=0, z2GzL=null, z2GzC=null, z2GzM=null, z2LastTg=null;   // отвореност; ново ли е парчето; кога е спрял; светлината върху фигурата; платна; последният Погледнат
 function z2GazeStep(){ const ms=MS(), z=ms.z2, t=z.tg&&z2Tok(ms,z.tg), on=!!(t&&z.ph>=1&&!(t.hidden&&IS_PLAYER)), n=Date.now(), dt=Math.max(0,Math.min(120,z2Gt?n-z2Gt:16)); z2Gt=n;
-  const rest=[Z2_DOOR[0],Z2_DOOR[1]+70], g=on?dispPos(t):null, tx=g?g.x:rest[0], ty=g?g.y:rest[1]; if(!z2Gd) z2Gd=rest.slice();
-  const k=1-Math.exp(-dt/(on?560:1400)); z2Gd[0]+=(tx-z2Gd[0])*k; z2Gd[1]+=(ty-z2Gd[1])*k; z2Ga+=((on?1:0)-z2Ga)*(1-Math.exp(-dt/900)); if(z2Ga<.003) z2Ga=0; }
-function z2Glow(x,y,R,col,a){ if(a<=.003) return; const g=ctx.createRadialGradient(x,y,0,x,y,R); g.addColorStop(0,'rgba('+col+','+a+')'); g.addColorStop(.5,'rgba('+col+','+(a*.45)+')'); g.addColorStop(1,'rgba('+col+',0)'); ctx.fillStyle=g; ctx.fillRect(x-R,y-R,R*2,R*2); }
-function z2DrawGround(now){ const ms=MS(), z=ms.z2; if(!z) return; const cw=Z2_CW, n=Date.now();
-  // живото в картината: отворът горе диша, водата в басейните и водопадчетата проблясват леко, над пропастта се носи мъгла
-  ctx.save(); ctx.globalCompositeOperation='lighter';
-  z2Glow(Z2_DOOR[0],Z2_DOOR[1]+18,cw*3.4,'110,235,165',.085+.045*Math.sin(n/2300));
-  Z2_POOLS.forEach((p,i)=>{ ctx.save(); ctx.beginPath(); ctx.arc(p[0],p[1],p[2]*.8,0,7); ctx.clip(); for(let j=0;j<3;j++){ const a=n/5200+j*2.1+i*1.3; z2Glow(p[0]+Math.cos(a)*p[2]*.36,p[1]+Math.sin(a*1.3)*p[2]*.3,p[2]*.55,'150,235,215',.09+.035*Math.sin(n/1700+j*1.9+i)); } ctx.restore(); });
-  ctx.lineCap='round'; Z2_FALLS.forEach((f,i)=>{ const L=f[2]-f[1]; for(let j=0;j<3;j++){ const u=((n/(3600+i*260))+j/3+i*.37)%1, y=f[1]+u*L, a=.2*Math.sin(u*Math.PI), x=f[0]+Math.sin(u*5+i)*1.5; if(a<=.01) continue;
-      const g=ctx.createLinearGradient(x,y-13,x,y+13); g.addColorStop(0,'rgba(200,225,235,0)'); g.addColorStop(.5,'rgba(200,225,235,'+a+')'); g.addColorStop(1,'rgba(200,225,235,0)'); ctx.strokeStyle=g; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(x,y-13); ctx.lineTo(x,y+13); ctx.stroke(); } });
-  ctx.restore();
-  if(typeof SPR!=='undefined'&&SPR.mist){ ctx.save(); Z2_FOG.forEach((f,i)=>{ const r=f[2], x=((f[0]+n/1000*f[3])%(Z2_W+2*r)+(Z2_W+2*r))%(Z2_W+2*r)-r, y=f[1]+Math.sin(n/7000+i*1.7)*10; blit(SPR.mist,x,y,r,f[4]*(.85+.15*Math.sin(n/4100+i))); }); ctx.restore(); }
-  // изсечените редове върху трите плочи и храстите, които ги покриват
-  if(!z2Sd) z2Sd=z.shown.map(v=>v?1:0); Z2_SEC.forEach((s,i)=>{ const tg=z.shown[i]?1:0; z2Sd[i]+=Math.max(-.02,Math.min(.02,tg-z2Sd[i])); const k=z2Sd[i];
-    if(k>.02){ ctx.save(); ctx.lineCap='round'; for(let r=0;r<5;r++){ const yy=s.y-16+r*10, wv=14+14*Math.abs(Math.sin(i*3.1+r*1.7)), x0=s.x-15;
-        ctx.strokeStyle='rgba(255,250,232,'+(.3*k)+')'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x0,yy+1.3); ctx.lineTo(x0+wv,yy+1.3); ctx.stroke();
-        ctx.strokeStyle='rgba(34,30,20,'+(.82*k)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x0,yy); ctx.lineTo(x0+wv,yy); ctx.stroke(); }
-      ctx.globalCompositeOperation='lighter'; z2Glow(s.x,s.y,Z2_PLH*.85,'246,220,146',k*(.15+.035*Math.sin(n/2600+i))); ctx.restore(); }
-    z2DrawCover(i,1-k); });
-  // Погледът
-  z2GazeStep(); if(z2Ga>0){ ctx.save(); ctx.globalCompositeOperation='lighter'; z2Glow(z2Gd[0],z2Gd[1],cw*3.1*(1+.03*Math.sin(n/2600)),'170,255,205',.34*z2Ga); ctx.restore(); } }
-/* плитка между двама герои / кичур, който държи герой */
-/* Плитка от a до b, наредена от рисувания отрязък (редува се безшевно) по леко провиснала дъга; k<1 — още расте от a към b.
+  const rest=[Z2_DOOR[0],Z2_DOOR[1]+70], g=on?dispPos(t):null, tx=g?g.x:rest[0], ty=g?g.y:rest[1]; if(!z2Gd) z2Gd=rest.slice(); if(on) z2LastTg=z.tg;
+  const k=1-Math.exp(-dt/(on?560:1400)); z2Gd[0]+=(tx-z2Gd[0])*k; z2Gd[1]+=(ty-z2Gd[1])*k; z2Ga+=((on?1:0)-z2Ga)*(1-Math.exp(-dt/900)); if(z2Ga<.003) z2Ga=0;
+  const far=Math.hypot(tx-z2Gd[0],ty-z2Gd[1]), op=!on?0:far<20?1:far<70?.62:.3; z2Gp+=(op-z2Gp)*(1-Math.exp(-dt/(op>z2Gp?340:190)));
+  if(on&&z2Gn&&far<20){ z2Gn=0; z2GzT=n; z2Land(t,g); }
+  /* светлината му пада и върху самата фигура (тя се осветява от LIGHTS, не от светлинната карта) */
+  if(z2Ga>.05){ if(!z2GzL||LIGHTS.indexOf(z2GzL)<0){ z2GzL={dur:1e3,col:'196,255,220'}; LIGHTS.push(z2GzL); } Object.assign(z2GzL,{x:z2Gd[0],y:z2Gd[1],r:Z2_CW*3.6,I:.5*z2Ga*(.45+.55*z2Gp),t0:n-80}); } }
+/* клепачите: леща с меки ръбове (маската) и светлината, която се събира по тях (ръбът) — смятат се веднъж, после само се сплескват според отвореността */
+const Z2_EW=336, Z2_EH=224; function z2Lids(){ if(z2GzM) return z2GzM; const mk=(f,dk)=>{ const c=z2Cv(Z2_EW,Z2_EH), g=c.getContext('2d'), D=g.createImageData(Z2_EW,Z2_EH), d=D.data; for(let y=0;y<Z2_EH;y++) for(let x=0;x<Z2_EW;x++){ const u=((x+.5)/Z2_EW*2-1)*1.03, v=(y+.5)/Z2_EH*2-1, h=Math.abs(u)<1?Math.pow(1-u*u,1.12)*(v<0?.9:.79):0, o=(y*Z2_EW+x)*4, q=f(u,Math.abs(v),h); d[o]=dk?4:214; d[o+1]=dk?10:255; d[o+2]=dk?9:228; d[o+3]=255*Math.max(0,Math.min(1,q)); } g.putImageData(D,0,0); return c; };
+  return z2GzM={lid:mk((u,v,h)=>(h-v)*7),rim:mk((u,v,h)=>{ const q=(h-v)/.055; return h<=0?0:(q>0?Math.exp(-q*.75):Math.exp(-q*q*3))*(.55+.45*(1-u*u))*Math.min(1,(1-Math.abs(u))*9); }),dark:mk((u,v,h)=>Math.max(0,Math.min(1,(h-v)*5))*(.34+.5*z2Sm(.36,.24,Math.hypot(u,v*Z2_EH/Z2_EW))),1)}; }
+function z2Eye(x,y,R,open,al,n){ const e=z2Sh('lit'); if(!e||al<=.01||open<=.03||fxOff(x,y,R)) return; const W=Z2_EW, H=Z2_EH, r=Z2_ATL.lit.gaze, L=z2Lids(), hq=z2Far()?.5:1; if(!z2GzC||z2GzC.width!==W*hq){ z2GzC=z2Cv(W*hq,H*hq); z2GzF=-9; }
+  const bl=n%13900, o=open*(bl<230&&open>.95?1-.95*Math.sin(Math.PI*bl/230):1), h=R*H/W;
+  if(Math.abs(o-z2GzO)>.004||FRAME-z2GzF>=4||FRAME<z2GzF){ z2GzO=o; z2GzF=FRAME; const g=z2GzC.getContext('2d'), im=e.m[hq<1?2:1], iq=hq<1?.25:.5, D=H*1.02; g.setTransform(1,0,0,1,0,0); g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.clearRect(0,0,W,H);
+    const lay=(a,k,q)=>{ const c=Math.cos(a)*k*hq, s=Math.sin(a)*k*hq; g.setTransform(c,s,-s,c,W*hq/2,H*hq/2); g.globalAlpha=q; g.drawImage(im,r[0]*iq,r[1]*iq,r[2]*iq,r[3]*iq,-D/2,-D/2,D,D); };
+    lay(.09*Math.sin(n/3100)+n/90000,1,1); g.globalCompositeOperation='lighter'; lay(2.1-n/47000,1.03+.02*Math.sin(n/1900),.4+.1*Math.sin(n/1300)); g.setTransform(hq,0,0,hq,0,0); g.globalAlpha=1; g.fillStyle='rgba(150,232,190,.13)'; g.fillRect(0,0,W,H);
+    g.globalCompositeOperation='destination-in'; g.drawImage(L.lid,0,(H-H*o)/2,W,H*o); g.globalCompositeOperation='lighter'; g.globalAlpha=.8; g.drawImage(L.rim,0,(H-H*o)/2,W,H*o); }
+  const G=ctx.globalAlpha; ctx.globalAlpha=G*Math.min(1,al*1.1); ctx.drawImage(L.dark,x-R,y-h*o,R*2,h*2*o); ctx.globalAlpha=G; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=Math.min(1,al); ctx.drawImage(z2GzC,x-R,y-h,R*2,h*2); ctx.restore(); }
+/* предната дъга светлина в краката на Погледнатия: четка-пръстен, избледняла нагоре */
+let z2CrC=null; function z2Cres(){ if(z2CrC) return z2CrC; const e=z2F('ring','206,255,224'); if(!e) return null; const c=z2Cv(220,166), g=c.getContext('2d'), q=e.im.width/(e.w*e.c); g.drawImage(e.im,e.w*q,0,e.w*q,e.h*q,0,0,220,166); g.globalCompositeOperation='destination-in'; const G=g.createLinearGradient(0,166*.5,0,166*.86); G.addColorStop(0,'rgba(0,0,0,0)'); G.addColorStop(1,'#000'); g.fillStyle=G; g.fillRect(0,0,220,166); return z2CrC=c; }
+/* мек сноп светлина отгоре върху Погледнатия */
+let z2ShC=null; function z2Shaft(){ return z2ShC||(z2ShC=(()=>{ const c=z2Cv(64,160), g=c.getContext('2d'), D=g.createImageData(64,160), d=D.data; for(let y=0;y<160;y++) for(let x=0;x<64;x++){ const v=y/159, u=(x-31.5)/(18+12*v), o=(y*64+x)*4; d[o]=206; d[o+1]=255; d[o+2]=224; d[o+3]=255*Math.exp(-u*u*1.5)*Math.pow(v,1.25)*(v>.93?(1-v)/.07:1)*Math.max(0,1-Math.pow(Math.abs(x-31.5)/32,4)); } g.putImageData(D,0,0); return c; })()); }
+/* спира върху парчето: прахът се разбягва, огньовете се привеждат, вихрят се листа */
+function z2Land(t,p){ const w=Z2_CW; flickerUntil=Date.now()+760; tokTint(t.id,0,900,'210,255,226',.26,0); z2An('z2_land',p.x,p.y,{id:t.id},1300); z2An('z2_leaf',p.x,p.y+6,{n:7,w:w*2.2,s:p.x,up:1},1900); steam(p.x,p.y+4,7,{spr:'dust',spread:w*.5,r0:6,r1:11,a:.2,vz0:.1,vz1:.35,l0:34,l1:60}); }
+
+/* ---------- Кичури и плитки ---------- */
+/* плитка: три отрязъка в една лента, с изпечена мека сянка — по-малко парчета на кадър */
+let z2BrC=null; function z2Strip(){ if(z2BrC) return z2BrC; const T=Z2_FX.tile, N=3, p=14, a=z2Cv(T[2]*N,T[3]+p*2), g=a.getContext('2d'); for(let i=0;i<N;i++) g.drawImage(z2FxImg,T[0],T[1],T[2],T[3],i*T[2],p,T[2]+.6,T[3]);
+  const c=z2Cv(a.width,a.height), h=c.getContext('2d'); h.shadowColor='rgba(0,0,0,.8)'; h.shadowBlur=11; h.shadowOffsetY=6; [-1,0,1].forEach(i=>h.drawImage(a,i*a.width,0)); h.shadowColor='transparent';
+  z2BrC={p,m:[c]}; [.5,.25].forEach((k,l)=>{ const m=z2Cv(c.width*k,c.height*k), q=m.getContext('2d'); q.imageSmoothingQuality='high'; q.drawImage(z2BrC.m[l],0,0,m.width,m.height); z2BrC.m.push(m); }); return z2BrC; }
+/* Плитка от a до b по леко провиснала, полюшваща се дъга; k<1 — още расте от a към b и на върха ѝ има тънък кичур. o.v — опъната и трепери (плитката държи).
    Отрязъците са цял брой и леко се разтягат, за да свършат точно в b. Краищата остават под пулчетата. */
-function z2DrawBraid(a,b,k,now,th){ if(!z2FxOk()||k<=0) return; if(k>=1&&b.x<a.x){ const q=a; a=b; b=q; }   // готовата плитка винаги се реди отляво надясно (светлината ѝ е отгоре)
-  const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy); if(L<6) return; th=th||Z2_BRW; const T=Z2_FX.tile, seg=T[2]*th/T[3], sag=Math.min(30,L*.08), n=Math.max(1,Math.round(L/seg)), end=n*Math.min(1,k);
-  const pt=u=>[a.x+dx*u, a.y+dy*u+Math.sin(u*Math.PI)*sag]; let p0=pt(0);
-  for(let i=0;i<end;i++){ const f=Math.min(1,end-i), p1=pt((i+f)/n), d=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]); ctx.save(); ctx.translate(p0[0],p0[1]); ctx.rotate(Math.atan2(p1[1]-p0[1],p1[0]-p0[0]));
-    ctx.drawImage(z2FxImg,T[0],T[1],T[2]*f,T[3],0,-th/2,d+.5,th); ctx.restore(); p0=p1; } }
+function z2DrawBraid(a,b,k,now,th,o){ if(!z2FxOk()||k<=0) return; if(k>=1&&b.x<a.x){ const q=a; a=b; b=q; }   // готовата плитка винаги се реди отляво надясно (светлината ѝ е отгоре)
+  const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy); if(L<6) return; th=th||Z2_BRW; const S=z2Strip(), T=Z2_FX.tile, seg=T[2]*th/T[3], v=o&&o.v||0, n=Math.max(1,Math.round(L/seg)), end=n*Math.min(1,k), m=L>230?3:L>110?2:1;
+  const sag=Math.min(30,L*.08)*(1-.8*v)+1.7*Math.sin(now/1150+a.x*.03)*(1-v)+v*2.6*Math.sin(now/21), sx=1.5*Math.sin(now/1700+a.y*.02)*(1-v), pt=u=>{ const w=Math.sin(u*Math.PI); return [a.x+dx*u+sx*w,a.y+dy*u+sag*w]; };
+  const q=th/T[3]*cam.s*DPR, l=q<.27?2:q<.54?1:0, im=S.m[l], z=l===2?.25:l?.5:1, H=th*(T[3]+S.p*2)/T[3]; let p0=pt(0), an=0;
+  for(let i=0;i<end;i+=m){ const f=Math.min(m,end-i), p1=pt((i+f)/n), d=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]); an=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]); ctx.save(); ctx.translate(p0[0],p0[1]); ctx.rotate(an); ctx.drawImage(im,(i%3)*T[2]*z>im.width-T[2]*f*z?0:(i%3)*T[2]*z,0,T[2]*f*z,im.height,0,-H/2,d+.5,H); ctx.restore(); p0=p1; }
+  if(k<1){ const e=z2Tn('fx2',Z2_ATL.fx.tip[0],'#a99c74'); if(e){ const w=th*3.3; z2Pc(e,e.r,p0[0]+Math.cos(an)*w*.46,p0[1]+Math.sin(an)*w*.46,w,w*e.r[3]/e.r[2],an+.12*Math.sin(now/90),1); } } }
+/* кичур по крива pt(u), дълга L: реди се от парчета на рисувания безшевен кичур в даден цвят; u0…u1 — видимата част */
+function z2Lock(pt,L,col,th,u0,u1,al,i){ const q=z2Tn('fx2',Z2_ATL.fx.strand[i&1],col); if(!q||al<=.01||u1-u0<=.002) return; const r=q.r, k=th/24, m=Math.max(1,Math.round(r[2]*k/(z2Far()?82:52))), sl=r[2]*k/m, n=L*(u1-u0)/sl, h=r[3]*k, s=k*cam.s*DPR, l=s<.27?2:s<.54?1:0, z=l===2?.25:l?.5:1, g=ctx.globalAlpha; ctx.globalAlpha=g*Math.min(1,al); let p0=pt(u0);
+  for(let j=0;j<n;j++){ const f=Math.min(1,n-j), p1=pt(u0+(j+f)*sl/L), d=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]), c=(p1[0]-p0[0])/(d||1), e=(p1[1]-p0[1])/(d||1); ctx.transform(c,e,-e,c,p0[0],p0[1]); ctx.drawImage(q.m[l],(j%m)*r[2]/m*z,0,r[2]/m*f*z,r[3]*z,0,-h/2,d+.7,h); ctx.transform(c,-e,e,c,-c*p0[0]-e*p0[1],e*p0[0]-c*p0[1]); p0=p1; }
+  ctx.globalAlpha=g; }
+
+/* ---------- Плочите с редовете ---------- */
+/* мъхът е разрязан по средата с неравен мек ръб: при отваряне двете половини се прибират встрани като завеса */
+const z2CovC=[]; function z2Half(i,sd){ const key=i*2+sd; if(z2CovC[key]) return z2CovC[key]; const r=Z2_FX.cov[i%Z2_FX.cov.length], c=z2Cv(r[2],r[3]), g=c.getContext('2d'); g.drawImage(z2FxImg,r[0],r[1],r[2],r[3],0,0,r[2],r[3]); g.globalCompositeOperation='destination-out';
+  for(let y=0;y<r[3];y+=2){ const x=r[2]*(.5+.07*Math.sin(y*.041+i*2)+.035*Math.sin(y*.19+i)), q=g.createLinearGradient(x-9,0,x+9,0); q.addColorStop(sd?0:1,'#000'); q.addColorStop(sd?1:0,'rgba(0,0,0,0)'); g.fillStyle=q; g.fillRect(0,y,r[2],2); } return z2CovC[key]=c; }
+/* плочата е обрасла с мъх, докато редът не е отворен */
+function z2DrawCover(i,vis){ if(vis<=.01||!z2FxOk()) return; const s=Z2_SEC[i], r=Z2_FX.cov[i%Z2_FX.cov.length], w=Z2_PLW*Z2_COVK, h=w*r[3]/r[2], n=Date.now(); if(vis>.995){ z2Spr(r,s.x,s.y,w*(1+.006*Math.sin(n/2100+i)),.01*Math.sin(n/2700+i*2),1); return; }
+  const u=z2Sm(0,1,1-vis); [0,1].forEach(sd=>{ const d=sd?1:-1; ctx.save(); ctx.globalAlpha=Math.min(1,vis*2.6); ctx.translate(s.x+d*w*(.5+.05*u),s.y+h*.05*u); ctx.rotate(d*.16*u); ctx.scale(1-.7*u,1+.07*Math.sin(u*Math.PI)); ctx.drawImage(z2Half(i,sd),sd?-w:0,-h/2,w,h); ctx.restore(); }); }
+/* изсечените редове: рисувани жлебове, по които от време на време минава топла светлина */
+function z2Carve(i,k,n){ const e=z2Sh('fx2'), s=Z2_SEC[i], r=Z2_ATL.fx.carve[i]; if(!e||k<=.02) return; z2Pc(e,r,s.x,s.y+3,41,58,0,.92*k); const g=z2Warm(i); ctx.save(); ctx.globalCompositeOperation='lighter'; z2Glow(s.x,s.y,Z2_PLH*.8,'246,204,130',k*(.13+.03*Math.sin(n/2600+i)));
+  if(g&&!z2Far()) for(let j=0;j<5;j++){ const a=Math.pow(Math.max(0,Math.sin(n/1500-j*.62+i*2)),5); if(a>.03){ ctx.globalAlpha=.55*a*k; ctx.drawImage(g,0,g.height*j/5,g.width,g.height/5,s.x-20.5,s.y-26+j*11.6,41,11.6); } } ctx.restore(); }
+const z2WmC=[]; function z2Warm(i){ if(z2WmC[i]) return z2WmC[i]; const e=z2Sh('fx2'), r=Z2_ATL.fx.carve[i], c=z2Cv(r[2],r[3]), g=c.getContext('2d'); g.drawImage(e.m[0],r[0],r[1],r[2],r[3],0,0,r[2],r[3]); g.globalCompositeOperation='source-in'; g.fillStyle='rgb(255,206,128)'; g.fillRect(0,0,r[2],r[3]); return z2WmC[i]=c; }
+
+function z2DrawGround(now){ const ms=MS(), z=ms.z2; if(!z) return; const n=Date.now(); z2Load(); z2Beds(); z2Pools(n); z2Falls(n); z2Fog(n);
+  if(!z2Sd) z2Sd=z.shown.map(v=>v?1:0); Z2_SEC.forEach((s,i)=>{ const tg=z.shown[i]?1:0; z2Sd[i]+=Math.max(-.02,Math.min(.02,tg-z2Sd[i])); if(fxOff(s.x,s.y,110)) return; z2Carve(i,z2Sd[i],n); z2DrawCover(i,1-z2Sd[i]); });
+  z2GazeStep(); }
+
 /* къде да стои номерът на всяка спирка (само за Водещия): встрани от стълбището, откъм по-празната страна */
 function z2Labs(){ if(z2LabC) return z2LabC; const far=(x,y,s)=>{ let d=1e9; for(let i=0;i<Z2_PATH.length;i+=3){ if(Math.abs(Z2_CUM[i]-s)<150) continue; const q=Z2_PATH[i]; d=Math.min(d,Math.hypot(q[0]-x,q[1]-y)); } return d; };
   z2LabC=Z2_ST.map(s=>{ const p=z2At(s), d=z2Dir(s+2), o=Z2_SW*.5+30, a=[p[0]-d[1]*o,p[1]+d[0]*o], b=[p[0]+d[1]*o,p[1]-d[0]*o], q=far(a[0],a[1],s)>=far(b[0],b[1],s)?a:b; return [Math.max(34,Math.min(Z2_W-34,q[0])),Math.max(16,Math.min(Z2_H-16,q[1])),p[0],p[1]]; });
   z2LabC.push([Z2_TOP.x,Z2_TOP.y-Z2_TOP.r-40,Z2_TOP.x,Z2_TOP.y]); return z2LabC; }
-function z2DrawUnder(now){ const ms=MS(), z=ms.z2; if(!z) return;
-  z.br.forEach(b=>{ const A=z2Tok(ms,b[0]), B=z2Tok(ms,b[1]); if(!A||!B||(IS_PLAYER&&(A.hidden||B.hidden))) return; const t0=z2BrT[b[0]+'|'+b[1]]; z2DrawBraid(dispPos(A),dispPos(B),t0?Math.min(1,(Date.now()-t0)/1100):1,now); });
+
+/* ---------- Под пулчетата ---------- */
+/* стъпките: прах под краката; смъкне ли се герой — повече прах и камъчета; качва ли се след позната дума — около него се вдигат светли прашинки */
+const z2Stp={}, z2MvT={};
+function z2Steps(ms,n){ (ms.tokens||[]).forEach(t=>{ if(!tokShown(t)||(t.type!=='pc'&&!t.z2)) return; const p=dispPos(t), q=z2Stp[t.id]||(z2Stp[t.id]={x:p.x,y:p.y,w:0}), mv=z2MvT[t.id], fresh=mv&&n-mv.t<11000, dn=fresh&&!mv.up;
+    if(!p.walking){ if(q.w){ q.w=0; steam(p.x,p.y+3,4,{spr:'dust',spread:9,r0:5,r1:9,a:.32,vz0:.05,vz1:.25,l0:26,l1:46}); if(dn){ z2An('z2_puff',p.x,p.y+6,{n:4,w:52,s:p.y},1100); debris(p.x,p.y,4,{r0:.7,r1:1.7,sp0:.4,sp1:1.5,vz0:.6,vz1:1.8,spread:10}); tokSquash(t.id,0,380,1.09,.9); } } q.x=p.x; q.y=p.y; return; }
+    const d=Math.hypot(p.x-q.x,p.y-q.y); if(d<Z2_CW*(dn?.3:.44)) return; q.w=1; q.x=p.x; q.y=p.y; if(fxOff(p.x,p.y,40)) return;
+    steam(p.x,p.y+4,dn?2:1,{spr:'dust',spread:dn?10:6,r0:5,r1:dn?11:8,a:dn?.42:.3,vz0:.05,vz1:dn?.4:.22,l0:28,l1:dn?62:46}); if(dn) z2An('z2_puff',p.x,p.y+5,{n:2,w:24,s:p.x},900); if(dn) debris(p.x,p.y+3,1,{r0:.6,r1:1.8,sp0:.3,sp1:1.2,vz0:.5,vz1:1.9,spread:12}); else if(fresh) z2An('z2_mote',p.x,p.y-14,{n:mv.big?6:3,w:mv.big?46:30,h:44,s:p.x+p.y},mv.big?1700:1300); }); }
+/* светулки над храстите и по някое отронено листо: местата идват от часа, на всички екрани са еднакви */
+const Z2_FLY=[[205,70],[110,268],[58,402],[300,492],[432,498],[880,520],[905,690],[505,975],[262,1228],[398,1332],[735,1182],[962,872],[92,872],[850,1130],[560,1478],[700,985]];
+function z2Air(n){ const e=z2Sh('fx2'), far=z2Far(); ctx.save(); ctx.globalCompositeOperation='lighter'; Z2_FLY.forEach((f,i)=>{ if(fxOff(f[0],f[1],60)) return; for(let j=0;j<(far?1:2);j++){ const p=i*2.3+j*4.1, a=Math.pow(Math.max(0,Math.sin(n/(1900+i*70)+p*3)),3); if(a<.03) continue; const x=f[0]+Math.sin(n/6100+p)*34+Math.sin(n/2700+p*2)*9, y=f[1]+Math.cos(n/5300+p*1.7)*22+Math.sin(n/2100+p)*6; z2Spk(x,y,8,'170,226,120','240,255,190',a); } }); ctx.restore();
+  if(e) for(let j=0;j<5;j++){ const T=15000+j*2300, q=n/T+j*.37, u=q%1, k=Math.floor(q), a=z2Q(k,j), b=z2Q(k,j+9), x=a*Z2_W+u*(120+90*b)+Math.sin(u*17+j)*16, y=b*Z2_H*.86-60+u*250, r=Z2_ATL.fx.leaf[(k*5+j*7)%12]; if(x>8&&x<Z2_W-8&&!fxOff(x,y,14)) z2Pc(e,r,x,y,11,11*r[3]/r[2]*(.45+.55*Math.abs(Math.cos(u*19+j))),u*9+j,.85*Math.sin(Math.PI*u)*Math.min(1,(Z2_W-8-x)/60)); } }
+/* линията от дума до автора, за когото са я взели: кичур в неговия цвят */
+const z2LnT={}; let z2LnP=0;
+function z2Links(ms,z,n){ z.words.forEach((wd,i)=>{ if(!wd.g) return; const rv=z2Rev[wd.w], rt=rv?n-rv:1e9; if(wd.r&&wd.ok&&rt>760) return; const t=z2Tok(ms,wd.g); if(!t&&wd.g!=='bro') return; const p=z2WXY(ms,i), g=t?dispPos(t):null, gx=g?g.x:Z2_DOOR[0], gy=g?g.y+3:Z2_DOOR[1]+44, cx=(p[0]+gx)/2+Math.sin(n/1900+i)*3, cy=Math.min(p[1],gy)-Z2_CW*.6+Math.sin(n/1500+i*2)*2.5;
+    const pt=u=>[(1-u)*(1-u)*p[0]+2*u*(1-u)*cx+u*u*gx,(1-u)*(1-u)*p[1]+2*u*(1-u)*cy+u*u*gy]; let L=0, a=pt(0); for(let j=1;j<=8;j++){ const b=pt(j/8); L+=Math.hypot(b[0]-a[0],b[1]-a[1]); a=b; }
+    const key=wd.w+wd.g; if(!z2LnT[key]) z2LnT[key]=n; const gr=easeO((n-z2LnT[key])/520), col=z2Dye(z2Col(ms,wd.g)), wrong=wd.r&&!wd.ok, sn=wrong?easeO((rt-90)/520):0, ok0=wd.r&&wd.ok?easeO((rt-140)/600):0;
+    if(wrong&&rt>90){ z2Lock(pt,L,col,7,0,.5-.14*sn,1-.6*sn,i); z2Lock(pt,L,col,7,.5+.14*sn,1,1-.6*sn,i); } else z2Lock(pt,L,col,7.5,ok0,gr,1,i);
+    const pl=(n-z2LnP)/760, f=pl<1?pl:ok0>0?ok0:-1; if(f>=0&&!wrong){ const b=pt(f); ctx.save(); ctx.globalCompositeOperation='lighter'; z2Glow(b[0],b[1],30,wd.r?'255,206,120':'214,255,226',.75*Math.sin(Math.PI*Math.min(1,f*.92+.08))); ctx.restore(); } }); }
+function z2BrKey(a,b){ return [a,b].sort().join('|'); }
+const z2BrV={};
+function z2DrawUnder(now){ const ms=MS(), z=ms.z2; if(!z) return; const n=Date.now(), cw=Z2_CW; z2Flames(now); z2DoorFx(n,z);
+  // Погледът върху камъка
+  if(z2Ga>0&&z2Gd){ ctx.save(); ctx.globalCompositeOperation='lighter'; z2Glow(z2Gd[0],z2Gd[1],cw*2.9,'150,240,190',.13*z2Ga,.72); ctx.restore(); z2Eye(z2Gd[0],z2Gd[1],cw*2.75*(.92+.08*z2Gp)*(1+.01*Math.sin(n/2100)),z2Gp,(.62+.36*Math.exp(-Math.max(0,n-z2GzT)/900))*z2Ga,n); }
+  if(z.words.length) z2Links(ms,z,n);
+  z.br.forEach(b=>{ const A=z2Tok(ms,b[0]), B=z2Tok(ms,b[1]); if(!A||!B||(IS_PLAYER&&(A.hidden||B.hidden))) return; const t0=z2BrT[b[0]+'|'+b[1]], h=z2BrV[z2BrKey(b[0],b[1])], v=h?Math.max(0,1-(n-h)/1700):0; z2DrawBraid(dispPos(A),dispPos(B),t0?Math.min(1,(n-t0)/1100):1,n,0,{v}); });
+  // задните половини на венците — предните ги рисуват самите ефекти, върху фигурите
+  ANIM.forEach(a=>{ if(a.type!=='z2_tugs'&&a.type!=='z2_rings') return; const k=(n-a.t0)/a.dur; if(k>0&&k<1) z2Tie(a,k,-1); });
   // който виси над пропастта, го държи кичур от долния край на стълбището
-  const e=z2At(0); (ms.pend||[]).forEach(p=>{ if(p.kind!=='z2_hang') return; (p.targets||[]).forEach(tg=>{ if(tg.res!=null||!z2Hang(z,tg.id)) return; const t=z2Tok(ms,tg.id); if(!t||(IS_PLAYER&&t.hidden)) return; const d=dispPos(t); z2DrawBraid({x:e[0],y:e[1]},{x:d.x,y:d.y},1,now); z2Wreath(Z2_FX.knot,d.x,d.y,Z2_CW*Z2_WRR*.88,Math.atan2(Z2_FALL[1],Z2_FALL[0])-Math.PI/2,1); }); });
+  const e=z2At(0); (ms.pend||[]).forEach(p=>{ if(p.kind!=='z2_hang') return; (p.targets||[]).forEach(tg=>{ if(tg.res!=null||!z2Hang(z,tg.id)) return; const t=z2Tok(ms,tg.id); if(!t||(IS_PLAYER&&t.hidden)) return; const d=dispPos(t), L=d.lean||[0,0]; z2DrawBraid({x:e[0],y:e[1]},{x:d.x+L[0],y:d.y-z2Wst(t)*.55+L[1]},1,n,0,{v:.35}); z2Wreath(Z2_FX.knot,d.x+L[0],d.y-z2Wst(t)*.55,cw*Z2_WRR*.72,Math.atan2(Z2_FALL[1],Z2_FALL[0])-Math.PI/2,1,-1); }); });
+  z2Steps(ms,n); z2Air(n);
   if(IS_PLAYER) return; const u=1/cam.s; ctx.save(); ctx.textBaseline='middle'; ctx.lineJoin='round';   // номерата на спирките — само за Водещия
   z2Labs().forEach((q,h)=>{ const t=h+(h===7?' · устната':h===0?' · ръбът':''); if(h<7){ ctx.strokeStyle='rgba(232,197,108,.7)'; ctx.lineWidth=2*u; ctx.beginPath(); ctx.arc(q[2],q[3],5*u+2,0,7); ctx.stroke(); }
     ctx.textAlign=h===7?'center':q[0]<q[2]-8?'right':q[0]>q[2]+8?'left':'center'; ctx.font='700 '+(12*u)+'px Manrope'; ctx.lineWidth=3*u; ctx.strokeStyle='rgba(0,0,0,.85)'; ctx.strokeText(t,q[0],q[1]); ctx.fillStyle='#e8c56c'; ctx.fillText(t,q[0],q[1]); }); ctx.restore(); }
-function z2DrawWord(wd,p,i,now,ms,z){ now=Date.now(); const cw=Z2_CW, t0=z2WAt?z2WAt+i*380:0, k=t0?Math.max(0,Math.min(1,(now-t0)/1100)):1; if(k<=0) return; const e=easeO(k);
-  let fs=cw*Z2_WF; ctx.font='600 '+fs+'px "Cormorant Garamond",serif'; let tw=ctx.measureText(wd.t).width; const maxW=cw*7.2; if(tw>maxW){ fs*=maxW/tw; ctx.font='600 '+fs+'px "Cormorant Garamond",serif'; tw=maxW; }
-  const bw=tw+cw*.9, bh=cw*1.22, x=p[0], y=p[1]+(1-e)*cw*.14, rv=z2Rev[wd.w], rk=rv?Math.min(1,(now-rv)/900):1;
-  ctx.save(); ctx.globalAlpha=e;
-  if(wd.g&&!(wd.r&&wd.ok)){ const gt=z2Tok(ms,wd.g); if(gt||wd.g==='bro'){ const gp=gt?dispPos(gt):null, gx=gp?gp.x:Z2_DOOR[0], gy=gp?gp.y:Z2_DOOR[1]+40; ctx.strokeStyle=z2Col(ms,wd.g); ctx.globalAlpha=e*(wd.r?.25:.7); ctx.lineWidth=2.5; ctx.setLineDash([7,6]); ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo((x+gx)/2,Math.min(y,gy)-cw*.6,gx,gy); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=e; } }
-  ctx.strokeStyle='rgba(190,182,158,.8)'; ctx.lineWidth=3; [-1,1].forEach(s=>{ ctx.beginPath(); ctx.moveTo(x+s*bw/2,y); ctx.bezierCurveTo(x+s*(bw/2+cw*.5),y-cw*.5,x+s*(bw/2+cw*.7),y+cw*.5,x+s*(bw/2+cw*.25),y+cw*.42); ctx.stroke(); });
-  const rr=bh/2; ctx.beginPath(); ctx.moveTo(x-bw/2+rr,y-bh/2); ctx.arcTo(x+bw/2,y-bh/2,x+bw/2,y+bh/2,rr); ctx.arcTo(x+bw/2,y+bh/2,x-bw/2,y+bh/2,rr); ctx.arcTo(x-bw/2,y+bh/2,x-bw/2,y-bh/2,rr); ctx.arcTo(x-bw/2,y-bh/2,x+bw/2,y-bh/2,rr); ctx.closePath();
-  ctx.fillStyle='rgba(14,13,11,.9)'; ctx.fill(); ctx.lineWidth=wd.r?4:2.5; ctx.strokeStyle=wd.r?(wd.ok?'rgba(246,220,146,'+(.6+.4*rk)+')':'rgba(224,84,62,'+(.6+.4*rk)+')'):(wd.g?z2Col(ms,wd.g):'rgba(207,198,168,.75)'); ctx.stroke();
-  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=wd.r&&!wd.ok?'#e8b4a6':'#f1ead8'; ctx.fillText(wd.t,x,y+fs*.04);
-  if(wd.r){ ctx.globalAlpha=e*rk; const nm=z2Name(ms,wd.a); ctx.font='700 '+(cw*.36)+'px Manrope'; const nw=ctx.measureText(nm).width+cw*.5; ctx.fillStyle='rgba(8,8,8,.88)'; ctx.fillRect(x-nw/2,y+bh/2+2,nw,cw*.52); ctx.fillStyle=z2Col(ms,wd.a); ctx.fillText(nm,x,y+bh/2+2+cw*.27);
-    if(!wd.ok){ ctx.strokeStyle='rgba(224,84,62,.9)'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x-bw*.3,y-bh*.5); ctx.lineTo(x-bw*.08,y-bh*.05); ctx.lineTo(x-bw*.2,y+bh*.12); ctx.lineTo(x+bw*.05,y+bh*.5); ctx.stroke(); } }
+
+/* ---------- Думите: каменни плочки, вързани с плитка ---------- */
+/* Плочката се сглобява веднъж на малко платно (краища с плитка + толкова камък, колкото е дълга думата) и после е едно-две рисувания на кадър.
+   st: 0 — спокойна, 1 — събудена (позната), 2 — мъртва (сбъркана; разцепва се по нарисуваната пукнатина Z2_CRK). */
+const Z2_PK=.395, Z2_PM=12, z2WC={}, z2TgC={}; let z2PqF=-1;   // px от картата за един px от листа; поле за сянката
+const Z2_CRK=[[895,-30],[889,22],[876,51],[856,71],[826,86],[796,93],[771,99],[761,114],[741,136],[731,154],[708,168],[693,183],[684,262]];
+function z2WQ(){ const q=cam.s*DPR*1.05; return q<=.8?.8:q<=1.2?1.2:q<=1.8?1.8:q<=2.6?2.6:3.4; }
+const Z2_FN={}; function z2Font(f){ if(Z2_FN[f]) return 1; try{ if(!document.fonts.check(f)) return 0; }catch(e){} return Z2_FN[f]=1; }
+function z2Plq(wd){ const q=z2WQ(), key=wd.t+'|'+q+'|'+z2Font('600 20px "Cormorant Garamond"'); let p=z2WC[wd.w]; if(p&&p.key===key) return p; if(p&&p.t===wd.t&&z2PqF===FRAME) return p; /* при приближаване се прерисува по една плочка на кадър */ if(!z2Sh('fx2')) return null; z2PqF=FRAME;
+  const L=MS().z2.words; Object.keys(z2WC).forEach(id=>{ if(L.length?!L.some(o=>o.w===id):id[0]!=='q') delete z2WC[id]; });   // пазят се само плочките на думите, които са на екрана
+  const cw=Z2_CW, r=Z2_ATL.fx.slab[0]; let fs=cw*Z2_WF; ctx.save(); ctx.font='600 '+fs+'px "Cormorant Garamond",serif'; let tw=ctx.measureText(wd.t).width; ctx.restore(); if(tw>cw*7.2){ fs*=cw*7.2/tw; tw=cw*7.2; }
+  p=z2WC[wd.w]={key,t:wd.t,q,fs,tw,cl:r[6]*Z2_PK,cr:(r[2]-r[7])*Z2_PK,mid:tw+cw*.24,st:[],tx:[]}; p.w=p.cl+p.mid+p.cr; return p; }
+/* камъкът на плочката (с мека сянка) и буквите — на отделни платна */
+function z2Slab(p,wd,st){ if(p.st[st]) return p.st[st]; const e=z2Sh('fx2'), r=Z2_ATL.fx.slab[st], K=Z2_PK, m=Z2_PM, q=p.q, av=r[7]-r[6], use=Math.min(av,p.mid/K), fr=st===2?Math.max(0,Math.min(1,(795-r[6]-use/2)/(av-use||1))):(hashStr(wd.w+wd.t)%97)/96, off=(av-use)*fr, l=K*q<.54?1:0, z=l?.5:1;
+  const a=z2Cv((p.w+m*2)*q,(r[3]*K+m*2)*q), g=a.getContext('2d'); g.imageSmoothingQuality='high'; g.scale(q,q); const D=(sx,sw,dx,dw)=>g.drawImage(e.m[l],(r[0]+sx)*z,r[1]*z,sw*z,r[3]*z,m+dx,m,dw,r[3]*K); D(r[6]+off,use,p.cl-.5,p.mid+1); D(0,r[6],0,p.cl); D(r[7],r[2]-r[7],p.cl+p.mid,p.cr);
+  const c=z2Cv(a.width,a.height), h=c.getContext('2d'); h.shadowColor='rgba(0,0,0,.78)'; h.shadowBlur=9*q; h.shadowOffsetY=4.5*q; h.drawImage(a,0,0); return p.st[st]={c,yb:(r[4]+r[5])/2*K+m,off,use,h:r[3]*K+m*2}; }
+function z2Txt(p,wd,st){ if(p.tx[st]) return p.tx[st]; const b=z2Slab(p,wd,st), q=p.q, c=z2Cv(b.c.width,b.c.height), g=c.getContext('2d'), x=Z2_PM+p.cl+p.mid/2, y=b.yb+p.fs*.04, d=p.fs*.026; g.scale(q,q); g.font='600 '+p.fs+'px "Cormorant Garamond",serif'; g.textAlign='center'; g.textBaseline='middle';
+  if(st===2){ g.lineJoin='round'; g.lineWidth=p.fs*.13; g.strokeStyle='rgba(14,10,11,.62)'; g.strokeText(wd.t,x,y); } g.fillStyle='rgba(6,4,5,.8)'; g.fillText(wd.t,x-d*.7,y-d); g.fillStyle='rgba(6,4,5,.5)'; g.fillText(wd.t,x,y+d*2); if(st<2){ g.shadowColor=st?'rgba(255,164,58,.95)':'rgba(214,236,206,.4)'; g.shadowBlur=(st?9:6)*q; } g.fillStyle=['#f2ead6','#ffe7ae','#d3c8c2'][st]; g.fillText(wd.t,x,y); if(st===1){ g.shadowBlur=3*q; g.fillText(wd.t,x,y); } return p.tx[st]=c; }
+/* двете парчета на разцепената плочка */
+function z2Halves(p,wd){ if(p.hf) return p.hf; const b=z2Slab(p,wd,2), t=z2Txt(p,wd,2), r=Z2_ATL.fx.slab[2], q=p.q, k=p.mid/b.use, X=v=>Z2_PM+p.cl+(v-r[6]-b.off)*k, Y=v=>Z2_PM+v*Z2_PK; return p.hf=[0,1].map(sd=>{ const c=z2Cv(b.c.width,b.c.height), g=c.getContext('2d'); g.scale(q,q); g.beginPath(); g.moveTo(sd?1e4:-1e4,-1e3); Z2_CRK.forEach(v=>g.lineTo(X(v[0]),Y(v[1]))); g.lineTo(sd?1e4:-1e4,1e4); g.closePath(); g.save(); g.clip(); g.scale(1/q,1/q); g.drawImage(b.c,0,0); g.drawImage(t,0,0); g.restore();
+    g.beginPath(); g.rect(0,Y(r[4]+3),1e4,(r[5]-r[4]-6)*Z2_PK); g.clip(); g.globalCompositeOperation='source-atop'; g.lineJoin='round'; g.beginPath(); Z2_CRK.forEach((v,i)=>i?g.lineTo(X(v[0]),Y(v[1])):g.moveTo(X(v[0]),Y(v[1]))); g.strokeStyle='rgba(12,8,9,.9)'; g.lineWidth=3.4; g.stroke(); g.strokeStyle=sd?'rgba(206,196,190,.5)':'rgba(150,140,138,.28)'; g.lineWidth=1; g.stroke(); return c; }); }
+/* кичурите в цвета на избрания автор, стегнати през плитките от двете страни */
+function z2Ties(g,x,y,P,i,col,a,al){ const h=z2Tn('fx2',Z2_ATL.fx.strand[i&1],z2Dye(col)); if(!h) return; [-1,1].forEach(s=>{ const X=x+s*(P.w/2-P.cl*.52); for(let j=0;j<2;j++){ g.save(); g.globalAlpha*=al; g.translate(X+s*(j?3:-3),y+(j?11:-7)); g.rotate(s*.5+(j?.16:-.1)); g.drawImage(h.m[0],60+j*170+(s>0?90:0),0,150,h.r[3],-17*a,-5.5,34*a,11); g.restore(); } }); }
+/* двете половини, раздалечени на u (0…1) */
+function z2Crack(g,H,P,b,x,y,u){ const d=1.5+4.2*u; [-1,1].forEach((s,i)=>{ g.save(); g.translate(x+s*P.w*.22,y); g.rotate(s*.017*u); g.translate(-x-s*P.w*.22,-y); const c=H[i]; g.drawImage(c,x-P.w/2-Z2_PM+s*d*.6,y-b.yb+(s<0?u*3.2:-u*.6),c.width/P.q,c.height/P.q); g.restore(); }); }
+/* плочка, на която нищо не се променя: камък, букви и кичури, сглобени веднъж — едно рисуване на кадър */
+function z2Done(P,wd,st,col,i){ const key=st+'|'+(col||''); if(P.dn&&P.dn.key===key) return P.dn.c; const b=z2Slab(P,wd,st), c=z2Cv(b.c.width,b.c.height), g=c.getContext('2d'), x=Z2_PM+P.w/2; g.scale(P.q,P.q); g.imageSmoothingQuality='high'; if(st===2) z2Crack(g,z2Halves(P,wd),P,b,x,b.yb,1); else { g.drawImage(b.c,0,0,c.width/P.q,c.height/P.q); g.drawImage(z2Txt(P,wd,st),0,0,c.width/P.q,c.height/P.q); } if(col) z2Ties(g,x,b.yb,P,i,col,1,st===2?.55:1); P.dn={key,c}; return c; }
+/* табелката с името на истинския автор: кора, вързана с два кичура */
+function z2Tag(nm,col){ const q=z2WQ(), f='700 '+(Z2_CW*.39)+'px Manrope', key=nm+col+q+z2Font(f); if(z2TgC[key]) return z2TgC[key]; const e=z2Sh('fx2'); if(!e) return null; const ks=Object.keys(z2TgC); if(ks.length>30) delete z2TgC[ks[0]];
+  const r=Z2_ATL.fx.tag, K=.335, m=8, cl=r[6]*K, cr=(r[2]-r[7])*K; ctx.save(); ctx.font=f; const mid=ctx.measureText(nm).width+Z2_CW*.2; ctx.restore(); const w=cl+mid+cr, h=r[3]*K, a=z2Cv((w+m*2)*q,(h+m*2)*q), g=a.getContext('2d'); g.imageSmoothingQuality='high'; g.scale(q,q);
+  const l=K*q<.54?1:0, z=l?.5:1, D=(sx,sw,dx,dw)=>g.drawImage(e.m[l],(r[0]+sx)*z,r[1]*z,sw*z,r[3]*z,m+dx,m,dw,h), us=Math.min(r[7]-r[6],mid/K); D(r[6]+(r[7]-r[6]-us)*((hashStr(nm)%50)/50),us,cl-.4,mid+.8); D(0,r[6],0,cl); D(r[7],r[2]-r[7],cl+mid,cr);
+  const c=z2Cv(a.width,a.height), b=c.getContext('2d'); b.shadowColor='rgba(0,0,0,.8)'; b.shadowBlur=6*q; b.shadowOffsetY=3*q; b.drawImage(a,0,0); b.shadowColor='transparent'; b.scale(q,q); b.font=f; b.textAlign='center'; b.textBaseline='middle'; const y=m+(r[4]+r[5])/2*K+.8, x=m+w/2; b.lineJoin='round'; b.lineWidth=4; b.strokeStyle='rgba(10,7,6,.9)'; b.strokeText(nm,x,y); b.fillStyle=col; b.fillText(nm,x,y); b.globalAlpha=.42; b.fillStyle='#fff6ea'; b.fillText(nm,x,y); return z2TgC[key]={c,w:w+m*2,h:h+m*2,m}; }
+/* докато листът не е дошъл: думата пак се чете */
+function z2WordPlain(wd,p,e){ const cw=Z2_CW; ctx.save(); ctx.globalAlpha=e; ctx.font='600 '+(cw*Z2_WF)+'px "Cormorant Garamond",serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; const w=Math.min(cw*7.2,ctx.measureText(wd.t).width)+cw*.9; ctx.fillStyle='rgba(16,14,13,.9)'; ctx.fillRect(p[0]-w/2,p[1]-cw*.6,w,cw*1.2); ctx.fillStyle='#f1ead8'; ctx.fillText(wd.t,p[0],p[1],cw*7.2); ctx.restore(); }
+function z2DrawWord(wd,p,i,now,ms,z){ now=Date.now(); const cw=Z2_CW, t0=z2WAt?z2WAt+i*380:0, k=t0?Math.max(0,Math.min(1,(now-t0)/1100)):1; if(k<=0) return; const e=easeO(k*1.5), P=z2Plq(wd); if(!P){ z2WordPlain(wd,p,e); return; }
+  const rv=z2Rev[wd.w], rt=wd.r?(rv?now-rv:1e9):-1, ok=wd.r&&wd.ok, bad=wd.r&&!wd.ok, sh=bad&&rt<420?Math.sin(rt*.11)*3.4*Math.exp(-rt/130):0, x=p[0]+sh, y=p[1]+(1-e)*15, q=P.q; if(fxOff(x,y,P.w*.6)) return;
+  const put=(c,b,dx,dy,al,f)=>{ if(al<=.01) return; ctx.globalAlpha=Math.min(1,al); const w=c.width/q, h=c.height/q; if(f<1) ctx.drawImage(c,0,0,c.width*f,c.height,x-P.w/2-Z2_PM+dx,y-b.yb+dy,w*f,h); else ctx.drawImage(c,x-P.w/2-Z2_PM+dx,y-b.yb+dy,w,h); ctx.globalAlpha=1; };
+  ctx.save(); const b0=z2Slab(P,wd,0), wk=ok?z2Sm(110,640,rt):0, gc=wd.g?z2Col(ms,wd.g):'', tie=wd.g?easeO((now-(z2LnT[wd.w+wd.g]||0)-120)/360):1;
+  if(ok){ ctx.globalCompositeOperation='lighter'; z2Glow(x,y+4,P.w*.74,'255,176,84',Math.min(1,rt/180)*(.2+.03*Math.sin(now/900+i)+.6*Math.exp(-rt/760)),.62); ctx.globalCompositeOperation='source-over'; }
+  if(bad&&rt>90){ /* разцепва се */ const b=z2Slab(P,wd,2);
+    ctx.globalCompositeOperation='lighter'; z2Glow(x,y,P.w*.34,'255,74,40',.85*Math.exp(-Math.max(0,rt-90)/620),1.05); ctx.globalCompositeOperation='source-over'; if(rt>560&&tie>=1) put(z2Done(P,wd,2,gc,i),b,0,0,1,1); else z2Crack(ctx,z2Halves(P,wd),P,b,x,y,easeO((rt-90)/460)); ctx.globalCompositeOperation='lighter'; z2Glow(x+5,y,24,'255,96,54',.8*Math.exp(-Math.max(0,rt-90)/420),1.7); ctx.globalCompositeOperation='source-over'; }
+  else if(ok?rt>1100:k>=1) put(z2Done(P,wd,ok?1:0,!ok&&tie>=1?gc:'',i),ok?z2Slab(P,wd,1):b0,0,0,1,1);
+  else { put(b0.c,b0,0,0,e*(1-z2Sm(.6,1,wk)),1); if(wk>0) put(z2Slab(P,wd,1).c,z2Slab(P,wd,1),0,0,wk,1);
+    const f=z2Sm(.3,1,k); if(f>0){ const F=f>=1?1:(Z2_PM+P.cl+P.mid*f)/(P.w+Z2_PM*2); put(z2Txt(P,wd,0),b0,0,0,1-wk,F); if(wk>0) put(z2Txt(P,wd,1),z2Slab(P,wd,1),0,0,wk,1); if(f<1){ ctx.globalCompositeOperation='lighter'; z2Glow(x-P.w/2+P.cl+P.mid*f,y,26,'196,255,214',.7*Math.sin(Math.PI*f),1.25); ctx.globalCompositeOperation='source-over'; } }
+    if(ok&&rt<1100){ const u=rt/1100; ctx.globalCompositeOperation='lighter'; z2Glow(x-P.w/2+P.w*easeO(u),y,46,'255,214,140',.8*Math.sin(Math.PI*u),1); ctx.globalCompositeOperation='source-over'; } }
+  if(gc&&!ok&&(tie<1||(bad&&rt<=560))) z2Ties(ctx,x,y,P,i,gc,tie,bad?1-.45*z2Sm(90,560,rt):1);
+  if(wd.r){ const a=rt-430, g=z2Tag(z2Name(ms,wd.a),z2Col(ms,wd.a)); if(g&&a>0){ const dr=easeO(a/300), sw=.17*Math.exp(-a/620)*Math.cos(a/118)+.012*Math.sin(now/1900+i), Y=y+cw*.47; ctx.save(); ctx.globalAlpha=Math.min(1,a/200); ctx.translate(x,Y); ctx.rotate(sw); ctx.scale(1,.35+.65*dr); ctx.drawImage(g.c,-g.w/2,-g.m-2,g.w,g.h); ctx.restore(); } }
   ctx.restore(); }
-function z2DrawOver(now){ const ms=MS(), z=ms.z2; if(!z) return; const cw=Z2_CW;
-  // Погледнатият: тънък спокоен пръстен около пулчето, за да се вижда кой е и сред другите в колоната
-  if(z.tg&&z2Ga>.02){ const t=z2Tok(ms,z.tg); if(t&&!(t.hidden&&IS_PLAYER)){ const p=dispPos(t); ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.strokeStyle='rgba(170,255,205,'+(.8*z2Ga)+')'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(p.x,p.y,cw*.56,0,7); ctx.stroke(); ctx.restore(); } }
-  // кой вече е предал дума: малка кука от плитка над пулчето
-  const sub=(z.lq&&z.lq.on&&!z.lq.words)?z.lq.sub:(z.ph===2?z.sub:[]); sub.forEach(id=>{ const t=z2Tok(ms,id); if(!t||(t.hidden&&IS_PLAYER)) return; const d=dispPos(t); z2Spr(Z2_FX.hook,d.x+cw*.38,d.y-cw*.54,cw*.58,0,1); });
+
+/* ---------- Над пулчетата ---------- */
+let z2Foc=null, z2VgC=null; const z2SubT={};
+/* докато една дума се разкрива, всичко друго леко притъмнява */
+function z2Vign(n){ if(!z2Foc) return; const t=n-z2Foc.t; if(t<0||t>2300){ if(t>2300) z2Foc=null; return; } const a=.62*z2Sm(0,260,t)*(1-z2Sm(1200,2300,t)), R=(vw+vh)/cam.s; if(!z2VgC) z2VgC=mkSprite(256,radial([[0,'rgba(6,5,8,0)'],[.05,'rgba(6,5,8,.03)'],[.16,'rgba(6,5,8,.55)'],[.4,'rgba(6,5,8,.9)'],[1,'rgba(6,5,8,.95)']])); ctx.globalAlpha=a; ctx.drawImage(z2VgC,z2Foc.x-R,z2Foc.y-R,R*2,R*2); ctx.globalAlpha=1; }
+function z2DrawOver(now){ const ms=MS(), z=ms.z2; if(!z) return; const cw=Z2_CW, n=Date.now();
+  // Погледнатият: сноп светлина отгоре и светъл сърп пред краката му — личи и сред другите в колоната
+  if(z.tg&&z2Ga>.02&&z2Gd){ const t=z2Tok(ms,z.tg); if(t&&!(t.hidden&&IS_PLAYER)){ const p=dispPos(t), a=z2Ga*z2Gp*Math.max(0,1-Math.hypot(p.x-z2Gd[0],p.y-z2Gd[1])/90), E=z2Cres(); if(a>.02){ ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=(.3+.05*Math.sin(n/1700))*a; ctx.drawImage(z2Shaft(),p.x-cw*.62,p.y-cw*2.75,cw*1.24,cw*3);
+      if(E){ ctx.globalAlpha=.8*a; ctx.drawImage(E,p.x-cw*.74,p.y-cw*.52,cw*1.48,cw*1.1); } ctx.restore(); } } }
+  // който виси, е пристегнат през кръста: предната половина на венеца
+  (ms.pend||[]).forEach(p=>{ if(p.kind==='z2_hang') (p.targets||[]).forEach(tg=>{ if(tg.res!=null||!z2Hang(z,tg.id)) return; const t=z2Tok(ms,tg.id); if(!t||(IS_PLAYER&&t.hidden)) return; const d=dispPos(t), L=d.lean||[0,0]; z2Wreath(Z2_FX.knot,d.x+L[0],d.y-z2Wst(t)*.55,cw*Z2_WRR*.72,Math.atan2(Z2_FALL[1],Z2_FALL[0])-Math.PI/2,1,1); }); });
+  // кой вече е предал дума: малка кука от плитка до пулчето
+  const lq=z.lq&&z.lq.on&&!z.lq.words, sub=lq?z.lq.sub:(z.ph===2?z.sub:[]); sub.forEach(id=>{ const t=z2Tok(ms,id); if(!t||(t.hidden&&IS_PLAYER)) return; const key=id+(lq?z.lq.rid:z.rid); if(!z2SubT[key]) z2SubT[key]=n; const a=(n-z2SubT[key])/420, s=a<1?1+2.2*Math.pow(a-1,3)+1.2*Math.pow(a-1,2):1, d=dispPos(t), i=hashStr(id)%7; z2Spr(Z2_FX.hook,d.x+cw*.38,d.y-cw*.62+1.2*Math.sin(n/1300+i),cw*.58*Math.max(.05,s),.07*Math.sin(n/1100+i)+(a<1?(1-a)*.7:0),Math.min(1,a*3),Z2_FX.hook[2]/2,Z2_FX.hook[3]*.4); });
+  z2Vign(n);
   if(z.words.length) z.words.forEach((wd,i)=>z2DrawWord(wd,z2WXY(ms,i),i,now,ms,z));
   else if(z.lq&&z.lq.words){ const ps=z.lq.pos||[]; z.lq.words.forEach((t,i)=>z2DrawWord({w:'q'+i,t},ps[i]?[ps[i][0]*cw,ps[i][1]*cw]:[Z2_W/2,Z2_H*.3+i*cw*2],i,now,ms,z)); }
   z2UiSync(); }
-/* светлините на нивото (огньовете в купите са lights на картата и ги пали ядрото, както на Моста) */
-function z2Lights(now,cw){ const z=MS().z2; if(!z) return; const n=Date.now();
-  lightPool(Z2_DOOR[0],Z2_DOOR[1]+20,cw*4.4,'120,235,170',.2+.09*Math.sin(n/2300));
-  Z2_POOLS.forEach((p,i)=>lightPool(p[0],p[1],p[2]*1.7,'120,220,200',.1+.03*Math.sin(n/1900+i*2)));
-  if(z2Ga>0&&z2Gd) lightPool(z2Gd[0],z2Gd[1],cw*4.4,'190,255,215',.72*z2Ga);
-  Z2_SEC.forEach((s,i)=>{ if(z.shown[i]) lightPool(s.x,s.y,cw*2,'246,220,146',.22); }); }
+/* светлините на нивото (огньовете в купите са lights на картата и ги пали ядрото, както на Моста; светлината на Погледа е в z2GazeStep) */
+function z2Lights(now,cw){ const z=MS().z2; if(!z) return; const n=Date.now(), ex=Math.max(0,1-(n-z2DrT)/4200);
+  lightPool(Z2_DOOR[0],Z2_DOOR[1]+20,cw*4.4,'120,235,170',.2+.09*Math.sin(n/2300)+.3*ex);
+  Z2_POOLS.forEach((p,i)=>lightPool(p[0],p[1],p[2]*1.7,'120,220,200',.16+.04*Math.sin(n/1900+i*2)));
+  Z2_SEC.forEach((s,i)=>{ if(z.shown[i]) lightPool(s.x,s.y,cw*2,'246,220,146',.26); }); }
 
 /* ---------- Панел на Водещия ---------- */
 /* ядрото пренаписва целия раздел при всяка промяна; ако Водещият пише в поле, връщаме му мястото и написаното */
@@ -643,8 +887,8 @@ registerMap({
   hooks:{
     fresh:z2Fresh,
     /* при влизане Водещият попада направо на раздел „Капани“ — там е цялото водене на нивото */
-    enter(){ z2Gd=null; z2Ga=0; z2Gt=0; z2Sd=null; z2UiSig=''; z2From={}; z2Bind(); z2Sec=null; if(!IS_PLAYER) setTimeout(()=>{ try{ if(M&&M.id==='z2'&&typeof showPane==='function') showPane('traps'); }catch(e){} },0); },
-    leave(){ z2CardHide(); z2UiOff(); },
+    enter(){ z2Gd=null; z2Ga=0; z2Gt=0; z2Gp=0; z2Sd=null; z2UiSig=''; z2From={}; z2LookOn(); z2Bind(); z2Sec=null; if(!IS_PLAYER) setTimeout(()=>{ try{ if(M&&M.id==='z2'&&typeof showPane==='function') showPane('traps'); }catch(e){} },0); },
+    leave(){ z2CardHide(); z2UiOff(); z2LookOff(); },
     drawGround:z2DrawGround, drawUnder:z2DrawUnder, drawOver:z2DrawOver, lights:z2Lights,
     panel:z2Panel,
     hover(x,y,dragging){ if(dragging) return false; const i=z2LineAt(x,y); return i>=0&&!!MS().z2.shown[i]; },
