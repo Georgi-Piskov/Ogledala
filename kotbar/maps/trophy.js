@@ -13,11 +13,14 @@
      show  № на трофея, чийто образ и плоча са отворени сега при играчите (0 = нищо); sn се вдига при всяка смяна
      seen  [№…] показаните досега — играч може сам да ги отвори пак с клик върху поставката
      wh    {n,h,to,t} последният шепот: h = от коя глава, to = id на героя или '*', t = текстът
-     dm    отметките на Водещия (кое е разбрано, минали проверки, котките, пазаренето) — шифровани с ключ от dmSeal
+     dm    отметките на Водещия (кое е разбрано, минали проверки, котките, пазаренето, кого коя глава вече е захапала,
+           ключът „главите хапят“) — шифровани с ключ от dmSeal
    Светлината: M.lights се пренарежда всеки кадър според br, затова ядрото само слага светлинните петна и осветява
    фигурите. Огънят, жарта, димът, очите и изблиците се рисуват от листове (раздел „Листовете с ефекти“ по-долу);
-   без листовете рисува старият вид. Файлът се сглобява от assets/src/fx_trophy/trophy_fx_build.py. Подложката assets/trophy_map.jpg е от ChatGPT (assets/src/trophy_gpt_src.jpg) с угасени
-   мангали; образите са в assets/trophy_faces.webp — и двете ги прави assets/src/trophy_make.py.
+   без листовете рисува старият вид. Захапването (раздел „Хапането“) е от 27.12.2026; оттогава файлът се пише направо тук
+   (сглобяването с assets/src/fx_trophy/trophy_fx_build.py е само история). Подложката assets/trophy_map.jpg е от ChatGPT (assets/src/trophy_gpt_src.jpg) с угасени
+   мангали (assets/src/trophy_make.py); образите са в assets/trophy_faces.webp, кадрите на захапването — в
+   assets/trophy_bite.webp (и двата ги прави assets/src/trophy_bite/trophy_faces2_make.py).
    ============================================================ */
 const TROPHY_W=1024, TROPHY_H=1536, TROPHY_COLS=16, TROPHY_CW=64;
 const TROPHY_AMB=[44,42,60];
@@ -49,6 +52,9 @@ const TROPHY_BY={}; TROPHY_PED.forEach(p=>TROPHY_BY[p.n]=p);
 const TROPHY_SK={inv:'Разследване',ins:'Проницателност',med:'Медицина',nat:'Природа',arc:'Аркана',rel:'Религия',his:'История',prc:'Възприятие',sur:'Оцеляване'};
 /* листът с образите: решетка, клетка по клетка (прави го assets/src/trophy_make.py) */
 const TROPHY_FACE={src:'assets/trophy_faces.webp',cols:6,cell:336};
+/* кадрите на захапването: 7 колони × 2 реда със същата клетка; ред 0 — № 3, ред 1 — № 9. По колони:
+   0 очите се отварят · 1 зинала · 2 щракнала · 3 зинала встрани · 4 щракнала встрани · 5 зинала на тъмно · 6 щракнала на тъмно */
+const TROPHY_BITE={src:'assets/trophy_bite.webp',cols:7,row:{3:0,9:1}};
 /* бележките за Водещия са в отделен файл и не се зареждат на екран на играч */
 if(!IS_PLAYER){ const trophyDmS=document.createElement('script'); trophyDmS.src='maps/trophy_dm.js?v='+(window.BUILD||'0'); trophyDmS.onload=()=>{ try{ if(M&&M.id==='trophy') buildTraps(); }catch(e){} }; document.head.appendChild(trophyDmS); }
 function trophyDm(n){ return (!IS_PLAYER&&window.TROPHY_DM&&window.TROPHY_DM.T&&window.TROPHY_DM.T[n])||null; }
@@ -71,7 +77,7 @@ function trophyHero(id){ const h=PCS.find(q=>q.id===id); return h?h.name:''; }
 
 /* ---------- Образите ---------- */
 let trophyAtlas=null; const trophyUrlC={};
-function trophyAtlasImg(){ if(!trophyAtlas){ trophyAtlas=new Image(); let n=0; const v='?v='+(window.BUILD||'0');
+function trophyAtlasImg(){ if(!trophyAtlas){ trophyAtlas=new Image(); let n=0; /* „f2“: листът е прерисуван под същото име — новият адрес не оставя стария в паметта на браузъра */ const v='?v='+(window.BUILD||'0')+'f2';
     trophyAtlas.onerror=()=>{ if(n++<4) setTimeout(()=>{ trophyAtlas.src=TROPHY_FACE.src+v+'&r='+n; },900*n); };
     trophyAtlas.onload=()=>{ for(const k in trophyUrlC) delete trophyUrlC[k]; try{ if(M&&M.id==='trophy'){ if(!IS_PLAYER) buildTraps(); if(trophyCardN) trophyCardOpen(trophyCardN); } }catch(e){} };
     trophyAtlas.src=TROPHY_FACE.src+v; }
@@ -81,18 +87,21 @@ function trophyFace(i,size){ const at=trophyAtlasImg(); const c=document.createE
 function trophyFaceUrl(i){ if(!trophyAtlasImg()) return ''; if(trophyUrlC[i]==null){ try{ trophyUrlC[i]=trophyFace(i,112).toDataURL('image/webp',.8); }catch(e){ trophyUrlC[i]=''; } } return trophyUrlC[i]; }
 
 /* ---------- Отметките на Водещия: шифровани в общото състояние (AES-GCM, ключ от dmSeal — играч не може да го сметне) ---------- */
-let trophyMk={k:{},c:{},cat:{},bar:{}}, trophyMkSrc='', trophyKeyP=null, trophyMkSeq=0;
+/* bt: кого коя глава вече е захапала и как е минало ('№:id на героя' → 0 чака, 1 отървал се, 2 захапан); nb: 1 = главите не хапят сами.
+   Пази се тук, а не на открито в състоянието: така в него няма нови полета и нищо за главите не се чете от екран на играч. */
+function trophyMk0(){ return {k:{},c:{},cat:{},bar:{},bt:{},nb:0}; }
+let trophyMk=trophyMk0(), trophyMkSrc='', trophyMkOk='', trophyKeyP=null, trophyMkSeq=0;
 function trophyKey(){ if(IS_PLAYER) return Promise.resolve(null); if(!trophyKeyP) trophyKeyP=(async()=>{ const hex=await dmSeal('kotbar|trophy|otmetki'); if(!hex) return null; return crypto.subtle.importKey('raw',new Uint8Array(hex.match(/../g).map(h=>parseInt(h,16))),'AES-GCM',false,['encrypt','decrypt']); })().catch(()=>null); return trophyKeyP; }
 function trophyB64(u){ let s=''; for(let i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); }
 function trophyU8(b){ const s=atob(b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
 async function trophyMkSave(){ if(IS_PLAYER) return; const my=++trophyMkSeq; const k=await trophyKey(); if(!k){ toast('Отметките не се записаха — няма ключ на Водещия.'); return; }
   const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(trophyMk)))); if(my!==trophyMkSeq) return;
-  const o=new Uint8Array(12+ct.length); o.set(iv); o.set(ct,12); const b=trophyB64(o); trophyMkSrc=b; trophySt().dm=b; save(true); }
+  const o=new Uint8Array(12+ct.length); o.set(iv); o.set(ct,12); const b=trophyB64(o); trophyMkSrc=b; trophyMkOk=b; trophySt().dm=b; save(true); }
 /* отметките, дошли от друг екран на Водещия или след презареждане */
-function trophyMkSync(){ if(IS_PLAYER) return; const b=trophySt().dm||''; if(b===trophyMkSrc) return; trophyMkSrc=b; if(!b){ trophyMk={k:{},c:{},cat:{},bar:{}}; return; }
+function trophyMkSync(){ if(IS_PLAYER) return; const b=trophySt().dm||''; if(b===trophyMkSrc) return; trophyMkSrc=b; if(!b){ trophyMk=trophyMk0(); trophyMkOk=''; return; }
   trophyKey().then(async k=>{ if(!k||trophyMkSrc!==b) return; try{ const u=trophyU8(b); const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12)))); if(trophyMkSrc!==b) return;
-    trophyMk={k:o.k||{},c:o.c||{},cat:o.cat||{},bar:o.bar||{}}; if(M&&M.id==='trophy') buildTraps(); }catch(e){} }); }
-function trophyTick(g,key){ if(IS_PLAYER||!trophyMk[g]) return; if(trophyMk[g][key]) delete trophyMk[g][key]; else trophyMk[g][key]=1; trophyUi(); trophyMkSave(); }
+    trophyMk={k:o.k||{},c:o.c||{},cat:o.cat||{},bar:o.bar||{},bt:o.bt||{},nb:o.nb?1:0}; trophyMkOk=b; if(M&&M.id==='trophy') buildTraps(); }catch(e){} }); }
+function trophyTick(g,key){ if(IS_PLAYER||!trophyMk[g]||typeof trophyMk[g]!=='object') return; if(trophyMk[g][key]) delete trophyMk[g][key]; else trophyMk[g][key]=1; trophyUi(); trophyMkSave(); }
 
 /* ---------- Действия на Водещия ---------- */
 let trophySel=0, trophyTo='*', trophyRefOpen=false, trophyMute=false;
@@ -101,8 +110,8 @@ function trophyBrz(i,v,who){ if(IS_PLAYER||!TROPHY_BRZ[i]) return; const st=trop
   st.br=v?(st.br|(1<<i)):(st.br&~(1<<i)); log(`${v?'🔥 Запален':'🌑 Угасен'} е мангал ${i+1}${who?' — '+esc(who):''}.`); pushFx('trophy_brz',TROPHY_BRZ[i][0],TROPHY_BRZ[i][1],{on:v?1:0}); save(true); trophyUi(); }
 function trophyBrzAll(v){ if(IS_PLAYER) return; const st=trophySt(); const was=st.br; st.br=v?63:0; if(was===st.br) return; log(v?'🔥 Всички мангали са запалени.':'🌑 Всички мангали са угасени.');
   TROPHY_BRZ.forEach((b,i)=>{ if(((was>>i)&1)!==((st.br>>i)&1)) pushFx('trophy_brz',b[0],b[1],{on:v?1:0,q:1}); }); save(true); trophyUi(); }
-function trophyShow(n,who){ if(IS_PLAYER) return; const p=TROPHY_BY[n]; if(!p) return; const st=trophySt(); st.show=n; st.sn=(st.sn||0)+1; if(!st.seen.includes(n)) st.seen.push(n);
-  log(`👁 На играчите е показан трофей № ${n}${who?' — поиска '+esc(who):''}.`); pushFx('trophy_show',p.x,p.y,{}); save(true); trophyUi(); }
+function trophyShow(n,who,by){ if(IS_PLAYER) return; const p=TROPHY_BY[n]; if(!p) return; const st=trophySt(); st.show=n; st.sn=(st.sn||0)+1; if(!st.seen.includes(n)) st.seen.push(n);
+  log(`👁 На играчите е показан трофей № ${n}${who?' — поиска '+esc(who):''}.`); pushFx('trophy_show',p.x,p.y,{}); save(true); trophyBiteAuto(n,by,false); trophyUi(); }
 function trophyHide(){ if(IS_PLAYER) return; const st=trophySt(); if(!st.show) return; st.show=0; st.sn=(st.sn||0)+1; save(true); trophyUi(); }
 function trophyPick(n,keep){ if(IS_PLAYER) return; trophySel=(trophySel===n&&!keep)?0:n; const p=TROPHY_BY[trophySel];
   if(p&&p.w){ const nr=trophyNear(p); trophyTo=(trophyLight(p.x,p.y)===1&&nr.length)?nr[0].id:'*'; }
@@ -119,10 +128,30 @@ function trophyCheck(n,ci){ if(IS_PLAYER) return; const p=TROPHY_BY[n], d=trophy
   /* ядрото записва новото хвърляне в Хрониката заедно с DC, а Хрониката пътува до играчите — докато го записва, DC е „—“ */
   trophySel=n; trophyMute=true; try{ newPend('trophy_chk',tg,{tid:n,c:ci,sk:c.sk}); } finally { trophyMute=false; } buildSave(); trophyUi(); }
 function trophyReset(){ if(IS_PLAYER) return; askConfirm({icon:'↺',title:'Залата отначало?',text:'Мангалите се палят, показаното и отметките се изчистват, героите се връщат пред вратата.',yes:'Отначало',onYes:()=>{ const ms=MS(), st=trophySt();
-    st.br=63; st.show=0; st.sn=(st.sn||0)+1; st.seen=[]; st.wh=null; st.dm=''; trophyMk={k:{},c:{},cat:{},bar:{}}; trophyMkSrc=''; trophyMkSeq++; trophySel=0; trophyTo='*'; ms.pend=[];
+    st.br=63; st.show=0; st.sn=(st.sn||0)+1; st.seen=[]; st.wh=null; st.dm=''; trophyMk=trophyMk0(); trophyMkSrc=''; trophyMkOk=''; trophyMkSeq++; trophySel=0; trophyTo='*'; ms.pend=[];
     ms.tokens.filter(t=>t.type==='pc').forEach(t=>{ const i=PCS.findIndex(h=>h.id===t.id); if(i<0) return; const s=trophyStart(i); t.x=s[0]*TROPHY_W; t.y=s[1]*TROPHY_H; delete t.walk; });
     log('↺ Залата на трофеите е отначало.'); save(true); buildSave(); buildTokens(); trophyUi(); }}); }
 function trophyStart(i){ return [(6.5+(i%4))/TROPHY_COLS,(20.5+Math.floor(i/4))/24]; }
+
+/* ---------- Хапането (Водещият) ----------
+   Главите на истинските кръвопийци (w:1) посягат да захапят онзи, който се наведе да ги разгледа: първия път, когато близкият
+   образ се отвори за герой до поставката — по веднъж на герой за всяка глава, при всякаква светлина. Хвърлянето е през общия
+   прозорец и е само за този герой; DC, щетата и последицата са в maps/trophy_dm.js и не стигат до играчите. */
+function trophyBitten(n,id){ return trophyMk.bt[n+':'+id]!=null; }
+function trophyBiteBusy(n){ return ((MS()||{}).pend||[]).some(q=>q.kind==='trophy_bite'&&q.tid===n); }
+/* by — героят, който сам отваря образа: той е първи; only — образът се е отворил само на неговия екран, друг не се хапе.
+   Докато отметките не са разчетени след презареждане, главите не посягат сами (ключът „не хапят“ е в тях). */
+function trophyBiteAuto(n,by,only){ if(IS_PLAYER) return false; const p=TROPHY_BY[n]; if(!p||!p.w||trophyMk.nb||trophyBiteBusy(n)||(trophySt().dm||'')!==trophyMkOk) return false;
+  const nr=trophyNear(p).filter(t=>!trophyBitten(n,t.id)); const t=(by&&nr.find(q=>q.id===by))||(only?null:nr[0]); if(!t) return false; trophyBite(n,t); return true; }
+function trophyBite(n,t){ const p=TROPHY_BY[n]; trophyMk.bt[n+':'+t.id]=0; trophyMkSave();
+  const d=Math.hypot(t.x-p.x,t.y-p.y)||1; pushFx('trophy_bite',p.x,p.y,{n,dx:Math.round((t.x-p.x)/d*100)/100,dy:Math.round((t.y-p.y)/d*100)/100});
+  trophyMute=true; try{ newPend('trophy_bite',[t],{tid:n}); } finally { trophyMute=false; } buildSave(); trophyUi(); }
+/* бутонът „Захапи“: повтаря го за героя до главата (избрания за шепота, ако е там), и вече хапан */
+function trophyBiteNow(n){ if(IS_PLAYER) return; const p=TROPHY_BY[n]; if(!p||!p.w) return; if(trophyBiteBusy(n)){ toast('Хвърлянето за тази глава още чака.'); return; }
+  const nr=trophyNear(p), t=nr.find(q=>q.id===trophyTo)||nr[0]; if(!t){ toast('До главата няма герой.'); return; } trophySel=n; trophyBite(n,t); }
+function trophyBiteSw(){ if(IS_PLAYER) return; trophyMk.nb=trophyMk.nb?0:1; trophyUi(); trophyMkSave(); }
+/* предложената щета: едно и също число на всеки екран на Водещия, без да влиза в общото състояние */
+function trophyBiteDmg(id){ let h=7; String(id).split('').forEach(c=>{ h=(h*31+c.charCodeAt(0))%9973; }); return 1+h%6; }
 
 /* ---------- Екранът за играчите: образът с плочата и шепотът ---------- */
 function trophyCss(){ if(document.getElementById('trophyCss')) return; const st=document.createElement('style'); st.id='trophyCss';
@@ -146,12 +175,14 @@ function trophyCss(){ if(document.getElementById('trophyCss')) return; const st=
   .trophyLast{margin:8px 0;padding:7px 9px;border-radius:7px;background:rgba(150,36,36,.1);border:1px solid #4a2320;font-size:12px;line-height:1.4}
   #trophyFree{flex:1;min-width:0;background:#10131a;color:#e6e0d2;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:12.5px Manrope,system-ui,sans-serif}`;
   document.head.appendChild(st); }
-let trophyCardN=0, trophyWhT=null, trophyBase=false, trophySnSeen=0, trophyWhSeen=0;
+let trophyCardN=0, trophyCardT=0, trophyCardAw=false, trophyWhT=null, trophyBase=false, trophySnSeen=0, trophyWhSeen=0;
 function trophyHost(){ return document.getElementById('app')||document.body; }
-function trophyCardClose(){ trophyCardN=0; const el=document.getElementById('trophyCard'); if(el) el.classList.remove('show'); }
+function trophyCardClose(){ trophyCardN=0; trophyBiteEnd(); const el=document.getElementById('trophyCard'); if(el) el.classList.remove('show'); }
+/* будната глава (извън ярката светлина) е с отворени очи и в близкия образ */
+function trophyCardFace(p){ return (p.w&&p.fw!=null&&trophyAwake(p))?p.fw:p.n-1; }
 function trophyCardOpen(n){ const p=TROPHY_BY[n]; if(!p) return; trophyCss(); let el=document.getElementById('trophyCard'); if(!el){ el=document.createElement('div'); el.id='trophyCard'; el.onclick=trophyCardClose; trophyHost().appendChild(el); }
-  el.innerHTML=''; el.appendChild(trophyFace(n-1,TROPHY_FACE.cell)); const d=document.createElement('div'); d.className='trophyPl';
-  p.pl.forEach((t,i)=>{ if(!t) return; const s=document.createElement(i===0?'b':(i===p.pl.length-1?'i':'span')); s.textContent=t; d.appendChild(s); }); el.appendChild(d); trophyCardN=n; el.classList.add('show'); }
+  el.innerHTML=''; el.appendChild(trophyFace(trophyCardFace(p),TROPHY_FACE.cell)); const d=document.createElement('div'); d.className='trophyPl';
+  p.pl.forEach((t,i)=>{ if(!t) return; const s=document.createElement(i===0?'b':(i===p.pl.length-1?'i':'span')); s.textContent=t; d.appendChild(s); }); el.appendChild(d); if(trophyCardN!==n) trophyCardT=performance.now(); trophyCardN=n; trophyCardAw=!!p.w&&trophyAwake(p); el.classList.add('show'); trophyBiteCard(); }
 function trophyWhHide(){ clearTimeout(trophyWhT); const el=document.getElementById('trophyWh'); if(el) el.classList.remove('show'); }
 function trophyWhShow(w){ const p=TROPHY_BY[w.h]; trophyCss(); let el=document.getElementById('trophyWh'); if(!el){ el=document.createElement('div'); el.id='trophyWh'; el.onclick=trophyWhHide; trophyHost().appendChild(el); }
   el.innerHTML=''; if(p&&p.fw!=null) el.appendChild(trophyFace(p.fw,148)); const t=document.createElement('p'); t.textContent=String(w.t||''); el.appendChild(t); el.classList.add('show');
@@ -161,16 +192,53 @@ function trophySync(){ if(!IS_PLAYER||!S||!(S.rev>0)) return; const st=trophySt(
   if(!trophyBase){ trophyBase=true; trophySnSeen=st.sn; trophyWhSeen=wn; if(st.show) trophyCardOpen(st.show); return; }
   if(st.sn!==trophySnSeen){ trophySnSeen=st.sn; if(st.show) trophyCardOpen(st.show); else trophyCardClose(); }
   if(wn!==trophyWhSeen){ trophyWhSeen=wn; const me=(typeof MEID==='string')?MEID:''; if(st.wh&&(st.wh.to==='*'||(me&&st.wh.to===me))) trophyWhShow(st.wh); else trophyWhHide(); }
-  if(trophyCardN&&!st.seen.includes(trophyCardN)) trophyCardClose(); }
+  if(trophyCardN&&!st.seen.includes(trophyCardN)) trophyCardClose();
+  if(trophyCardN){ const p=TROPHY_BY[trophyCardN]; if(p&&p.w&&!(trophyBiteA&&trophyBiteA.run)&&trophyAwake(p)!==trophyCardAw) trophyCardOpen(trophyCardN); } }
+
+/* ---------- Хапането (всички екрани) ----------
+   Върху отворения образ: главата се дръпва назад, хвърля се напред и челюстта щраква три пъти — кадрите са рисувани
+   (assets/trophy_bite.webp); платното само се приближава и трепва; накрая главата се връща с къс преход (150 ms), за да не се вижда двоен образ. Докато листът не е дошъл, вместо кадрите стои будният образ
+   от стария лист; питането е на всеки кадър, така че закъснял лист влиза сам. На светло очите се отварят само за това. */
+let trophyBiteI=null, trophyBiteA=null; const trophyBiteT={};
+/* какво е видял този екран: n — колко пъти захапването е тръгнало върху образа, dark — колко от тях на тъмно, f — нарисувани кадри, art — от тях от листа */
+const trophyBiteLog={n:0,dark:0,f:0,art:0};
+function trophyBiteImg(){ if(!trophyBiteI){ const e=trophyBiteI={ok:0,n:0,im:null}, im=new Image(), v='?v='+(window.BUILD||'0');
+    im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext('2d').drawImage(im,0,0); e.im=c; e.ok=1; };
+    im.onerror=()=>{ if(++e.n<5) setTimeout(()=>{ im.src=TROPHY_BITE.src+v+'&r='+e.n; },1500*e.n); }; im.src=TROPHY_BITE.src+v; }
+  return trophyBiteI.ok?trophyBiteI.im:null; }
+/* [до кой миг (ms), кадър на светло, кадър на тъмно, колко близо е накрая, щраква ли]; 'A' = будният образ от листа с образите */
+const TROPHY_BITE_TL=[[150,0,'A',.955,0],[240,1,5,1.16,0],[335,2,6,1.19,1],[430,3,5,1.12,0],[525,4,6,1.18,1],[615,1,5,1.13,0],[730,2,6,1.19,1],[1010,0,'A',1,0]], TROPHY_BITE_MS=1160;
+function trophyBiteCell(g,p,key,dark){ const cl=TROPHY_FACE.cell;
+  if(typeof key==='number'){ const B=trophyBiteImg(); if(B){ g.drawImage(B,key*cl,TROPHY_BITE.row[p.n]*cl,cl,cl,0,0,cl,cl); return; } key='A'; }
+  const at=trophyAtlasImg(), i=key==='A'?p.fw:(dark?p.fw:p.n-1); if(at) g.drawImage(at,(i%TROPHY_FACE.cols)*cl,Math.floor(i/TROPHY_FACE.cols)*cl,cl,cl,0,0,cl,cl); }
+function trophyBiteCv(){ const el=document.getElementById('trophyCard'); return el?el.querySelector('canvas'):null; }
+/* започва, щом образът на тази глава е отворен: веднага, ако вече се гледа, или половин секунда след отварянето */
+function trophyBiteCard(){ const a=trophyBiteA; if(!a||a.run) return; if(performance.now()-a.at>3500){ trophyBiteA=null; return; } const p=TROPHY_BY[a.n]; if(!p||trophyCardN!==a.n) return;
+  a.run=1; a.t0=Math.max(performance.now()+40,trophyCardT+520); a.dark=trophyAwake(p); a.sn=-1; trophyBiteLog.n++; if(a.dark) trophyBiteLog.dark++; requestAnimationFrame(trophyBiteStep); }
+function trophyBiteStep(){ const a=trophyBiteA; if(!a||!a.run) return; const cv=trophyBiteCv(), p=TROPHY_BY[a.n]; if(!cv||trophyCardN!==a.n){ trophyBiteEnd(); return; }
+  const t=performance.now()-a.t0; if(t<0){ requestAnimationFrame(trophyBiteStep); return; } if(t>=TROPHY_BITE_MS){ trophyBiteEnd(); return; }
+  const g=cv.getContext('2d'), L=TROPHY_BITE_TL; let i=0; while(i<L.length-1&&t>=L[i][0]) i++;
+  const S=L[i], t1=i?L[i-1][0]:0, u=Math.min(1,(t-t1)/(S[0]-t1)), s0=i?L[i-1][3]:1, e=Math.min(1,(t-t1)/(i===L.length-1?280:70)), sc=s0+(S[3]-s0)*e*(2-e);
+  g.globalAlpha=1; trophyBiteCell(g,p,a.dark?S[2]:S[1],a.dark);
+  if(t>S[0]){ g.globalAlpha=Math.min(1,(t-S[0])/(TROPHY_BITE_MS-S[0])); trophyBiteCell(g,p,'R',a.dark); g.globalAlpha=1; }
+  let dx=0, dy=0; if(S[4]&&t<=S[0]){ dx=Math.sin(u*9.4+i)*7*(1-u); dy=Math.cos(u*7.1+i)*5*(1-u); if(a.sn!==i){ a.sn=i; try{ sfx('break'); }catch(err){} } }
+  cv.style.transform=`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${sc.toFixed(3)})`; trophyBiteLog.f++; if(trophyBiteImg()) trophyBiteLog.art++; requestAnimationFrame(trophyBiteStep); }
+function trophyBiteEnd(){ const a=trophyBiteA; trophyBiteA=null; if(!a||!a.run) return; const cv=trophyBiteCv(), p=TROPHY_BY[a.n]; if(!cv) return; cv.style.transform='';
+  if(p&&trophyCardN===a.n){ const g=cv.getContext('2d'); g.globalAlpha=1; trophyBiteCell(g,p,'R',trophyAwake(p)); trophyCardAw=trophyAwake(p); } }
+/* главата на самата поставка: изрезка от подложката с мек ръб, която трепва към героя */
+const trophyCutC={};
+function trophyHeadCut(p){ if(trophyCutC[p.n]) return trophyCutC[p.n]; const b=getImg('trophy'); if(!b.complete||!b.naturalWidth) return null; const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'), k=b.naturalWidth/TROPHY_W;
+  g.drawImage(b,(p.x-64)*k,(p.y-64)*k,128*k,128*k,0,0,128,128); const m=g.createRadialGradient(64,64,30,64,64,60); m.addColorStop(0,'#000'); m.addColorStop(1,'rgba(0,0,0,0)'); g.globalCompositeOperation='destination-in'; g.fillStyle=m; g.fillRect(0,0,128,128); return trophyCutC[p.n]=c; }
+function trophyEyesOn(p){ return trophyAwake(p)||(!!p.w&&trophyBiteT[p.n]>0&&Date.now()-trophyBiteT[p.n]<1250); }
 
 /* ---------- Рисуване ---------- */
 function trophyDrawGround0(now){ M.amb=TROPHY_AMB; M.lights=TROPHY_BRZ_F.filter((b,i)=>trophyLit(i)); trophySync();
   for(let i=0;i<TROPHY_BRZ.length;i++){ if(trophyLit(i)&&Math.random()<.035) sparks(TROPHY_BRZ[i][0],TROPHY_BRZ[i][1]-4,1,'#ffc870',{dir:-1.57,arc:.6,sp0:.3,sp1:1.1,l0:18,l1:44}); } }
 function trophyLights0(now,cw){ lightPool(512,70,cw*3.2,'120,140,200',.2); lightPool(512,1470,cw*3.2,'120,140,200',.2);
-  TROPHY_PED.forEach(p=>{ if(!trophyAwake(p)) return; const k=.75+.25*Math.sin(now/700+p.n); p.eyes.forEach(e=>lightPool(e[0],e[1],cw*.42,'255,70,48',.85*k)); lightPool(p.x,p.y-10,cw*1.5,'150,30,30',.16*k); }); }
+  TROPHY_PED.forEach(p=>{ if(!trophyEyesOn(p)) return; const k=.75+.25*Math.sin(now/700+p.n); p.eyes.forEach(e=>lightPool(e[0],e[1],cw*.42,'255,70,48',.85*k)); lightPool(p.x,p.y-10,cw*1.5,'150,30,30',.16*k); }); }
 function trophyEyes0(now){
   /* очите на будните глави — виждат ги всички (старият вид: резерва, докато листът не е дошъл) */
-  TROPHY_PED.forEach(p=>{ if(!trophyAwake(p)) return; const k=.7+.3*Math.sin(now/700+p.n); ctx.save(); ctx.globalCompositeOperation='lighter';
+  TROPHY_PED.forEach(p=>{ if(!trophyEyesOn(p)) return; const k=.7+.3*Math.sin(now/700+p.n); ctx.save(); ctx.globalCompositeOperation='lighter';
     p.eyes.forEach(e=>{ const g=ctx.createRadialGradient(e[0],e[1],0,e[0],e[1],8); g.addColorStop(0,`rgba(255,210,190,${.95*k})`); g.addColorStop(.3,`rgba(255,60,40,${.7*k})`); g.addColorStop(1,'rgba(255,30,20,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(e[0],e[1],8,0,7); ctx.fill(); }); ctx.restore(); }); }
 function trophyDmLayer(now){ const st=trophySt(); if(IS_PLAYER) return;
   /* само при Водещия: номерата, присъдата на цвят, какво е показано, кой е буден */
@@ -199,6 +267,7 @@ function trophyPanel(){ trophyCss(); trophyMkSync(); const st=trophySt(), D=wind
   h+=`<div class="card"><div class="zhead"><div class="ticon">🔥</div><div class="tname">Мангали</div></div><div class="row">`+
     TROPHY_BRZ.map((b,i)=>`<button class="btn sm ${trophyLit(i)?'on':''}" id="trophyBrz_${i}" onclick="trophyBrz(${i})">${trophyLit(i)?'🔥':'🌑'} ${i+1}</button>`).join('')+
     `</div><div class="row"><button class="btn sm" id="trophyBrzOn" onclick="trophyBrzAll(true)">Запали всички</button><button class="btn sm" id="trophyBrzOff" onclick="trophyBrzAll(false)">Угаси всички</button></div>`+
+    `<div class="row"><button class="btn sm ${trophyMk.nb?'':'on'}" id="trophyBiteSw" title="Първия път, когато образът се отвори за герой до главата" onclick="trophyBiteSw()">🦷 Главите хапят: ${trophyMk.nb?'не':'да'}</button></div>`+
     TROPHY_PED.filter(p=>p.w).map(p=>{ const L=trophyLight(p.x,p.y), d=trophyDm(p.n)||{}; return `<div class="trophyHd ${L<2?'awake':''}" id="trophyHd_${p.n}" onclick="trophyPick(${p.n},1)"><b>№ ${p.n} · ${esc(d.name||'')}</b> — ${['на тъмно: чува се в цялата зала','в полумрак: шепне на онзи до нея','на светло: мълчи'][L]}</div>`; }).join('')+`</div>`;
   if(st.wh) h+=`<div class="trophyLast" id="trophyLast">🕯 Последен шепот → <b>${st.wh.to==='*'?'всички':esc(trophyHero(st.wh.to))}</b>: <i>${esc(st.wh.t)}</i> <button class="btn sm" id="trophyWhClear" onclick="trophyWhClear()">Скрий при играчите</button></div>`;
   const sel=trophySel&&TROPHY_BY[trophySel]?TROPHY_BY[trophySel]:null;
@@ -215,7 +284,10 @@ function trophyPanel(){ trophyCss(); trophyMkSync(); const st=trophySt(), D=wind
         `<div class="row" id="trophyToRow"><button class="btn sm ${trophyTo==='*'?'on':''}" id="trophyTo_all" onclick="trophySetTo('*')">На всички</button>`+
         PCS.map(q=>`<button class="btn sm ${trophyTo===q.id?'on':''}" id="trophyTo_${q.id}" title="${esc(q.name)}" onclick="trophySetTo('${q.id}')">${nr.includes(q.id)?'● ':''}${esc(q.name)}</button>`).join('')+`</div>`+
         W.lines.map((ln,i)=>`<div class="trophyLn ${ln.pay?'pay':''}"><button class="btn sm" id="trophySay_${n}_${i}" onclick="trophySay(${n},${i})">➤</button><span><small>${esc(ln.k)}</small>${esc(ln.t)}</span></div>`).join('')+
-        `<div class="row"><input id="trophyFree" maxlength="300" placeholder="Свой шепот — само въпрос…"><button class="btn sm" id="trophyFreeB" onclick="trophySayFree(${n})">➤</button></div>`; }
+        `<div class="row"><input id="trophyFree" maxlength="300" placeholder="Свой шепот — само въпрос…"><button class="btn sm" id="trophyFreeB" onclick="trophySayFree(${n})">➤</button></div>`;
+      const B=D&&D.BITE, bl=Object.keys(trophyMk.bt).filter(k=>k.indexOf(n+':')===0).map(k=>{ const id=k.slice(String(n).length+1), r=trophyMk.bt[k]; return `<b>${esc(trophyHero(id)||id)}</b> ${r===2?'✗ захапан':(r===1?'✓ отърва се':(trophyBiteBusy(n)?'… хвърля':'— отменено'))}`; });
+      if(B) h+=`<h4>Захапването</h4><div class="kv" id="trophyBiteKv"><div>Кога</div><div>${esc(B.when)}</div><div>Хвърля</div><div><b>${esc(B.ab)} DC ${B.dc}</b> — само героят пред главата</div><div>Провал</div><div>${esc(B.fail)}${d.bite?' <b>'+esc(d.bite)+'</b>':''}</div><div>Досега</div><div id="trophyBiteLog">${bl.length?bl.join(' · '):'никого'}</div></div>`+
+        `<div class="row"><button class="btn sm warn" id="trophyBiteB" onclick="trophyBiteNow(${n})">🦷 Захапи</button><span class="muted" style="font-size:11.5px">${nr.length?'героя до главата'+(trophyMk.nb?' (сами не хапят — ключът е изключен)':''):'до главата няма герой'}</span></div>`; }
     h+=`</div>`; }
   h+=`<h4>Трофеите</h4>`+TROPHY_PED.map(p=>{ const d=trophyDm(p.n)||{}; return `<div class="trophyRow ${trophySel===p.n?'sel':''}" id="trophyRow_${p.n}" onclick="trophyPick(${p.n})"><span class="no">${p.n}</span><span class="nm">${esc(d.name||p.pl[0])}</span>${trophyTag(d.v)}<span class="st">${st.show===p.n?'👁 сега':(st.seen.includes(p.n)?'видян':'')}</span><span class="st">${trophyMk.k[p.n]?'💡':''}</span></div>`; }).join('');
   if(D){ h+=`<h4>Какво знае групата за котките</h4>`+D.CATS.map(c=>`<label class="trophyTk"><input type="checkbox" id="trophyCat_${c.k}" ${trophyMk.cat[c.k]?'checked':''} onchange="trophyTick('cat','${c.k}')"><span><b>${esc(c.name)}</b> — ${esc(c.t)} <small>№ ${c.src.join(', ')}</small></span></label>`).join('');
@@ -234,6 +306,17 @@ const TROPHY_PEND={ trophy_chk:{
   fire(p){ if(IS_PLAYER) return; const ok=p.targets.some(t=>t.res===1);
     log(`🔎 ${esc(TROPHY_SK[p.sk]||'Проверка')} при трофей № ${p.tid}: ${p.targets.map(t=>esc(t.name)+(t.res===1?' ✓':' ✗')).join(', ')}.`,ok?'good':'');
     if(ok){ trophyMk.c[p.tid+'.'+p.c]=1; trophyMkSave(); } trophySel=p.tid; save(true); trophyUi(); }
+},
+/* захапването: в чакащото хвърляне пътува само № на главата; DC, щетата и последицата са при Водещия */
+trophy_bite:{
+  spec(p){ const o={icon:'🦷',name:'Трофей № '+p.tid,logDc:false,col:'#b8483e',ab:'Ловкост',dc:'—',dmg:'—',dt:'',half:false,eff:''}; if(IS_PLAYER||trophyMute) return o;
+    const B=window.TROPHY_DM&&window.TROPHY_DM.BITE, d=trophyDm(p.tid); if(!B) return o; o.name='№ '+p.tid+' · '+(d?d.name:'')+' хапе'; o.dc=B.dc; o.dmg=B.dmg; o.dt=B.dt; o.total=trophyBiteDmg(p.id);
+    o.eff='<b>Провал:</b> '+esc(B.fail)+(d&&d.bite?' '+esc(d.bite):'')+' <b>Успех:</b> '+esc(B.ok); return o; },
+  kick(p){ return 'Главата хапе'; },
+  anchor(p){ const q=TROPHY_BY[p.tid]; return q?[q.x,q.y]:[TROPHY_W/2,TROPHY_H/2]; },
+  fire(p){ if(IS_PLAYER) return; const tg=p.targets[0]; if(!tg) return; const ok=tg.res===1;
+    log(ok?`🦷 Трофей № ${p.tid} посегна към ${esc(tg.name)} — зъбите щракнаха във въздуха.`:`🦷 Трофей № ${p.tid} захапа ${esc(tg.name)}.`,ok?'good':'warn');
+    trophyMk.bt[p.tid+':'+tg.id]=ok?1:2; trophyMkSave(); trophySel=p.tid; save(true); trophyUi(); }
 }};
 
 /* ---------- Листовете с ефекти ----------
@@ -293,7 +376,7 @@ function trophyFires(now){ const F=trophySh('fire'), E=trophySh('set'), near=cam
   ctx.globalAlpha=1; }
 /* очите на будните глави — виждат ги всички: два въглена и рехава тъмночервена омара около главата */
 function trophyEyes(now){ const R=trophyTint('set','255,58,40',1), C=trophyTint('set','255,196,170',1), Mi=trophyTint('mist','150,28,28');
-  TROPHY_PED.forEach(p=>{ if(!trophyAwake(p)||fxOff(p.x,p.y,130)) return; const k=.7+.3*Math.sin(now/700+p.n);
+  TROPHY_PED.forEach(p=>{ if(!trophyEyesOn(p)||fxOff(p.x,p.y,130)) return; const k=.7+.3*Math.sin(now/700+p.n);
     /* омарата се вижда само отблизо; отдалеч е тънка черта през очите и не се рисува */
     if(Mi&&cam.s>=.62){ const t=now/2600+p.n*1.7, f=Math.floor(t), dx=Math.sin(now/1900+p.n)*7, m=trophyMix(t-f); fxR(Mi,f%6,p.x+dx,p.y+4,176,124,0,.2*k*m[0]); fxR(Mi,(f+1)%6,p.x-dx,p.y+4,176,124,0,.2*k*m[1]); }
     /* плътно червено сияние и светло ядро: без наслагване със светлина окото трябва само да е ярко, иначе отдалеч се губи */
@@ -311,8 +394,14 @@ Object.assign(PFX,{
     /* гасене: вместо парата на ядрото (в храмовете тя е в стария си вид) — рисуван дим; без листовете остава старата */
     else if(trophyFxOk('puff')){ if(!(o&&o.q)) sfx('tell'); trophyFx('out',x,y,w,4200,{i}); }
     else TROPHY_PFX0.trophy_brz(x,y,o,w); },
-  trophy_show:(x,y,o,w)=>{ TROPHY_PFX0.trophy_show(x,y,o,w); trophyFx('show',x,y,w,1300); }
+  trophy_show:(x,y,o,w)=>{ TROPHY_PFX0.trophy_show(x,y,o,w); trophyFx('show',x,y,w,1300); },
+  /* захапване: поставката трепва и очите светват на картата; ако образът на главата е отворен на този екран — и върху него */
+  trophy_bite:(x,y,o,w)=>{ const p=TROPHY_BY[o&&o.n]; if(!p||!p.w) return; trophyBiteT[p.n]=Date.now(); addAnim('trophy_bite',p.x,p.y,o,900); addLight(p.x,p.y,w*1.7,'255,70,48',.5,800);
+    trophyBiteImg(); trophyBiteA={n:p.n,at:performance.now(),run:0}; trophyBiteCard(); }
 });
+ANIMD.trophy_bite={ under:(a,k,now)=>{ const p=TROPHY_BY[a.o.n]; if(!p||fxOff(p.x,p.y,90)) return; const c=trophyHeadCut(p); if(!c) return; const T=a.dur*k; let d=0;
+  [[150,90,-2.5],[240,95,6],[430,95,5],[615,115,6]].forEach(q=>{ const u=(T-q[0])/q[1]; if(u>0&&u<1) d+=Math.sin(Math.PI*u)*q[2]; });
+  ctx.drawImage(c,p.x-64+(a.o.dx||0)*d,p.y-64+(a.o.dy||0)*d); } };
 ANIMD.trophy_fx={ over:(a,k,now)=>{ const o=a.o, w=o.w||cellW(), x=a.x, y=a.y, i=o.i|0;
   if(o.k==='lit'){ /* запалване: блясък над жарта и топла светлина, която се разлива по пода */
     const G=trophyTint('set','255,178,96',1); if(!G) return;
@@ -343,7 +432,7 @@ registerMap({
   pilgrims:false,
   hooks:{
     fresh:trophyFresh,
-    enter(){ trophySel=0; trophyTo='*'; trophyBase=false; trophyCss(); trophyCardClose(); trophyWhHide(); trophyAtlasImg(); trophyBT.fill(0); },
+    enter(){ trophySel=0; trophyTo='*'; trophyBase=false; trophyCss(); trophyCardClose(); trophyWhHide(); trophyAtlasImg(); if(IS_PLAYER) trophyBiteImg(); trophyBT.fill(0); for(const k in trophyBiteT) delete trophyBiteT[k]; },
     leave(){ trophyCardClose(); trophyWhHide(); },
     drawGround:trophyDrawGround, drawUnder:trophyDrawUnder, lights:trophyLights,
     hover(x,y){ if(!IS_PLAYER) return !!trophyPedAt(x,y)||trophyBrzAt(x,y)>=0; const t=trophyMine(); const b=trophyBrzAt(x,y); if(b>=0) return !!t&&Math.hypot(t.x-TROPHY_BRZ[b][0],t.y-TROPHY_BRZ[b][1])<=TROPHY_NEAR_B*TROPHY_CW;
@@ -354,14 +443,21 @@ registerMap({
       const t=trophyMine();
       if(b>=0){ if(!t||Math.hypot(t.x-TROPHY_BRZ[b][0],t.y-TROPHY_BRZ[b][1])>TROPHY_NEAR_B*TROPHY_CW) return false; const on=trophyLit(b);
         askConfirm({icon:on?'🌑':'🔥',title:on?'Гасите мангала?':'Палите мангала?',text:'',yes:on?'Угаси':'Запали',onYes:()=>playerAsk('trophy_brz',{i:b})}); return true; }
-      if(p){ if(trophySt().seen.includes(p.n)){ trophyCardOpen(p.n); return true; } if(t&&trophyIsNear(t,p)){ playerAsk('trophy_look',{n:p.n}); return true; } }
+      if(p){ if(trophySt().seen.includes(p.n)){ trophyCardOpen(p.n);
+          /* наведе ли се героят сам над глава на кръвопиец, екранът на Водещия научава и той решава дали тя посяга
+             (само при „свободно“ — без съобщение на екрана на играча) */
+          if(p.w&&t&&trophyIsNear(t,p)&&(S.pmode||'auto')==='auto') playerAsk('trophy_peek',{n:p.n});
+          return true; } if(t&&trophyIsNear(t,p)){ playerAsk('trophy_look',{n:p.n}); return true; } }
       return false; },
     playerAct(d){ if(IS_PLAYER) return; const t=d.by?MS().tokens.find(o=>o.id===d.by):null; const no=txt=>pushFx('pmsg',0,0,{txt,to:d.cid||''});
       if(d.k==='trophy_brz'){ const b=TROPHY_BRZ[d.i]; if(!b) return; if(!t||Math.hypot(t.x-b[0],t.y-b[1])>TROPHY_NEAR_B*TROPHY_CW){ no('Мангалът е далеч.'); return; } trophyBrz(d.i,null,reqWho(d)); }
-      else if(d.k==='trophy_look'){ const p=TROPHY_BY[d.n]; if(!p) return; if(!t||!trophyIsNear(t,p)){ no('Оттук не се вижда добре.'); return; } trophyShow(p.n,reqWho(d)); } },
+      else if(d.k==='trophy_look'){ const p=TROPHY_BY[d.n]; if(!p) return; if(!t||!trophyIsNear(t,p)){ no('Оттук не се вижда добре.'); return; } trophyShow(p.n,reqWho(d),d.by); }
+      else if(d.k==='trophy_peek'){ const p=TROPHY_BY[d.n]; if(!p||!p.w||!t||!trophyIsNear(t,p)||!trophySt().seen.includes(p.n)) return; trophyBiteAuto(p.n,d.by,true); } },
     reqLabel(q){ if(q.k==='trophy_brz') return `<b>${esc(reqWho(q))}</b> иска да ${trophyLit(q.i)?'угаси':'запали'} мангал ${q.i+1}`;
-      if(q.k==='trophy_look') return `<b>${esc(reqWho(q))}</b> разглежда трофей № ${q.n} — да го види ли отблизо`; return ''; },
-    reqDenied(q){ return q.k==='trophy_brz'?'Водещият спира ръката ви.':'Още не.'; },
+      if(q.k==='trophy_look') return `<b>${esc(reqWho(q))}</b> разглежда трофей № ${q.n} — да го види ли отблизо`;
+      if(q.k==='trophy_peek') return `<b>${esc(reqWho(q))}</b> се навежда над трофей № ${q.n}`; return ''; },
+
+    reqDenied(q){ return q.k==='trophy_brz'?'Водещият спира ръката ви.':(q.k==='trophy_peek'?'':'Още не.'); },
     panel:trophyPanel
   },
   pend:TROPHY_PEND

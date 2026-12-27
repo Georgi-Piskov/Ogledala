@@ -1095,7 +1095,8 @@ function flushBB(now){ BBO.length=0; if(!BBQ.length) return; const ms=MS(); cons
 Object.keys(BBS).forEach(id=>bbGet({id}));
 function drawTokLabels(t,X,Y,r,r0,cd,headY){ if(t.hidden&&!IS_PLAYER) ctx.globalAlpha=.55;
   drawConds(t,X,Y,r0,cd,headY);
-  if(t.type==='npc'&&t.max){ const w=r*2.2,h=4/Math.sqrt(cam.s); ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(X-w/2,Y+r+3,w,h); ctx.fillStyle=t.hp/t.max>.5?'#39e07a':t.hp/t.max>.25?'#e6a03c':'#e0483c'; ctx.fillRect(X-w/2,Y+r+3,w*Math.max(0,t.hp/t.max),h); }
+  /* лентата с живот на съществата. Ниво с npcHpDm:true в registerMap я показва само при Водещия (по начало я виждат всички) */
+  if(t.type==='npc'&&t.max&&!(IS_PLAYER&&M.npcHpDm)){ const w=r*2.2,h=4/Math.sqrt(cam.s); ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(X-w/2,Y+r+3,w,h); ctx.fillStyle=t.hp/t.max>.5?'#39e07a':t.hp/t.max>.25?'#e6a03c':'#e0483c'; ctx.fillRect(X-w/2,Y+r+3,w*Math.max(0,t.hp/t.max),h); }
   if(cam.s>1.3||M.kind==='battle') LBLQ.push({t,r,headY:headY!=null?headY:Y-r,al:ctx.globalAlpha}); }
 /* ---------- Имената под пулчетата ----------
    Събират се и се рисуват наведнъж, най-отгоре. Сам герой: името е под подставката, както винаги. На куп: всяко име си търси място — под, над или встрани, на етажи —
