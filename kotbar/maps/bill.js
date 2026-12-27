@@ -162,7 +162,7 @@ let billAtlasImg=null;
 function billAtlasGet(){ if(!BILL_ATLAS) return null; if(!billAtlasImg){ billAtlasImg=new Image(); billAtlasImg.src=BILL_ATLAS; } return billAtlasImg.complete&&billAtlasImg.naturalWidth?billAtlasImg:null; }
 function billCell(i,x,y,s,rot){ const at=billAtlasGet(); if(!at) return false; ctx.save(); ctx.translate(x,y); if(rot) ctx.rotate(rot); ctx.drawImage(at,(i%4)*256,Math.floor(i/4)*256,256,256,-s/2,-s/2,s,s); ctx.restore(); return true; }
 function billEase(k){ k=Math.max(0,Math.min(1,k)); return 1-Math.pow(1-k,3); }
-function billTokArt(x,y,r,k,col,a){ ctx.save(); ctx.globalAlpha*=a==null?1:a; ctx.translate(x,y);
+function billTokArt0(x,y,r,k,col,a){ ctx.save(); ctx.globalAlpha*=a==null?1:a; ctx.translate(x,y);
   ctx.beginPath(); ctx.ellipse(3,5,r*1.02,r*.98,0,0,7); ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fill();
   ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fillStyle='rgba(28,27,30,.9)'; ctx.fill(); ctx.lineWidth=4.5; ctx.strokeStyle=col||'#c9c2b0'; ctx.stroke();
   const cell={hd:0,sp:2,ex:3,it:4,lk:5,bl:6}[k];
@@ -175,21 +175,21 @@ function billTokArt(x,y,r,k,col,a){ ctx.save(); ctx.globalAlpha*=a==null?1:a; ct
     else { ctx.rotate(.5); ctx.fillStyle='rgba(200,226,232,.55)'; ctx.beginPath(); ctx.roundRect(-6,-9,12,22,5); ctx.fill(); ctx.strokeStyle='rgba(235,248,250,.8)'; ctx.lineWidth=1.2; ctx.stroke(); ctx.fillStyle='#a8845a'; ctx.beginPath(); ctx.roundRect(-4,-15,8,7,2); ctx.fill(); ctx.fillStyle='rgba(240,250,252,.9)'; ctx.beginPath(); ctx.ellipse(0,7,3.2,4.2,0,0,7); ctx.fill(); }
   } else billCell(cell,0,0,r*1.7,0);
   ctx.restore(); }
-function billBoneArt(x,y,ok,a){ ctx.save(); ctx.globalAlpha*=a; ctx.translate(x,y); if(ok){ const g=ctx.createRadialGradient(0,0,4,0,0,64); g.addColorStop(0,'rgba(255,238,190,.5)'); g.addColorStop(1,'rgba(255,238,190,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,64,0,7); ctx.fill(); }
+function billBoneArt0(x,y,ok,a){ ctx.save(); ctx.globalAlpha*=a; ctx.translate(x,y); if(ok){ const g=ctx.createRadialGradient(0,0,4,0,0,64); g.addColorStop(0,'rgba(255,238,190,.5)'); g.addColorStop(1,'rgba(255,238,190,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,64,0,7); ctx.fill(); }
   if(!billCell(ok?0:1,0,0,74,.3)){ ctx.rotate(.3); ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(-21,-12,46,30,11); ctx.fill(); ctx.fillStyle=ok?'#efe6cc':'#2a2522'; ctx.beginPath(); ctx.roundRect(-24,-16,48,32,12); ctx.fill(); ctx.fillStyle=ok?'#c6b996':'#15110f'; ctx.beginPath(); ctx.ellipse(-11,0,5.5,9.5,0,0,7); ctx.ellipse(11,0,5.5,9.5,0,0,7); ctx.fill(); ctx.strokeStyle=ok?'rgba(96,82,54,.7)':'rgba(120,70,40,.55)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,-16); ctx.lineTo(0,16); ctx.stroke(); }
   ctx.restore(); }
-function billCupArt(x,y,lift,drop){ const ox=lift*68, oy=-lift*50, sc=1+drop*.5; ctx.save(); ctx.translate(x+ox,y+oy); ctx.globalAlpha*=1-drop*.35;
+function billCupArt0(x,y,lift,drop){ const ox=lift*68, oy=-lift*50, sc=1+drop*.5; ctx.save(); ctx.translate(x+ox,y+oy); ctx.globalAlpha*=1-drop*.35;
   ctx.beginPath(); ctx.ellipse(6+lift*10,9+lift*14,BILL_CUPR*1.02,BILL_CUPR*(1-lift*.2),0,0,7); ctx.fillStyle=`rgba(0,0,0,${.45-lift*.2})`; ctx.fill(); ctx.scale(sc,sc*(1-lift*.18)); ctx.rotate(lift*.35);
   if(!billCell(7,0,0,BILL_CUPR*2.25,0)){ const g=ctx.createRadialGradient(-14,-16,6,0,0,BILL_CUPR); g.addColorStop(0,'#7a6248'); g.addColorStop(.55,'#3d2e22'); g.addColorStop(1,'#1b1410'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,BILL_CUPR,0,7); ctx.fill();
     ctx.lineWidth=3; ctx.strokeStyle='rgba(214,190,150,.45)'; ctx.stroke(); ctx.beginPath(); ctx.arc(0,0,BILL_CUPR*.58,0,7); ctx.strokeStyle='rgba(214,190,150,.28)'; ctx.lineWidth=2.5; ctx.stroke(); ctx.beginPath(); ctx.arc(-17,-19,9,0,7); ctx.fillStyle='rgba(255,240,210,.16)'; ctx.fill(); }
   ctx.restore(); }
 /* знакът пред всяка чаша, вдълбан в масата: око, уста, гръбнак */
-function billSignArt(x,y,i){ ctx.save(); ctx.translate(x,y); ctx.strokeStyle='rgba(214,204,182,.34)'; ctx.fillStyle='rgba(214,204,182,.34)'; ctx.lineWidth=3; ctx.lineCap='round';
+function billSignArt0(x,y,i){ ctx.save(); ctx.translate(x,y); ctx.strokeStyle='rgba(214,204,182,.34)'; ctx.fillStyle='rgba(214,204,182,.34)'; ctx.lineWidth=3; ctx.lineCap='round';
   if(i===0){ ctx.beginPath(); ctx.moveTo(-20,0); ctx.quadraticCurveTo(0,-15,20,0); ctx.quadraticCurveTo(0,15,-20,0); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0,0,3,7,0,0,7); ctx.fill(); }
   else if(i===1){ ctx.beginPath(); ctx.moveTo(-19,-3); ctx.quadraticCurveTo(0,12,19,-3); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-19,-3); ctx.quadraticCurveTo(-9,-9,0,-4); ctx.quadraticCurveTo(9,-9,19,-3); ctx.stroke(); }
   else { ctx.beginPath(); ctx.moveTo(0,-13); ctx.lineTo(0,13); ctx.stroke(); for(let j=-9;j<=9;j+=6){ ctx.beginPath(); ctx.moveTo(-10,j-2); ctx.lineTo(0,j); ctx.lineTo(10,j-2); ctx.stroke(); } }
   ctx.restore(); }
-function billTallyArt(x,y,len,n){ ctx.save(); ctx.translate(x,y); ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.roundRect(-len/2+4,-8,len,26,7); ctx.fill();
+function billTallyArt0(x,y,len,n){ ctx.save(); ctx.translate(x,y); ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.roundRect(-len/2+4,-8,len,26,7); ctx.fill();
   /* рабошът е винаги нарисуван с код: гладка пръчка, за да се четат резките на резултата (този от листа с предмети вече е целият в резки) */
   { const g=ctx.createLinearGradient(0,-13,0,13); g.addColorStop(0,'#a9814f'); g.addColorStop(1,'#6e4f2c'); ctx.fillStyle=g; ctx.beginPath(); ctx.roundRect(-len/2,-13,len,26,7); ctx.fill(); ctx.strokeStyle='rgba(40,26,12,.5)'; ctx.lineWidth=1.5; for(let i=-len/2+18;i<len/2-10;i+=37){ ctx.beginPath(); ctx.moveTo(i,-3); ctx.lineTo(i+20,-1); ctx.stroke(); } }
   for(let i=0;i<n;i++){ const px=-len/2+34+i*30; ctx.fillStyle='#1d1209'; ctx.beginPath(); ctx.moveTo(px-7,-14); ctx.lineTo(px+7,-14); ctx.lineTo(px,3); ctx.closePath(); ctx.fill(); ctx.strokeStyle='rgba(240,214,170,.5)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(px+7,-14); ctx.lineTo(px,3); ctx.stroke(); }
@@ -199,7 +199,7 @@ function billLedgerArt(x,y,rot){ ctx.save(); ctx.translate(x,y); ctx.rotate(rot)
     ctx.fillStyle='rgba(20,12,8,.55)'; ctx.beginPath(); ctx.ellipse(2,8,13,11,0,0,7); ctx.fill(); [[-13,-9],[-4,-16],[8,-16],[17,-9]].forEach(p=>{ ctx.beginPath(); ctx.ellipse(p[0]+2,p[1]+4,5,6,0,0,7); ctx.fill(); });
     ctx.fillStyle='#e3d9bf'; ctx.beginPath(); ctx.roundRect(40,-10,14,22,4); ctx.fill(); }
   ctx.restore(); }
-function billCatArt(x,y,now,b,sc){ const A=billAn; const br=1+.014*Math.sin(now/950); ctx.save(); ctx.translate(x,y); ctx.scale(sc||1,sc||1);
+function billCatArt0(x,y,now,b,sc){ const A=billAn; const br=1+.014*Math.sin(now/950); ctx.save(); ctx.translate(x,y); ctx.scale(sc||1,sc||1);
   const gl=ctx.createRadialGradient(0,10,20,0,10,170); gl.addColorStop(0,'rgba(150,228,214,.20)'); gl.addColorStop(1,'rgba(150,228,214,0)'); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(0,10,170,0,7); ctx.fill();
   ctx.globalAlpha*=.94;
   /* опашката: мърда бавно; когато е „замръзнала“, лежи права и неподвижна */
@@ -227,10 +227,109 @@ function billCatArt(x,y,now,b,sc){ const A=billAn; const br=1+.014*Math.sin(now/
   ctx.fillStyle='#8f929c'; ctx.beginPath(); ctx.ellipse(0,82,13,9,0,0,7); ctx.fill(); ctx.fillStyle='#2a1f20'; ctx.beginPath(); ctx.ellipse(0,88,4,3,0,0,7); ctx.fill();
   ctx.strokeStyle='rgba(235,235,240,.5)'; ctx.lineWidth=1.3; [-1,1].forEach(sd=>{ for(let i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(sd*10,84); ctx.lineTo(sd*(46+i*3),74+i*9); ctx.stroke(); } });
   ctx.restore(); }
-function billChipArt(x,y,h){ ctx.save(); ctx.translate(x,y); ctx.beginPath(); ctx.arc(2,3,25,0,7); ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fill(); ctx.beginPath(); ctx.arc(0,0,24,0,7); ctx.fillStyle=h.color; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='rgba(16,14,12,.85)'; ctx.stroke();
+function billChipArt0(x,y,h){ ctx.save(); ctx.translate(x,y); ctx.beginPath(); ctx.arc(2,3,25,0,7); ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fill(); ctx.beginPath(); ctx.arc(0,0,24,0,7); ctx.fillStyle=h.color; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle='rgba(16,14,12,.85)'; ctx.stroke();
   ctx.fillStyle='#14110c'; ctx.font='700 21px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(h.ini,0,1); ctx.restore(); }
 
-function billDrawUnder(now){ const b=billSt(); if(!b) return; const A=billAn, first=A.first; A.first=false;
+/* ---------- листовете: новият вид на „Сметката“ ----------
+   Всичко живо по масата се рисува от листове: свои (assets/bill_fx_*.webp), копия на общите fx_* на Броренторм и листа с предмети
+   (assets/bill_items.webp). Ядрото не дава общите листове на храмовете (fxS връща null), затова тук има свое зареждане; рисува се
+   с fxR/fxC на ядрото. Докато някой лист го няма, неговият ефект се рисува по стария начин (функциите с 0 накрая) и минава на
+   новия вид в кадъра, в който листът дойде. Тук няма правила, само вид: нищо не се пази в общото състояние и нищо не се праща.
+   Листовете ги прави assets/src/fx_bill/bill_fx_make.py; този файл се вгражда в maps/bill.js от bill_fx_build.py. */
+const BILL_FXN={set:[3,2],tail:[1,1],tally:[1,7]}, BILL_FXC={flame:[9,4],puff:[3,3],ring:[2,2]}, BILL_FXS={};
+/* четирите каменни мангала в ъглите на стаята (в пиксели на света, измерени по жарта в картинката) */
+const BILL_FIRE=[[266,420],[1365,416],[237,2060],[1394,2065]];
+let billFxQ=0, billFxAllIn=0, billBakeC={}, billDarkS=null; const billFxL=[];
+function billSh(n){ const e=BILL_FXS[n]; return e&&e.ok?e:null; }
+function billFxAll(){ return Object.keys(BILL_FXN).concat(Object.keys(BILL_FXC)); }
+function billFxReady(){ return billFxAll().every(billSh); }
+function billFxOk(){ for(let i=0;i<arguments.length;i++) if(!billSh(arguments[i])) return false; return true; }
+/* първо идва подложката, после листовете, по два наведнъж. Прекъснато теглене се пробва пак до пет пъти, без да бави следващия лист. */
+function billFxLoad(){ if(billFxAllIn) return; const b=getImg('bill'); if(!b.complete||!b.naturalWidth) return; const all=billFxAll(); for(let n;billFxQ<2&&(n=all.find(n=>!BILL_FXS[n]));) billFxGet(n); if(all.every(n=>BILL_FXS[n])) billFxAllIn=1; }
+function billFxGet(n){ const d=BILL_FXN[n]||BILL_FXC[n], e=BILL_FXS[n]={ok:0,n:0,c:d[0],r:d[1],m:[],t:{}}, i=new Image(), src='assets/'+(BILL_FXN[n]?'bill_fx_':'fx_')+n+'.webp'; let run=1; billFxQ++; const next=()=>{ if(run){ run=0; billFxQ--; billFxLoad(); } };
+  /* пази се като платно: от <img> всяко рисуване е няколко пъти по-скъпо. Щом дойде лист, изпеченото се прави наново. */
+  const done=()=>{ if(i.naturalWidth){ const c=document.createElement('canvas'); c.width=i.naturalWidth; c.height=i.naturalHeight; c.getContext('2d').drawImage(i,0,0); e.im=c; e.w=c.width/d[0]; e.h=c.height/d[1]; e.ok=1; billBakeC={}; } next(); };
+  i.onload=()=>{ if(i.decode) i.decode().then(done,done); else done(); }; i.onerror=()=>{ next(); if(++e.n<5) setTimeout(()=>{ i.src=src+'?'+e.n; },1500*e.n); }; i.src=src; }
+function billFxReset(){ billBakeC={}; billFxL.length=0; }
+function billCv(w,h){ const c=document.createElement('canvas'); c.width=Math.max(1,Math.ceil(w)); c.height=Math.max(1,Math.ceil(h)); return c; }
+/* оцветено копие на сив лист (дим, прах, пръстен): умножен по цвета */
+function billTint(n,col){ const e=billSh(n); if(!e) return null; let q=e.t[col]; if(!q){ const c=billCv(e.im.width,e.im.height), g=c.getContext('2d'); g.drawImage(e.im,0,0); g.globalCompositeOperation='multiply'; g.fillStyle=`rgb(${col})`; g.fillRect(0,0,c.width,c.height); g.globalCompositeOperation='destination-in'; g.drawImage(e.im,0,0); q=e.t[col]={ok:1,im:c,w:e.w,h:e.h,c:e.c,m:[]}; } return q; }
+/* мека сянка под предмет */
+function billDark(){ return billDarkS||(billDarkS=mkSprite(96,radial([[0,'rgba(6,6,8,.9)'],[.55,'rgba(6,6,8,.5)'],[1,'rgba(6,6,8,0)']]))); }
+/* клетка от лист, боядисана в цвета на героя (връвта на жетона, камъчето на вдигащия); light я избелва преди боята */
+function billDye(e,i,col,light){ const c=billCv(e.w,e.h), g=c.getContext('2d'), sx=(i%e.c)*e.w, sy=Math.floor(i/e.c)*e.h; g.drawImage(e.im,sx,sy,e.w,e.h,0,0,e.w,e.h);
+  if(light){ g.globalCompositeOperation='screen'; g.fillStyle=`rgba(255,255,255,${light})`; g.fillRect(0,0,e.w,e.h); }
+  g.globalCompositeOperation='multiply'; g.fillStyle=col; g.fillRect(0,0,e.w,e.h); g.globalCompositeOperation='destination-in'; g.drawImage(e.im,sx,sy,e.w,e.h,0,0,e.w,e.h); return c; }
+/* жив пламък: два съседни кадъра се преливат; трепти като огньовете в другите нива. Вика се в „lighter“.
+   st — без полюшване: без видеокарта наклонената рисунка е скъпа, затова огньовете, които горят през цялото време, стоят прави. */
+function billFlame(e,x,y,h,i,al,now,st){ const t=now/82+i*7.3, f=Math.floor(t), u=t-f, fl=flickF(i,now*1.2), hh=h*(1.08*fl-.08), w=h*.76*(1.35-.35*fl), ax=st?0:.09*Math.sin(now/900+i*2)+.05*Math.sin(now/370+i*3); ctx.transform(i%2?-1:1,0,ax,1,x,y); ctx.globalAlpha=al*(1-u); fxC(e,f%36,-w/2,-hh*.917,w,hh); ctx.globalAlpha=al*u; fxC(e,(f+1)%36,-w/2,-hh*.917,w,hh); ctx.globalAlpha=1; const s=i%2?-1:1; ctx.transform(s,0,-ax*s,1,-x*s+ax*s*y,-y); }
+
+/* --- мангалите в ъглите: жив огън върху нарисуваната жар --- */
+function billFires(now){ const F=billSh('flame'); if(!F) return; ctx.save(); ctx.globalCompositeOperation='lighter'; BILL_FIRE.forEach(([x,y],i)=>{ if(fxOff(x,y,170)) return; billFlame(F,x,y+18,86,i+3,.9,now,1); }); ctx.restore(); }
+
+/* --- жетонът: плочка от тъмен камък, вързана с връв в цвета на героя, с болката върху нея. Изпича се веднъж за вид и цвят. --- */
+function billTokSpr(k,col){ const at=billAtlasGet(), E=billSh('set'); if(!at||!E) return null; const key='t'+k+col; let c=billBakeC[key]; if(c) return c;
+  const n=160, q=n/80; c=billBakeC[key]=billCv(n,n); const g=c.getContext('2d'); g.setTransform(q,0,0,q,n/2,n/2); g.imageSmoothingQuality='high';
+  g.globalAlpha=.8; g.drawImage(billDark(),-33,-29,72,72); g.globalAlpha=1;
+  g.drawImage(E.im,0,E.h,E.w,E.h,-30,-30,60,60);
+  g.drawImage(billDye(E,4,col),-34,-34,68,68);
+  const cell={hd:0,sp:2,ex:3,it:4,lk:5,bl:6}[k]; g.drawImage(at,(cell%4)*256,Math.floor(cell/4)*256,256,256,-21,-21,42,42); return c; }
+function billTokArt(x,y,r,k,col,a,now,i){ const sp=billTokSpr(k,col||'#c9c2b0'); if(!sp) return billTokArt0(x,y,r,k,col,a); const s=r/27*80, g0=ctx.globalAlpha, al=a==null?1:a; ctx.globalAlpha=g0*al; ctx.drawImage(sp,x-s/2,y-s/2,s,s);
+  /* свещта гори */
+  if(k==='sp'&&al>.5&&now!=null){ const F=billSh('flame'); if(F){ ctx.save(); ctx.globalCompositeOperation='lighter'; billFlame(F,x+r*.02,y-r*.02,r*.62,(i||0)+1,g0*al*.85,now,1); ctx.restore(); } }
+  ctx.globalAlpha=g0; }
+
+/* --- пулът на този, който вдига: речно камъче в цвета му, с инициалите --- */
+function billChipSpr(h){ const E=billSh('set'); if(!E) return null; const key='c'+h.id+h.color+h.ini; let c=billBakeC[key]; if(c) return c; const n=128, q=n/64; c=billBakeC[key]=billCv(n,n); const g=c.getContext('2d'); g.setTransform(q,0,0,q,n/2,n/2); g.imageSmoothingQuality='high';
+  g.globalAlpha=.8; g.drawImage(billDark(),-27,-22,60,60); g.globalAlpha=1; g.drawImage(billDye(E,5,h.color,.55),-29,-29,58,58);
+  g.font='700 20px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=3; g.strokeStyle='rgba(255,248,232,.5)'; g.strokeText(h.ini,0,1); g.fillStyle='#14110c'; g.fillText(h.ini,0,1); return c; }
+function billChipArt(x,y,h){ const sp=billChipSpr(h); if(!sp) return billChipArt0(x,y,h); ctx.drawImage(sp,x-32,y-32,64,64); }
+
+/* --- знаците пред чашите: костени вложки в масата (око, уста, гръбнак) --- */
+function billSignArt(x,y,i){ const E=billSh('set'); if(!E) return billSignArt0(x,y,i); const s=i===2?58:66; fxR(E,i,x,y,s,s,0,.95*ctx.globalAlpha); }
+
+/* --- рабошът: нарисувана пръчка с толкова резки, колкото са ръцете --- */
+function billTallyArt(x,y,len,n){ const E=billSh('tally'); if(!E) return billTallyArt0(x,y,len,n); const h=len*E.h/E.w*1.3, g0=ctx.globalAlpha; ctx.globalAlpha=g0*.5; ctx.drawImage(billDark(),x-len/2-2,y-h*.5+4,len+12,h*1.25); ctx.globalAlpha=g0; fxC(E,Math.max(0,Math.min(6,n|0)),x-len/2,y-h/2,len,h); }
+
+/* --- чашата: същата нарисувана чаша, с мека сянка, която се отлепя, когато чашата се вдигне --- */
+function billCupArt(x,y,lift,drop){ if(!billAtlasGet()) return billCupArt0(x,y,lift,drop); const ox=lift*68, oy=-lift*50, sc=1+drop*.5, g0=ctx.globalAlpha, R=BILL_CUPR;
+  ctx.globalAlpha=g0*(.8-lift*.3); ctx.drawImage(billDark(),x+ox+6+lift*10-R*1.22,y+oy+9+lift*14-R*1.18*(1-lift*.2),R*2.44,R*2.36*(1-lift*.2));
+  ctx.save(); ctx.translate(x+ox,y+oy); ctx.globalAlpha=g0*(1-drop*.35); ctx.scale(sc,sc*(1-lift*.18)); if(lift>.004) ctx.rotate(lift*.35); billCell(7,0,0,R*2.25,0); ctx.restore(); ctx.globalAlpha=g0; }
+/* раздаване: чашите тупват и вдигат прах от масата */
+function billDealDust(x,y,c,now,t0){ const el=now-t0-240; if(el<0||el>900) return; const du=billTint('puff','172,164,152'), rg=billTint('ring','228,220,202'); if(!du||!rg) return; const k=el/900, w=104+120*k;
+  fxR(rg,(c+2)%4,x,y,w,w*.94,0,.5*(1-k));
+  for(let j=0;j<3;j++){ const an=j*2.0944+.6+c, d=BILL_CUPR*(.85+.9*k), s=50+56*k; fxR(du,3+(c+j)%3,x+Math.cos(an)*d,y+Math.sin(an)*d*.85,s,s,0,.5*(1-k)*Math.min(1,k*8)); } }
+
+/* --- костта под вдигнатата чаша: здравата свети, изгорялата дими --- */
+function billBoneArt(x,y,ok,a,now,c,t0){ const rg=billTint('ring','255,168,60'); if(!billAtlasGet()||!rg||now==null) return billBoneArt0(x,y,ok,a); const g0=ctx.globalAlpha, el=t0?now-t0:1e9; c=c||0;
+  if(ok){ ctx.save(); ctx.globalCompositeOperation='lighter'; blit(SPR.fglow,x,y,84,g0*a*(.5+.07*Math.sin(now/520+c))); fxR(rg,c%4,x,y,128,120,0,g0*a*(.3+.06*Math.sin(now/700+c*2)));
+    if(el<800){ const k=el/800, w=90+250*k; blit(SPR.fglow,x,y,90+110*k,g0*.7*(1-k)); fxR(rg,(c+1)%4,x,y,w,w*.94,0,g0*.9*(1-k)); } ctx.restore(); }
+  ctx.globalAlpha=g0*a; billCell(ok?0:1,x,y,74,.3); ctx.globalAlpha=g0; }
+/* димът и последният пламък се рисуват над чашата */
+function billBoneOver(x,y,ok,a,now,c,t0){ if(ok||!billAtlasGet()) return; const sm=billTint('puff','178,168,160'); if(!sm) return; const g0=ctx.globalAlpha, el=t0?now-t0:1e9, amp=el<4000?1:.55, a3=a*a*a; c=c||0;
+  for(let j=0;j<3;j++){ const ph=((now/2600+j/3+c*.17)%1), s=50+62*ph; fxR(sm,6+(c+j)%3,x+11*Math.sin(now/900+j*2+c),y-10-ph*80,s,s,0,g0*a3*.72*amp*Math.sin(ph*Math.PI)); }
+  const F=billSh('flame'); if(F&&el<1400){ ctx.save(); ctx.globalCompositeOperation='lighter'; billFlame(F,x,y+8,36,c,g0*a3*(1-el/1400),now); ctx.restore(); } }
+
+/* --- жетон ляга на масата: малко прах --- */
+function billPuffAdd(x,y,now){ if(billFxL.length>40) billFxL.shift(); billFxL.push({x,y,t0:now}); }
+function billPuffs(now){ if(!billFxL.length) return; const du=billTint('puff','180,172,160'); for(let i=billFxL.length-1;i>=0;i--){ const p=billFxL[i], k=(now-p.t0)/420; if(k>=1||k<0||!du){ billFxL.splice(i,1); continue; } const s=44+40*k; fxR(du,3+i%3,p.x-13,p.y+7,s,s,0,.4*(1-k)); fxR(du,4+i%2,p.x+14,p.y+5,s*.9,s*.9,0,.34*(1-k)); } }
+
+/* --- котката: нарисуваното тяло, нарисувана опашка, която се огъва на парчета по същата крива, и кълба мъгла, които обикалят около нея.
+   Мъглата се рисува без завъртане (без видеокарта завъртяната рисунка е няколко пъти по-скъпа). --- */
+function billCatArt(x,y,now,b,sc){ const at=billAtlasGet(), T=billSh('tail'), mi=billTint('puff','150,228,214'); if(!at||!T||!mi) return billCatArt0(x,y,now,b,sc);
+  const A=billAn, br=1+.014*Math.sin(now/950), g0=ctx.globalAlpha, D=billDark(); ctx.save(); ctx.translate(x,y); ctx.scale(sc||1,sc||1);
+  /* сиянието на ехото */
+  ctx.globalCompositeOperation='lighter'; const pu=.6+.4*Math.sin(now/1100); for(let j=0;j<3;j++){ const a=now/5200+j*2.094, w=132+16*Math.sin(now/900+j*2); fxR(mi,6+j,Math.cos(a)*88,8+Math.sin(a)*102,w,w,0,g0*(.2*pu+.13)); } ctx.globalCompositeOperation='source-over';
+  /* опашката: мърда бавно; когато е „замръзнала“, лежи неподвижна. Кривата е същата като на старата. */
+  const sw=b.tail===0?0:Math.sin(now/620)*.9+Math.sin(now/1730)*.35, P=[[30,-50],[104,-78+sw*22],[150,-18+sw*46],[112+sw*16,52+sw*34]];
+  const bz=t=>{ const u=1-t, a=u*u*u, e=3*u*u*t, f=3*u*t*t, h=t*t*t; return [a*P[0][0]+e*P[1][0]+f*P[2][0]+h*P[3][0],a*P[0][1]+e*P[1][1]+f*P[2][1]+h*P[3][1]]; };
+  ctx.globalAlpha=g0*.42; for(let j=0;j<3;j++){ const p=bz(.34+j*.3); ctx.drawImage(D,p[0]-22,p[1]-13,52,44); } ctx.globalAlpha=g0*.94;
+  const N=6, tw=T.w/N, th=33; let p0=bz(0); for(let i=0;i<N;i++){ const p1=bz((i+1)/N), dx=p1[0]-p0[0], dy=p1[1]-p0[1], L=Math.hypot(dx,dy)||1, c=dx/L, s=dy/L; ctx.transform(c,s,-s,c,p0[0],p0[1]); ctx.drawImage(T.im,i*tw,0,tw,T.h,-1.5,-th/2,L+3,th); ctx.transform(c,-s,s,c,-c*p0[0]-s*p0[1],s*p0[0]-c*p0[1]); p0=p1; }
+  /* тялото; издайникът „уши“ е извръщане на цялата котка с глава към чашата */
+  const ek=Math.max(0,1-(now-A.earT)/2600), ep=ek>0?Math.sin(Math.min(1,(1-ek)*5)*Math.PI/2)*Math.min(1,ek*4):0; const [cx,cy]=billCupXY(A.earC);
+  if(ep>0) ctx.rotate(-Math.atan2(cx-x,cy-y)*ep*.85); ctx.scale(br,br); ctx.globalAlpha=g0*.62; ctx.drawImage(D,7-76,12-104,152,208); ctx.globalAlpha=g0*.94; billCell(11,0,6,206,0); ctx.restore(); }
+
+function billDrawUnder(now){ const b=billSt(); if(!b) return; const A=billAn, first=A.first; A.first=false; billFxLoad(); billFires(now);
   /* раздаване: чашите тупват */
   if(b.dt!==A.dt){ A.dt=b.dt; if(!first&&b.ph==='play'&&b.dt&&Date.now()-b.dt<6000){ A.dealT=now; sfx('stone'); shake=Math.max(shake,5); } }
   if(b.ear&&b.ear.t!==A.earSeen){ A.earSeen=b.ear.t; if(!first&&Date.now()-b.ear.t<5000){ A.earT=now; A.earC=b.ear.c; } }
@@ -245,20 +344,21 @@ function billDrawUnder(now){ const b=billSt(); if(!b) return; const A=billAn, fi
   const dropK=Math.max(0,1-(now-A.dealT)/420);
   for(let c=0;c<3;c++){ const [x,y]=billCupXY(c), q=b.cups[c]; billSignArt(x,y-86,c);
     const lifted=(b.hand===0)||q.res!=null; if(A.cup[c]==null||first) A.cup[c]={l:lifted?1:0,res:q.res}; const C=A.cup[c];
-    if(q.res!=null&&C.res==null&&!first){ sfx('close'); } C.res=q.res; C.l+=((lifted?1:0)-C.l)*.14;
-    if(b.hand>0&&q.res!=null) billBoneArt(x,y,!!q.res,Math.min(1,C.l*1.6));
-    billCupArt(x,y,C.l,(b.ph==='play'&&q.res==null)?billEase(dropK)*dropK:0);
+    if(q.res!=null&&C.res==null&&!first){ sfx('close'); } if(q.res!==C.res) C.t=(q.res!=null&&!first)?now:0; C.res=q.res; C.l+=((lifted?1:0)-C.l)*.14;
+    if(b.hand>0&&q.res!=null) billBoneArt(x,y,!!q.res,Math.min(1,C.l*1.6),now,c,C.t);
+    if(b.ph==='play'&&q.res==null) billDealDust(x,y,c,now,A.dealT); billCupArt(x,y,C.l,(b.ph==='play'&&q.res==null)?billEase(dropK)*dropK:0); if(b.hand>0&&q.res!=null) billBoneOver(x,y,!!q.res,Math.min(1,C.l*1.6),now,c,C.t);
     if(q.r&&b.hand>0){ const h=billHero(q.r); if(h) billChipArt(x,y+208,h); } }
   /* жетоните: под чашите, в пота, при къщата, на път обратно към героя */
   let pi=0, hi=0; const seen={};
   b.tok.forEach(t=>{ let tx,ty,gone=false; if(t.z==='back'){ [tx,ty]=billSeatOf(t.by); gone=true; } else if(t.z==='house'){ [tx,ty]=billPileXY(hi++); } else if(t.c>=0&&t.h===b.hand){ const L=billUnder(b,t.c), i=L.indexOf(t); [tx,ty]=billSlotXY(t.c,L.length===1?0:i,L.length); } else { [tx,ty]=billPotXY(pi++); }
     let P=A.tok[t.id]; seen[t.id]=1;
     if(!P){ const old=first||(t.z==='back'); const [sx,sy]=old?[tx,ty]:billSeatOf(t.by); P=A.tok[t.id]={x:sx,y:sy,tx,ty,fx:sx,fy:sy,t0:old?-1e9:now,done:old&&gone}; if(!old) sfx('close'); }
-    if(P.tx!==tx||P.ty!==ty){ P.fx=P.x; P.fy=P.y; P.tx=tx; P.ty=ty; P.t0=now; P.done=false; }
-    const k=billEase((now-P.t0)/(gone?1100:650)); P.x=P.fx+(tx-P.fx)*k; P.y=P.fy+(ty-P.fy)*k; if(gone&&k>=1) P.done=true; if(P.done) return;
+    if(P.tx!==tx||P.ty!==ty){ P.fx=P.x; P.fy=P.y; P.tx=tx; P.ty=ty; P.t0=now; P.done=false; P.ld=0; }
+    const k=billEase((now-P.t0)/(gone?1100:650)); P.x=P.fx+(tx-P.fx)*k; P.y=P.fy+(ty-P.fy)*k; if(gone&&k>=1) P.done=true; if(k>=1&&!P.ld){ P.ld=1; if(!gone&&P.t0>0) billPuffAdd(tx,ty,now); } if(P.done) return;
     const hop=Math.sin(Math.min(1,(now-P.t0)/650)*Math.PI)*18; const h=billHero(t.by);
-    billTokArt(P.x,P.y-hop,BILL_TOKR,t.k,h?h.color:'#c9c2b0',gone?1-k*.75:1); });
+    billTokArt(P.x,P.y-hop,BILL_TOKR,t.k,h?h.color:'#c9c2b0',gone?1-k*.75:1,now,+t.id.slice(1)||0); });
   for(const id in A.tok) if(!seen[id]) delete A.tok[id];
+  billPuffs(now);
   ctx.restore(); }
 function billHover(x,y){ const b=billSt(); if(!b||b.ph!=='play') return false; if(!IS_PLAYER) return false; const t=billTokAt(x,y); if(t&&t.by===MEID&&b.cups[t.c].res==null) return true; const c=billCupAt(x,y); return c>=0&&b.cups[c].res==null; }
 function billClick(x,y,e){ const b=billSt(); if(!b) return false;

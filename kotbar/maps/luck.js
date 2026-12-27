@@ -6,6 +6,7 @@
    панелът и бележките на Водещия са в maps/luck_dm.js, който се зарежда само на екран с ключа — екран на играч не го изтегля.
    Договорът с ядрото е в brorentorm-pages/LEVEL-API.md. Всички имена тук започват с luck / LUCK_.
    Бележките, вариантите и източниците са в luck-staya.md.
+   Ефектите се рисуват от листове (раздел „Листовете“ по-долу); файлът се сглобява от assets/src/fx_luck/luck_fx_build.py.
    ============================================================ */
 
 /* ---------- Геометрия и подредба ---------- */
@@ -62,7 +63,7 @@ luckItems.onload=()=>{ luckItemsUp=true; for(const k in luckTexC) delete luckTex
 luckItems.src='assets/luck_items.png?v='+(window.BUILD||'0');
 function luckItemsOk(){ return luckItemsUp&&luckItems.naturalWidth>0; }
 /* предмет k, вписан в квадрат със страна s около (x,y) */
-function luckSprite(k,x,y,s){ const c=LUCK_IT[k], d=s*256/248; ctx.drawImage(luckItems,(c%4)*256,Math.floor(c/4)*256,256,256,x-d/2,y-d/2,d,d); }
+function luckSprite0(k,x,y,s){ const c=LUCK_IT[k], d=s*256/248; ctx.drawImage(luckItems,(c%4)*256,Math.floor(c/4)*256,256,256,x-d/2,y-d/2,d,d); }
 
 /* ---------- Помощни ---------- */
 function luckL(){ const ms=MS(); return ms&&ms.luck||null; }
@@ -224,7 +225,7 @@ function luckDrawDice(now,air){ const L=luckL(); if(!L) return; const g=plateGeo
 /* ---------- Рисуване: масата ---------- */
 function luckSquare(x,y,s){ ctx.beginPath(); const r=s*.1; ctx.moveTo(x-s/2+r,y-s/2); ctx.arcTo(x+s/2,y-s/2,x+s/2,y+s/2,r); ctx.arcTo(x+s/2,y+s/2,x-s/2,y+s/2,r); ctx.arcTo(x-s/2,y+s/2,x-s/2,y-s/2,r); ctx.arcTo(x-s/2,y-s/2,x+s/2,y-s/2,r); ctx.closePath(); }
 /* гнездо: вдлъбнат квадрат с кант от кост и толкова шипа, колкото е числото му */
-function luckDrawSock(s,g,now,L){ const [x,y]=luckXY(s.c,s.r), w=g.cw, sz=w*.88; const di=luckDieAt(L,s.c,s.r,-1); const seated=di>=0&&L.dice[di].st===2;
+function luckDrawSock0(s,g,now,L){ const [x,y]=luckXY(s.c,s.r), w=g.cw, sz=w*.88; const di=luckDieAt(L,s.c,s.r,-1); const seated=di>=0&&L.dice[di].st===2;
   ctx.save();
   if(luckItemsOk()){ /* от картинката се взима само вдлъбнатината с канта; рамката ѝ е самата маса */ const c=LUCK_IT.sock, d=w*.98; ctx.drawImage(luckItems,(c%4)*256+34,Math.floor(c/4)*256+34,188,188,x-d/2,y-d/2,d,d); if(seated){ luckSquare(x,y,sz); ctx.lineWidth=w*.035; ctx.strokeStyle='rgba(255,214,150,.9)'; ctx.stroke(); } } else {
   luckSquare(x,y,sz); const gr=ctx.createLinearGradient(x,y-sz/2,x,y+sz/2); gr.addColorStop(0,'rgb(9,15,17)'); gr.addColorStop(.35,'rgb(22,34,36)'); gr.addColorStop(1,'rgb(30,46,48)'); ctx.fillStyle=gr; ctx.fill();
@@ -237,7 +238,7 @@ function luckDrawSock(s,g,now,L){ const [x,y]=luckXY(s.c,s.r), w=g.cw, sz=w*.88;
   if(seated){ ctx.globalCompositeOperation='lighter'; const pu=.55+.2*Math.sin(now/520+s.c); const gg=ctx.createRadialGradient(x,y,w*.2,x,y,w*1.05); gg.addColorStop(0,`rgba(255,196,110,${.2*pu})`); gg.addColorStop(1,'rgba(255,170,80,0)'); ctx.fillStyle=gg; ctx.fillRect(x-w*1.1,y-w*1.1,w*2.2,w*2.2); }
   ctx.restore(); }
 /* плоча с лапа */
-function luckDrawPlate(c,r,g,now,hot){ const [x,y]=luckXY(c,r), w=g.cw, sz=w*.86;
+function luckDrawPlate0(c,r,g,now,hot){ const [x,y]=luckXY(c,r), w=g.cw, sz=w*.86;
   if(luckItemsOk()){ ctx.save(); luckSprite('paw',x,y,w*.9); if(hot){ ctx.globalCompositeOperation='lighter'; const gg=ctx.createRadialGradient(x,y,w*.1,x,y,w*.9); gg.addColorStop(0,`rgba(255,236,190,${.22+.1*Math.sin(now/160)})`); gg.addColorStop(1,'rgba(255,236,190,0)'); ctx.fillStyle=gg; ctx.fillRect(x-w,y-w,w*2,w*2); } ctx.restore(); return; }
   ctx.save(); luckSquare(x,y,sz); const gr=ctx.createLinearGradient(x-sz/2,y-sz/2,x+sz/2,y+sz/2); gr.addColorStop(0,'rgb(186,180,164)'); gr.addColorStop(1,'rgb(150,144,128)'); ctx.fillStyle=gr; ctx.fill(); ctx.lineWidth=w*.03; ctx.strokeStyle='rgba(60,54,44,.85)'; ctx.stroke();
   luckSquare(x,y,sz*.9); ctx.lineWidth=w*.012; ctx.strokeStyle='rgba(255,250,236,.35)'; ctx.stroke();
@@ -246,7 +247,7 @@ function luckDrawPlate(c,r,g,now,hot){ const [x,y]=luckXY(c,r), w=g.cw, sz=w*.86
   if(hot){ ctx.globalCompositeOperation='lighter'; const gg=ctx.createRadialGradient(x,y,w*.1,x,y,w*.9); gg.addColorStop(0,`rgba(255,236,190,${.22+.1*Math.sin(now/160)})`); gg.addColorStop(1,'rgba(255,236,190,0)'); ctx.fillStyle=gg; ctx.fillRect(x-w,y-w,w*2,w*2); }
   ctx.restore(); }
 /* око на Къщата: стъклена леща в пода; f е колко е светнало */
-function luckDrawEye(j,g,now,L){ const e=LUCK_EYES[j]; const [x,y]=luckXY(e[0],e[1]), w=g.cw, r=w*(luckItemsOk()?.29:.25); const lit=luckLit(L); let f=Math.max(0,Math.min(1,lit-j)); let col='255,170,60';
+function luckDrawEye0(j,g,now,L){ const e=LUCK_EYES[j]; const [x,y]=luckXY(e[0],e[1]), w=g.cw, r=w*(luckItemsOk()?.29:.25); const lit=luckLit(L); let f=Math.max(0,Math.min(1,lit-j)); let col='255,170,60';
   if(L.done>0){ f=.75+.25*Math.sin(now/380+j*.9); col='150,235,215'; } else if(L.done<0){ f=.7+.3*Math.sin(now/240+j*1.3); col='255,110,50'; }
   ctx.save(); ctx.fillStyle='rgba(0,0,0,.5)'; ctx.beginPath(); ctx.arc(x+r*.12,y+r*.16,r*1.2,0,7); ctx.fill();
   ctx.fillStyle='rgb(200,190,164)'; ctx.beginPath(); ctx.arc(x,y,r*1.18,0,7); ctx.fill();
@@ -269,7 +270,7 @@ function luckDrawStack(c,r,g){ const [x0,y0]=luckXY(c,r), w=g.cw; const kind=Mat
     ctx.strokeStyle=C.t; ctx.lineWidth=w*.02; ctx.beginPath(); ctx.arc(xt,yt,R*.97,0,7); ctx.stroke();
     if(i===n-1){ const a0=luckHash(c,r)*6.28; ctx.strokeStyle=C.s; ctx.lineWidth=w*.05; for(let s=0;s<6;s++){ const a=a0+s*1.0472; ctx.beginPath(); ctx.arc(xt,yt,R*.86,a,a+.3); ctx.stroke(); }
       ctx.lineWidth=w*.016; ctx.beginPath(); ctx.arc(xt,yt,R*.58,0,7); ctx.stroke(); ctx.fillStyle=C.s; ctx.beginPath(); ctx.ellipse(xt-R*.3,yt-R*.36,R*.22,R*.1,-.6,0,7); ctx.fill(); } } }
-function luckDrawGround(now){ const L=luckL(); if(!L) return; const g=plateGeom(M);
+function luckDrawGround0(now){ const L=luckL(); if(!L) return; const g=plateGeom(M);
   LUCK_EYES.forEach((e,j)=>luckDrawEye(j,g,now,L));
   LUCK_PLATE.forEach(k=>{ const [c,r]=keyCR(k); const di=luckDieAt(L,c,r,-1); luckDrawPlate(c,r,g,now,!!(L.toss&&di===L.toss.i)); });
   LUCK_SOCK.forEach(s=>luckDrawSock(s,g,now,L)); }
@@ -277,7 +278,7 @@ function luckGrid(){ const g=plateGeom(M); ctx.save(); ctx.strokeStyle='rgba(255
   for(let c=0;c<=LUCK_COLS;c++){ const x=g.x0+c*g.cw; ctx.moveTo(x,g.y0); ctx.lineTo(x,g.y0+g.ch*LUCK_ROWS); }
   for(let r=0;r<=LUCK_ROWS;r++){ const y=g.y0+r*g.ch; ctx.moveTo(g.x0,y); ctx.lineTo(g.x0+g.cw*LUCK_COLS,y); }
   ctx.stroke(); ctx.restore(); return true; }
-function luckArrow(x,y,dir,w,col){ const d=LUCK_DIR[dir]; ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(d[1],d[0])); ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(w*.3,0); ctx.lineTo(-w*.12,-w*.24); ctx.lineTo(-w*.04,0); ctx.lineTo(-w*.12,w*.24); ctx.closePath(); ctx.fill(); ctx.restore(); }
+function luckArrow0(x,y,dir,w,col){ const d=LUCK_DIR[dir]; ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(d[1],d[0])); ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(w*.3,0); ctx.lineTo(-w*.12,-w*.24); ctx.lineTo(-w*.04,0); ctx.lineTo(-w*.12,w*.24); ctx.closePath(); ctx.fill(); ctx.restore(); }
 function luckDrawUnder(now){ const L=luckL(); if(!L) return; const g=plateGeom(M), w=g.cw;
   /* кулите и заровете, от север на юг, за да се застъпват правилно */
   const things=[]; LUCK_STACK.forEach(k=>{ const [c,r]=keyCR(k); things.push([r,c,0]); }); things.sort((a,b)=>(a[0]-b[0])||(a[1]-b[1])); things.forEach(t=>luckDrawStack(t[1],t[0],g));
@@ -290,7 +291,7 @@ function luckDrawUnder(now){ const L=luckL(); if(!L) return; const g=plateGeom(M
   if(luckSel>=0&&L.dice[luckSel]&&L.dice[luckSel].st<2&&!L.done){ const d=L.dice[luckSel]; const [x,y]=luckXY(d.c,d.r); ctx.save(); ctx.strokeStyle='rgba(232,197,108,.95)'; ctx.lineWidth=3/cam.s+1.5; ctx.setLineDash([8,6]); ctx.lineDashOffset=-now/60; ctx.strokeRect(x-w*.48,y-w*.48,w*.96,w*.96); ctx.restore();
     if(d.st===1&&!L.toss) for(const dir in LUCK_DIR){ const dv=LUCK_DIR[dir], nc=d.c+dv[0], nr=d.r+dv[1]; const ok=!luckIn(nc,nr)||(!LUCK_STACK.has(nc+','+nr)&&luckDieAt(L,nc,nr,luckSel)<0&&!tokInCell(nc,nr)); const [ax,ay]=[x+dv[0]*w,y+dv[1]*w]; luckArrow(ax,ay,dir,w,!luckIn(nc,nr)?'rgba(120,200,255,.9)':ok?'rgba(232,197,108,.95)':'rgba(140,140,140,.4)'); } }
   if(D&&D.overlay) D.overlay(now,L,g); }
-function luckDrawOver(now){ luckDrawDice(now,true); }
+function luckDrawOver0(now){ luckDrawDice(now,true); }
 /* стрелка на избрания зар под тази точка (само при Водещия) */
 function luckArrowAt(x,y){ const L=luckL(); if(!L||luckSel<0) return null; const d=L.dice[luckSel]; if(!d||d.st!==1) return null; const g=plateGeom(M); const [dx,dy]=[x-(g.x0+(d.c+.5)*g.cw),y-(g.y0+(d.r+.5)*g.ch)];
   for(const dir in LUCK_DIR){ const dv=LUCK_DIR[dir]; if(Math.abs(dx-dv[0]*g.cw)<g.cw*.5&&Math.abs(dy-dv[1]*g.ch)<g.ch*.5) return dir; } return null; }
@@ -302,6 +303,132 @@ function luckFresh(ms){ if(!ms.luck) ms.luck={v:1,dice:LUCK_HOME.map((h,i)=>({c:
   if(typeof L.n!=='number') L.n=0; if(typeof L.tempo!=='number') L.tempo=LUCK_TEMPO; if(L.toss===undefined) L.toss=null; if(typeof L.done!=='number') L.done=0; if(typeof L.used!=='number') L.used=0; }
 /* началото на герой i: в южния край на масата, пред мостчето; никой не започва в съседство със зар */
 function luckStart(i){ const P=[[5,16],[6,16],[7,16],[4,15],[6,15],[8,15],[5,15]][i%7]; return [LUCK_GEO.x0+(P[0]+.5)*(LUCK_GEO.x1-LUCK_GEO.x0)/LUCK_COLS, LUCK_GEO.y0+(P[1]+.5)*(LUCK_GEO.y1-LUCK_GEO.y0)/LUCK_ROWS]; }
+
+/* ============================================================
+   Листовете: новият вид на ефектите в Стаята на късмета
+   Светлините, блясъците, плисъкът, прахът и костените дреболии се рисуват от листове: свои (assets/luck_fx_*.webp) и копия на общите
+   fx_* на Броренторм. Ядрото не дава общите листове на храмовете (fxS връща null), затова тук има свое зареждане; рисува се с
+   fxC/fxR на ядрото (с по-малките копия за далечен изглед). Докато някой лист го няма, неговият ефект се рисува по стария начин
+   (функциите с 0 накрая); щом листът дойде, следващият кадър вече е с новия вид.
+   Тук няма правила, само вид: нищо не се пази в общото състояние и нищо не се праща. Звуците, времената и разтърсванията са същите.
+   Листовете ги прави assets/src/fx_luck/luck_fx_make.py; този файл се сглобява в maps/luck.js от luck_fx_build.py.
+   ============================================================ */
+const LUCK_FXN={light:[4,4],bone:[4,2],mark:[3,2]}, LUCK_FXC={puff:[3,3],ring:[2,2],stone:[6,4]}, LUCK_FXS={};
+let luckFxQ=0;
+function luckSh(n){ const e=LUCK_FXS[n]; return e&&e.ok?e:null; }
+function luckFxAll(){ return Object.keys(LUCK_FXN).concat(Object.keys(LUCK_FXC)); }
+function luckFxReady(){ return luckFxAll().every(luckSh); }
+function luckFxOk(){ for(let i=0;i<arguments.length;i++) if(!luckSh(arguments[i])) return false; return true; }
+/* първо идва подложката, после листовете, по два наведнъж. Прекъснато теглене се пробва пак до пет пъти, без да бави следващия лист. */
+function luckFxLoad(){ const b=getImg('luck'); if(!b.complete||!b.naturalWidth) return; for(let n;luckFxQ<2&&(n=luckFxAll().find(n=>!LUCK_FXS[n]));) luckFxGet(n); }
+function luckFxGet(n){ const d=LUCK_FXN[n]||LUCK_FXC[n], e=LUCK_FXS[n]={ok:0,n:0,c:d[0],r:d[1],m:[],t:{}}, i=new Image(), src='assets/'+(LUCK_FXN[n]?'luck_fx_':'fx_')+n+'.webp'; let run=1; luckFxQ++; const next=()=>{ if(run){ run=0; luckFxQ--; luckFxLoad(); } };
+  /* пази се като платно: от <img> всяко рисуване е няколко пъти по-скъпо */
+  const done=()=>{ if(i.naturalWidth){ const c=document.createElement('canvas'); c.width=i.naturalWidth; c.height=i.naturalHeight; c.getContext('2d').drawImage(i,0,0); e.im=c; e.w=c.width/d[0]; e.h=c.height/d[1]; e.ok=1; } next(); };
+  i.onload=()=>{ if(i.decode) i.decode().then(done,done); else done(); }; i.onerror=()=>{ next(); if(++e.n<5) setTimeout(()=>{ i.src=src+'?'+e.n; },1500*e.n); }; i.src=src; }
+/* оцветено копие на лист: белите светлини и сивият прах се умножават по цвета. hard — два пъти по-плътно копие: една малка рисунка вместо две големи една върху друга */
+function luckTint(n,col,hard){ const e=luckSh(n); if(!e) return null; const key=hard?col+'*':col; let q=e.t[key]; if(!q){ const c=document.createElement('canvas'); c.width=e.im.width; c.height=e.im.height; const g=c.getContext('2d'); g.drawImage(e.im,0,0); g.globalCompositeOperation='multiply'; g.fillStyle=`rgb(${col})`; g.fillRect(0,0,c.width,c.height); g.globalCompositeOperation='destination-in'; g.drawImage(e.im,0,0); if(hard){ g.globalCompositeOperation='source-over'; g.drawImage(c,0,0); } q=e.t[key]={ok:1,im:c,w:e.w,h:e.h,c:e.c,m:[]}; } return q; }
+/* листът с предметите като платно с по-малки копия: рисува се като листовете (по-леко от <img>, по-чисто отдалеч) */
+let luckItE=null, luckItN=0;
+/* прекъснато теглене на листа с предметите се пробва пак, както листовете с ефекти */
+luckItems.onerror=()=>{ if(++luckItN<5) setTimeout(()=>{ luckItems.src='assets/luck_items.png?v='+(window.BUILD||'0')+'&r='+luckItN; },1500*luckItN); };
+function luckIt(){ if(luckItE) return luckItE; if(!luckItemsOk()) return null; const c=document.createElement('canvas'); c.width=luckItems.naturalWidth; c.height=luckItems.naturalHeight; c.getContext('2d').drawImage(luckItems,0,0); return luckItE={ok:1,im:c,w:256,h:256,c:4,m:[],t:{}}; }
+function luckSprite(k,x,y,s){ const e=luckIt(); if(!e) return luckSprite0(k,x,y,s); const d=s*256/248; fxC(e,LUCK_IT[k],x-d/2,y-d/2,d,d); }
+/* клетка i от лист e, вписана в квадрат със страна s около (x,y), със сила al */
+function luckSp(e,i,x,y,s,al){ if(!e||al<=.004) return; const a0=ctx.globalAlpha; ctx.globalAlpha=a0*(al>1?1:al); fxC(e,i,x-s/2,y-s/2,s,s); ctx.globalAlpha=a0; }
+/* завъртяна клетка: само люспите в ударите и показалецът на играча */
+function luckSpR(e,i,x,y,s,rot,al){ if(!e||al<=.004) return; const a0=ctx.globalAlpha; fxR(e,i,x,y,s,s,rot,a0*(al>1?1:al)); ctx.globalAlpha=a0; }
+/* сила във времето: расте от a до b, държи до c, гасне до d */
+function luckEnv(k,a,b,c,d){ return k<=a||k>=d?0:k<b?(k-a)/(b-a):k>c?(d-k)/(d-c):1; }
+
+/* --- масата --- */
+function luckDrawGround(now){ luckFxLoad(); luckDrawGround0(now); }
+/* око на Къщата: костен обков, стъклена леща, а светлината му пада по плочата наоколо */
+function luckDrawEye(j,g,now,L){ const B=luckSh('bone'), K=luckSh('mark'), E=luckIt(); if(!B||!K||!E||!luckSh('light')) return luckDrawEye0(j,g,now,L);
+  const e=LUCK_EYES[j]; const [x,y]=luckXY(e[0],e[1]), w=g.cw, r=w*.29; let f=Math.max(0,Math.min(1,luckLit(L)-j)), c=0, col='255,170,60';
+  if(L.done>0){ f=.75+.25*Math.sin(now/380+j*.9); c=1; col='150,235,215'; } else if(L.done<0){ f=.7+.3*Math.sin(now/240+j*1.3); c=2; col='255,110,50'; }
+  if(f>0) luckSp(luckTint('light',col,1),j%4,x,y,r*6.4,f);
+  /* лещата ляга в отвора на обкова и застъпва вътрешния му ръб: иначе обковът скрива ръба на стъклото и незапаленото око прилича на празен пръстен */
+  shadowBlob(x+r*.14,y+r*.2,r*1.5,r*1.5,.5);
+  luckSp(B,6+(j&1),x,y,r*2.75,1);
+  luckSprite('eye0',x,y,r*1.86);
+  if(f>0) luckSp(K,c,x,y,r*1.86*256/248*1.28,f); }
+/* плоча с лапа: когато зарът виси над нея, издълбаната лапа свети */
+function luckDrawPlate(c,r,g,now,hot){ const K=luckSh('mark'), E=luckIt(); if(!K||!E||!luckSh('light')) return luckDrawPlate0(c,r,g,now,hot);
+  const [x,y]=luckXY(c,r), w=g.cw; luckSprite('paw',x,y,w*.9);
+  if(hot){ const pu=.5+.5*Math.sin(now/160); luckSp(luckTint('light','255,236,190',1),1,x,y,w*2.2,.62+.3*pu); luckSp(luckTint('mark','255,244,214'),3,x,y,w*.9*256/248*1.28,.72+.28*pu); } }
+/* гнездо: вдлъбнатина с костен кант и толкова костени шипа, колкото е числото му; легнал зар кара канта да свети */
+function luckDrawSock(s,g,now,L){ const B=luckSh('bone'), K=luckSh('mark'), E=luckIt(); if(!B||!K||!E||!luckSh('light')) return luckDrawSock0(s,g,now,L);
+  const [x,y]=luckXY(s.c,s.r), w=g.cw, sz=w*.88, d=w*.98; const di=luckDieAt(L,s.c,s.r,-1); const seated=di>=0&&L.dice[di].st===2;
+  if(seated){ const pu=.55+.2*Math.sin(now/520+s.c); luckSp(luckTint('light','255,190,110',1),s.n%4,x,y,w*2.1,.66*pu); }
+  const im=fxM(E,d*256/188), q=im.width/E.im.width; ctx.drawImage(im,(LUCK_IT.sock*256+34)*q,34*q,188*q,188*q,x-d/2,y-d/2,d,d);
+  if(di<0||(L.toss&&L.toss.i===di)){ (LUCK_PIPS[s.n]||[]).forEach((p,i)=>{ const px=x+(p[0]-.5)*sz*.92, py=y+(p[1]-.5)*sz*.92, r=w*.072; shadowBlob(px+r*.5,py+r*.7,r*1.3,r*1.2,.6); luckSp(B,(i+s.n)%4,px,py,r*2.2,1); }); }
+  if(seated){ const pu=.55+.2*Math.sin(now/520+s.c); luckSp(luckTint('mark','255,214,150'),4,x,y,d*1.28,.5+.6*pu); } }
+/* накъде ще тръгне зарът (екранът на играч): костен показалец вместо начертана стрелка. Стрелките на Водещия са без промяна. */
+function luckArrow(x,y,dir,w,col){ const B=IS_PLAYER?luckSh('bone'):null; if(!B) return luckArrow0(x,y,dir,w,col); const d=LUCK_DIR[dir], m=/,\s*([\d.]+)\)\s*$/.exec(col), al=m?Math.min(1,+m[1]+.25):1;
+  shadowBlob(x+w*.04,y+w*.06,w*.3,w*.3,.45*al); luckSpR(B,4,x,y,w*.6,Math.atan2(d[1],d[0]),al); }
+/* подхвърленият зар: около него се носят прашинки. Не се въртят (завъртяното рисуване тежи на телефон): четирите ленти се преливат една в друга */
+function luckDrawOver(now){ const L=luckL(), T=L&&L.toss?luckTint('light','236,226,200',1):null;
+  if(T){ const d=L.dice[L.toss.i], an=luckAn[L.toss.i]; if(d&&!(an&&an.k==='roll')){ const g=plateGeom(M), a=g.cw*.82, [x,y]=luckXY(d.c,d.r), z=a*2.05, cx=x-z*LUCK_OX, cy=y-z*LUCK_OY, t=now/1000;
+      const ph=t*1.6, i=Math.floor(ph), fr=ph-i; luckSp(T,12+i%4,cx,cy,a*2.5,.9*(1-fr)); luckSp(T,12+(i+1)%4,cx,cy,a*2.5,.9*fr); } }
+  luckDrawDice(now,true); }
+
+/* --- кратките изблици: всеки е запис в ANIM от вид luck_fx; o.k казва кой --- */
+const LUCK_DUST='206,200,184', LUCK_FOAM='225,244,255';
+function luckChips(a,k,n,sc){ const S=luckTint('stone','168,186,182'); if(!S) return; const w=a.o.w, e=luckEase(k), h=fxH(a.x,a.y);
+  for(let i=0;i<n;i++){ const an=(h%63)/10+i*6.283/n+((h>>i)&3)*.21, ds=w*sc*(.4+(1+((h+i*7)%5)*.12)*e); luckSpR(S,(h+i*5)%24,a.x+Math.cos(an)*ds,a.y+Math.sin(an)*ds*.86,w*sc*(.2-.05*k),an*2+k*(5+i),Math.min(1,(1-k)*2.4)); } }
+function luckPuffs(a,k,n,sc,col,al){ const P=luckTint('puff',col); if(!P) return; const w=a.o.w, e=luckEase(k), h=fxH(a.x,a.y);
+  for(let i=0;i<n;i++){ const an=(h%63)/10+i*6.283/n, ds=w*sc*(.42+.62*e); luckSp(P,(h+i)%3,a.x+Math.cos(an)*ds,a.y+Math.sin(an)*ds*.86,w*sc*(.6+.5*e),al*Math.pow(1-k,1.5)); } }
+const LUCK_FXD={
+  /* зарът се прекатурва и тупва: прах изпод предния му ръб */
+  kick:{ u(a,k){ const P=luckTint('puff',LUCK_DUST); if(!P) return; const w=a.o.w, D=LUCK_DIR[a.o.d]||[0,1], e=luckEase(k);
+    for(let i=0;i<2;i++){ const s=i?1:-1, px=a.x+D[0]*w*(.44+.2*e)-D[1]*s*w*.24, py=a.y+D[1]*w*(.44+.2*e)+D[0]*s*w*.24; luckSp(P,(fxH(a.x,a.y)+i)%3,px,py,w*(.4+.36*e),.42*(1-k)); } } },
+  /* подхвърлен зар пада на плочата: ударен пръстен, прах и откъртени люспи от масата */
+  slam:{ u(a,k){ const w=a.o.w, e=luckEase(k); luckSp(luckTint('ring',LUCK_DUST),fxH(a.x,a.y)%4,a.x,a.y,w*(1+1.3*e),.6*(1-k)); luckPuffs(a,k,5,1,LUCK_DUST,.5); },
+         o(a,k){ luckChips(a,k,4,1); } },
+  /* плочата подхвърля зара: блясък по лапата и пръстен прах */
+  burst:{ u(a,k){ const w=a.o.w, e=luckEase(k), c='236,226,200'; luckSp(luckTint('ring',c),fxH(a.x,a.y)%4,a.x,a.y,w*(.8+1.1*e),.5*(1-k)); luckSp(luckTint('light',c,1),4+fxH(a.x,a.y)%4,a.x,a.y,w*(1.3+.6*k),.8*luckEnv(k,0,.12,.25,.8)); } },
+  /* зар ляга в гнездото: топъл блясък, пръстен и прашинки, които се вдигат */
+  seat:{ u(a,k){ const w=a.o.w, e=luckEase(k); luckSp(luckTint('ring','255,214,150'),fxH(a.x,a.y)%4,a.x,a.y,w*(.9+1.2*e),.6*(1-k)); },
+         o(a,k){ const w=a.o.w, T=luckTint('light','255,214,150',1); luckSp(T,4+fxH(a.x,a.y)%4,a.x,a.y,w*(1.9+.8*k),luckEnv(k,0,.1,.25,.7)); const m=luckEnv(k,.05,.25,.6,1); luckSp(T,12+fxH(a.x,a.y)%4,a.x,a.y-w*.35*k,w*(1.7+.5*k),m); } },
+  /* око светва (кехлибар), победа (морскозелено) или Къщата прибира (червено): блясък и пръстен в цвета му */
+  eye:{ u(a,k){ const w=a.o.w, e=luckEase(k); luckSp(luckTint('ring',a.o.c),fxH(a.x,a.y)%4,a.x,a.y,w*(.7+.9*e),.55*(1-k)); },
+        o(a,k){ const w=a.o.w; luckSp(luckTint('light',a.o.c,1),4+(fxH(a.x,a.y)+1)%4,a.x,a.y,w*(1.1+.6*k),.85*luckEnv(k,0,.1,.25,.75)); } },
+  /* победа: над всяко гнездо се вдигат прашинки */
+  motes:{ o(a,k){ const w=a.o.w, T=luckTint('light',a.o.c,1), h=fxH(a.x,a.y); const m=luckEnv(k,0,.15,.6,1); luckSp(T,12+h%4,a.x,a.y-w*.5*k,w*(1.7+.7*k),m); luckSp(T,4+h%4,a.x,a.y,w*(1.4+.6*k),.8*luckEnv(k,0,.08,.2,.5)); } },
+  /* Къщата прибира зар: тъмна мъгла го поглъща */
+  sink:{ u(a,k){ const w=a.o.w, e=luckEase(k); luckSp(luckTint('ring','40,34,30'),fxH(a.x,a.y)%4,a.x,a.y,w*(.9+.9*e),.5*(1-k)); },
+         o(a,k){ const w=a.o.w, e=luckEase(k), P=luckTint('puff','30,25,22',1), h=fxH(a.x,a.y), m=.85*luckEnv(k,0,.2,.7,1); luckSp(P,3+h%3,a.x-w*.06,a.y-w*.12,w*(1+.7*e),m); luckSp(P,3+(h+1)%3,a.x+w*.1,a.y-w*.02,w*(.7+.6*e),m*.7); } },
+  /* зар отскача и удря стоящия до плочата: прах и люспи около героя */
+  hit:{ u(a,k){ luckPuffs(a,k,3,.8,LUCK_DUST,.5); },
+        o(a,k){ luckChips(a,k,3,.75); } },
+  /* Къщата връща зара на плочата му: воден прах и пяна, която се разнася */
+  back:{ u(a,k){ const w=a.o.w, e=luckEase(k); luckSp(luckTint('light',LUCK_FOAM),11,a.x,a.y,w*(1.1+.7*e),.5*(1-k)); luckPuffs(a,k,2,.7,'220,230,228',.36); } }
+};
+Object.assign(ANIMD,{ luck_fx:{ under:(a,k,now)=>{ const f=LUCK_FXD[a.o.k]; if(f&&f.u) f.u(a,k,now); }, over:(a,k,now)=>{ const f=LUCK_FXD[a.o.k]; if(f&&f.o) f.o(a,k,now); } } });
+/* зар пада във водата: корона от пръски, после пяна, която се разнася и разкъсва */
+const LUCK_SPLASH0=ANIMD.luck_splash.over;
+ANIMD.luck_splash.over=(a,k,now)=>{ const T=luckTint('light',LUCK_FOAM,1); if(!T) return LUCK_SPLASH0(a,k,now); const w=a.o.w||60;
+  luckSp(T,10,a.x,a.y,w*(1.5+1.1*luckEase((k-.22)/.6)),.85*luckEnv(k,.22,.36,.55,.86));
+  luckSp(T,11,a.x,a.y,w*(2+1*luckEase((k-.5)/.5)),.8*luckEnv(k,.5,.66,.8,1));
+  luckSp(T,8,a.x,a.y-w*.1,w*(.8+.8*k/.2),luckEnv(k,0,.03,.1,.22));
+  luckSp(T,9,a.x,a.y-w*.16,w*(1.3+.9*luckEase((k-.08)/.4)),luckEnv(k,.08,.16,.3,.5)); };
+
+/* събитията: същите звуци, разтърсвания и движения на заровете (старите функции), плюс рисуваните изблици */
+const LUCK_PFX0={}; Object.keys(PFX).forEach(k=>{ if(/^luck_/.test(k)) LUCK_PFX0[k]=PFX[k]; });
+function luckFx(k,x,y,w,dur,o){ addAnim('luck_fx',x,y,Object.assign({k,w},o||{}),dur); }
+Object.assign(PFX,{
+  luck_roll:(x,y,o,w)=>{ LUCK_PFX0.luck_roll(x,y,o,w); later(330,()=>luckFx('kick',x,y,w,560,{d:o.dir})); },
+  luck_fall:(x,y,o,w)=>{ LUCK_PFX0.luck_fall(x,y,o,w); later(1900,()=>{ const L=luckL(), d=L&&L.dice[o.i]; if(d&&d.st!==3){ const [hx,hy]=luckXY(d.c,d.r); luckFx('back',hx,hy,w,700); } }); },
+  luck_back:(x,y,o,w)=>{ LUCK_PFX0.luck_back(x,y,o,w); const L=luckL(), d=L&&L.dice[o.i]; if(d){ const [hx,hy]=luckXY(d.c,d.r); luckFx('back',hx,hy,w,700); } },
+  luck_toss:(x,y,o,w)=>{ LUCK_PFX0.luck_toss(x,y,o,w); luckFx('burst',x,y,w,620); },
+  /* вместо праха на ядрото (в храмовете той е в стария си вид) — рисуван удар; без листове остава старият прах */
+  luck_land:(x,y,o,w)=>{ luckAn[o.i]={k:'land',t0:performance.now(),dur:460}; later(300,()=>{ sfx('slam'); shake=Math.max(shake,10); if(luckFxOk('puff','ring','stone')) luckFx('slam',x,y,w,950); else landPuff(x,y); }); },
+  luck_seat:(x,y,o,w)=>{ LUCK_PFX0.luck_seat(x,y,o,w); later(520,()=>luckFx('seat',x,y,w,1300)); },
+  luck_eye:(x,y,o,w)=>{ LUCK_PFX0.luck_eye(x,y,o,w); luckFx('eye',x,y,w,850,{c:'255,176,70'}); },
+  luck_win:(x,y,o,w)=>{ LUCK_PFX0.luck_win(x,y,o,w); later(700,()=>{ LUCK_EYES.forEach((e,j)=>{ const [ex,ey]=luckXY(e[0],e[1]); later(j*110,()=>luckFx('eye',ex,ey,w,950,{c:'170,240,225'})); }); LUCK_SOCK.forEach((s,j)=>{ const [sx,sy]=luckXY(s.c,s.r); later(300+j*260,()=>luckFx('motes',sx,sy,w,1900,{c:'190,245,230'})); }); }); },
+  luck_house:(x,y,o,w)=>{ LUCK_PFX0.luck_house(x,y,o,w); const L=luckL(); (o.d||[]).forEach(i=>{ const d=L&&L.dice[i]; if(d){ const [dx,dy]=luckXY(d.c,d.r); luckFx('sink',dx,dy,w,1500); } }); LUCK_EYES.forEach((e,j)=>{ const [ex,ey]=luckXY(e[0],e[1]); later(j*70,()=>luckFx('eye',ex,ey,w,900,{c:'255,110,50'})); }); },
+  luck_hit:(x,y,o,w)=>{ LUCK_PFX0.luck_hit(x,y,o,w); (o.f||[]).forEach((id,i)=>{ const t=MS().tokens.find(q=>q.id===id); if(t&&tokShown(t)) later(i*60,()=>luckFx('hit',t.x,t.y,w,800)); }); }
+});
 
 /* ---------- Регистриране ---------- */
 registerMap({
