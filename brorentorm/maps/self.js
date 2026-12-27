@@ -129,9 +129,9 @@ function selfCrackArt(i,kc){ const A=selfStatueArt(); const c=selfArt.tmp||(self
   g.strokeStyle=`rgba(255,214,170,${.25+.7*kc*kc})`; g.lineWidth=A.w*.005; path(); g.stroke();
   g.fillStyle=`rgba(255,56,28,${.26*kc*kc})`; g.fillRect(0,0,A.w,A.h); g.globalCompositeOperation='source-over'; return c; }
 /* образът на копието: образът на героя от ядрото (BBS/BBI), потъмнен, с червен кант и очи; влиза в BBS като фигура на пулчето self_pcN */
-function selfMakeCopy(i){ const pc=PCS[i], id=selfCopyId(i); if(selfArt.copy[id]) return; if(typeof BBS==='undefined'||typeof BBI==='undefined'){ selfArt.copy[id]='none'; return; }
+function selfMakeCopy(i,again){ const pc=PCS[i], id=selfCopyId(i); if(selfArt.copy[id]&&!again) return; if(typeof BBS==='undefined'||typeof BBI==='undefined'){ selfArt.copy[id]='none'; return; }
   const d=BBS[pc.id], e=BBI[pc.id]; if(!d){ selfArt.copy[id]='none'; return; } if(!e||!e.ok||!e.im) return;      // образът на героя още не е зареден — пак след малко
-  if(!selfSh('vein')&&!selfFxGone('vein')&&Date.now()-selfFxT0<6000) return;      // пукнатините по него идват от лист: изчаква се малко, без тях става по стария начин
+  if(!selfCopyLook()&&!selfFxGone('vein')&&!selfFxGone('statue')&&Date.now()-selfFxT0<6000) return;      // камъкът и пукнатините по него идват от два листа: изчакват се малко, без тях става по стария начин
   selfArt.copy[id]='busy'; selfArt.old[id]=!selfCopyLook();
   try{ const im=e.im, h=Math.min(720,im.naturalHeight), k=h/im.naturalHeight, w=Math.max(1,Math.round(im.naturalWidth*k)), p=Math.round(h*.035);
     const a=document.createElement('canvas'); a.width=w; a.height=h; const ga=a.getContext('2d'); ga.imageSmoothingQuality='high'; ga.drawImage(im,0,0,w,h);
@@ -147,8 +147,10 @@ function selfMakeCopy(i){ const pc=PCS[i], id=selfCopyId(i); if(selfArt.copy[id]
     const eyes=(SELF_EYES[pc.id]||[]).map(([ex,ey])=>[(ex*w+p)/W2,(ey*h+p)/H2]);
     g.globalCompositeOperation='lighter'; eyes.forEach(([ex,ey])=>{ const x=ex*W2,y=ey*H2,r=h*.017; const rg=g.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,'rgba(255,236,200,1)'); rg.addColorStop(.3,'rgba(255,70,36,.95)'); rg.addColorStop(1,'rgba(255,40,20,0)'); g.fillStyle=rg; g.fillRect(x-r,y-r,r*2,r*2); });
     g.globalCompositeOperation='source-over';
-    c.toBlob(b=>{ if(!b){ selfArt.copy[id]='none'; return; } BBS[id]={src:URL.createObjectURL(b),ax:(d.ax*w+p)/W2,ay:(d.ay*h+p)/H2,hm:(d.hm||1.8)*H2/h,b:d.b,sc:d.sc}; selfArt.eyes[id]=eyes; if(N) selfArt.stone[id]=selfStoneOf(im,w,h,p); selfArt.copy[id]='ok'; try{ bbGet({id}); }catch(x){} },'image/png');
+    c.toBlob(b=>{ if(!b){ selfArt.copy[id]='none'; return; } BBS[id]={src:URL.createObjectURL(b),ax:(d.ax*w+p)/W2,ay:(d.ay*h+p)/H2,hm:(d.hm||1.8)*H2/h,b:d.b,sc:d.sc}; selfArt.eyes[id]=eyes; if(N) selfArt.stone[id]=selfStoneOf(im,w,h,p); selfArt.copy[id]='ok'; try{ if(again) selfSwap(id); else bbGet({id}); }catch(x){} },'image/png');
   }catch(x){ console.warn('self: образът на копието не стана',x); selfArt.copy[id]='none'; } }
+/* новият образ сменя стария чак когато е готов: дотогава на картата стои старият и копието не примигва */
+function selfSwap(id){ const u=BBI[id]&&BBI[id].d.src, e={d:BBS[id],ok:false,mips:[],ar:2/3,tries:0}; let n=0; bbLoad(id,e); const go=()=>{ if(e.ok||++n>200){ BBI[id]=e; if(u&&/^blob:/.test(u)) URL.revokeObjectURL(u); } else setTimeout(go,30); }; go(); }
 function selfPrepArt(){ selfPrepOne(); selfFxPrep(); }
 
 /* ---------- действията на Водещия ---------- */
@@ -239,18 +241,20 @@ function selfPc(e,i,x,y,w,h,rot,al,fl){ if(!e||al<=.004||w<=0||h<=0) return; con
 /* картинка, огряна от светлината на залата (както двигателят огрява героите): пази се и се прави наново само когато светлината се е сменила видимо */
 const SELF_LC={}; function selfLit(key,im,L,ev){ if(!L) return im; const q=L.slice(0,3).map(v=>Math.min(255,Math.round(v/12)*12)).join(); let o=SELF_LC[key]; if(o&&o.im===im&&(o.q===q||FRAME-o.f<(ev||4)&&FRAME>=o.f)) return o.c;
   if(!o) o=SELF_LC[key]={c:selfCv(1,1)}; const c=o.c, g=c.getContext('2d'); if(c.width!==im.width||c.height!==im.height){ c.width=im.width; c.height=im.height; } g.globalCompositeOperation='source-over'; g.clearRect(0,0,c.width,c.height); g.drawImage(im,0,0); g.globalCompositeOperation='multiply'; g.fillStyle=`rgb(${q})`; g.fillRect(0,0,c.width,c.height); g.globalCompositeOperation='destination-in'; g.drawImage(im,0,0); o.im=im; o.q=q; o.f=FRAME; return c; }
-/* подложката: ако тегленето ѝ се е прекъснало, пробва се пак (без нея двигателят не рисува нищо); листовете тръгват след нея */
-let selfBn=0, selfBw=0; function selfBase(){ const b=getImg('self'); if(b.complete&&b.naturalWidth){ selfLoad(); return; } if(selfBw) return; selfBw=1; const ok=()=>{ selfBw=0; b.removeEventListener('error',no); selfLoad(); }, no=()=>{ if(++selfBn<6) setTimeout(()=>{ b.src=MAPS.self.img+'?'+selfBn; },900*selfBn); else selfLoad(); }; b.addEventListener('load',ok,{once:true}); b.addEventListener('error',no); if(b.complete) no(); }
+/* подложката: ако тегленето ѝ се е прекъснало, пробва се пак (без нея двигателят не рисува нищо); листовете тръгват след нея.
+   Ядрото има и свой повторен опит (imgGuard): който пръв смени адреса, той тегли, другият отстъпва — затова се гледа дали адресът е още същият. */
+let selfBn=0, selfBw=0; function selfBase(){ const b=getImg('self'); if(b.complete&&b.naturalWidth){ selfLoad(); return; } if(selfBw) return; selfBw=1; const ok=()=>{ selfBw=0; b.removeEventListener('error',no); selfLoad(); }, no=()=>{ if(++selfBn<6){ const was=b.src; setTimeout(()=>{ if(b.src===was&&b.complete&&!b.naturalWidth) b.src=MAPS.self.img+'?'+selfBn; },900*selfBn); } else selfLoad(); }; b.addEventListener('load',ok,{once:true}); b.addEventListener('error',no); if(b.complete) no(); }
 /* влизане в картата: листовете тръгват; от мъглата на двигателя не остава нищо, тук прахът е рисуван (selfHaze) */
-function selfLook(){ selfFxT0=selfFxT0||Date.now(); selfBase(); selfFxReset();
-  if(selfSh('vein')) for(const id in selfArt.old) if(selfArt.old[id]&&selfArt.copy[id]==='ok'){ delete selfArt.copy[id]; delete BBI[id]; } }
+function selfLook(){ selfFxT0=selfFxT0||Date.now(); selfBase(); selfFxReset(); }
 function selfFxReset(){ selfUp=[]; selfBk={}; selfShat=[]; selfFlash=[]; selfCrust={}; selfBr={}; selfSeen={}; selfRubSeen={}; }
 function selfNew(){ return !!(selfSh('statue')&&selfSh('vein')&&selfSh('shard')&&selfSh('burst')); }
 function selfFxPrep(){ if(fxS('mist')) for(let i=parts.length-1;i>=0;i--) if(parts[i].perm==='mist') parts.splice(i,1); }
 /* заготовките (образите на копията, стъпките на пукнатините, резените на кръга, парчетата) се правят по една на няколко кадъра: така влизането и първото събуждане не засичат */
 let selfWm=0, selfWn=0; const SELF_WM=[()=>selfPieces(),()=>selfRingAt(SELF_WARM),()=>selfFloorAt(SELF_WARM),()=>selfRingAt(SELF_HOT),()=>selfFloorAt(SELF_HOT),()=>selfTn('smoke','44,22,24'),()=>selfTn('smoke','255,84,48'),()=>selfTn('smoke','128,110,96'),()=>selfFlakes()];
 function selfFxWarm(){ if(selfPrepOne()||selfWn++%2||!selfFxReady()) return; if(selfCk.length<SELF_CN) selfCrackStep(selfCk.length); else if(selfWm<SELF_WM.length) SELF_WM[selfWm++](); }
-function selfPrepOne(){ for(let i=0;i<7;i++){ const id=selfCopyId(i); if(!selfArt.copy[id]){ selfMakeCopy(i); if(selfArt.copy[id]) return true; } } return false; }
+function selfPrepOne(){ for(let i=0;i<7;i++){ const id=selfCopyId(i); if(!selfArt.copy[id]){ selfMakeCopy(i); if(selfArt.copy[id]) return true; } }
+  /* листовете са закъснели и образът е станал по стария начин: прави се наново, щом дойдат */
+  if(selfCopyLook()) for(let i=0;i<7;i++){ const id=selfCopyId(i); if(selfArt.old[id]&&selfArt.copy[id]==='ok'){ selfMakeCopy(i,1); return true; } } return false; }
 let selfGlS={}; function selfSoft(rgb){ return selfGlS[rgb]||(selfGlS[rgb]=mkSprite(128,radial([[0,`rgba(${rgb},1)`],[.35,`rgba(${rgb},.5)`],[.7,`rgba(${rgb},.13)`],[1,`rgba(${rgb},0)`]]))); }
 
 /* ---------- статуята ---------- */
@@ -324,13 +328,15 @@ function selfStoneOf(im,w,h,p){ const k=Math.min(1,380/(h+2*p)), c=selfCv((w+2*p
   g.globalCompositeOperation='saturation'; g.fillStyle='#808080'; g.fillRect(0,0,c.width,c.height); g.globalCompositeOperation='screen'; g.fillStyle='rgb(40,40,40)'; g.fillRect(0,0,c.width,c.height); g.globalCompositeOperation='source-over'; g.fillStyle='rgba(126,122,118,.5)'; g.fillRect(0,0,c.width,c.height); g.globalCompositeOperation='multiply'; g.fillStyle='rgb(200,194,192)'; g.fillRect(0,0,c.width,c.height);
   g.globalCompositeOperation='overlay'; g.globalAlpha=.85; const sw=S.width*.5, sh=S.height*.3; for(let y=0;y<c.height;y+=c.width*sh/sw) g.drawImage(S,S.width*.25,S.height*.62,sw,sh,0,y,c.width,c.width*sh/sw); g.globalAlpha=1; g.globalCompositeOperation='destination-in'; g.drawImage(im,...q); return c; }
 /* къде точно двигателят рисува фигурата */
+/* наклонът, с който двигателят рисува фигурата (отскок, тръпка, ходене, вдигане): очите и кората вървят с нея */
+function selfRot(P,now){ let r=0; if(P.lean){ const L=Math.hypot(P.lean[0],P.lean[1])||1; r+=Math.min(.4,L/cellW()*1.5)*(P.lean[0]/L); } if(P.walking) r+=Math.sin((P.wu||0)*Math.PI)*.05; if(P.lift>.05) r+=Math.sin(now/190)*.05*P.lift; return r; }
 function selfFig(t){ if(!isBB(t)) return null; const e=BBI[t.id], F=BBF[t.id], P=dispPos(t); if(!e||!F||P.x<-9e4||P.pr>.12||P.rot||P.sq) return null; const cw=cellW(), K3=bbK(), fh=bbH(t), hB=cw/1.524*.07*K3, rB=cw*.36*(e.d.b||1); return {x:P.x+(P.lean?P.lean[0]:0),y:P.y+(P.lean?P.lean[1]:0)-K3*(P.hop||0)-(P.lift||0)*tokR0()*.5-hB+rB*.3,fw:fh*e.ar,fh,fx:F.fx,d:e.d,P}; }
 /* каменната кора се лющи на люспи: десет стъпки от една и съща мозайка */
 let selfFlk=null; function selfFlakes(){ if(selfFlk) return selfFlk; const w=72,h=108,R=prng(60217),S=[]; for(let n=0;n<64;n++) S.push([R()*w,R()*h,R()]); const V=new Float32Array(w*h); for(let y=0;y<h;y++) for(let x=0;x<w;x++){ let b=1e9,v=0; for(const s of S){ const d=(x-s[0])**2+(y-s[1])**2; if(d<b){ b=d; v=s[2]; } } V[y*w+x]=.25*(1-y/h)+.75*v; }
   return selfFlk=[...Array(10)].map((_,j)=>{ const c=selfCv(w,h), g=c.getContext('2d'), D=g.createImageData(w,h); for(let n=0;n<w*h;n++) D.data[n*4+3]=V[n]>(j+.5)/10?255:0; g.putImageData(D,0,0); return c; }); }
 const selfCrC={}; function selfDrawCrust(now){ for(const id in selfCrust){ const ms=Date.now()-selfCrust[id], t=MS().tokens.find(q=>q.id===id); if(ms>1150||ms<-50||!t||!selfArt.stone[id]||!tokShown(t)){ delete selfCrust[id]; delete selfCrC[id]; continue; } const G=selfFig(t); if(!G) continue; if(MS().tokens.some(q=>{ if(q===t||!tokShown(q)) return false; const p=dispPos(q); return p.y>G.P.y&&p.y-G.P.y<G.fh*1.2&&Math.abs(p.x-G.P.x)<cellW(); })) continue;
     const k=Math.max(0,(ms-140)/1010), im=selfLit('cr'+id,selfArt.stone[id],lightAt(G.P.x,G.P.y,now),20), j=k>0?Math.min(9,Math.floor(k*10)):-1, o=selfCrC[id]||(selfCrC[id]={c:selfCv(im.width,im.height),j:-2}), c=o.c; if(o.j!==j){ o.j=j; const g=c.getContext('2d'); g.globalCompositeOperation='source-over'; g.clearRect(0,0,c.width,c.height); g.drawImage(im,0,0); if(j>=0){ g.globalCompositeOperation='destination-in'; g.imageSmoothingEnabled=true; g.drawImage(selfFlakes()[j],0,0,c.width,c.height); } }
-    ctx.save(); ctx.globalAlpha=t.hidden?.5:1; ctx.translate(G.x,G.y); ctx.scale(G.fx,1); ctx.drawImage(c,-G.fw*G.d.ax,-G.fh*G.d.ay,G.fw,G.fh); ctx.restore(); } }
+    ctx.save(); ctx.globalAlpha=t.hidden?.5:1; ctx.translate(G.x,G.y); ctx.rotate(selfRot(G.P,now)); ctx.scale(G.fx,1); ctx.drawImage(c,-G.fw*G.d.ax,-G.fh*G.d.ay,G.fw,G.fh); ctx.restore(); } }
 /* около живото копие: жар в пода под краката му (остава да гасне, където е минало), тъмен дим и няколко искри */
 function selfAura(t,P,al,now){ const B=selfSh('brand'), S=selfTn('smoke','44,22,24'), H=selfTn('smoke','255,84,48'); if(!B||!S) return false; const cw=cellW(), n=Date.now(), q=selfBr[t.id]||(selfBr[t.id]=[]), l=q[q.length-1]; if(!l||l.out||Math.hypot(P.x-l.x,P.y-l.y)>cw*.55){ if(l&&!l.out) l.out=n; q.push({x:P.x,y:P.y,t0:n}); if(q.length>9) q.shift(); }
   if(fxOff(P.x,P.y,cw*3)) return true; const h=fxH(P.x*0+selfIdx(t)*97,31), up=(P.hop||0)>2?.3:1; ctx.save(); ctx.globalCompositeOperation='lighter'; blit(selfSoft('255,50,28'),P.x,P.y,cw*.95,(.2+.05*Math.sin(now/520+h))*al*up);
@@ -442,8 +448,8 @@ function selfDrawOver(now){ const f=selfState(); if(!f) return; const cw=cellW()
   /* очите на копията светят и в тъмното */
   if(typeof BBI!=='undefined'&&typeof BBF!=='undefined') MS().tokens.forEach(t=>{ const i=selfIdx(t); if(i<0||!selfOut(t)||!isBB(t)) return; const ey=selfArt.eyes[t.id]; const e=BBI[t.id]; if(!ey||!e||!e.ok) return; const wk=selfWake[i]; if(wk&&Date.now()<wk.t0+SELF_CRACK+SELF_HOLD*.7) return;
     const P=dispPos(t); if(P.x<-9e4||P.pr>.12||P.rot||P.sq||(t.cond&&(t.cond.pit||t.cond.grab))) return; const F=BBF[t.id]; if(!F) return; let X=P.x,Y=P.y; if(P.lean){ X+=P.lean[0]; Y+=P.lean[1]; }
-    const K3=bbK(), fh=bbH(t), fw=fh*e.ar, hB=cw/1.524*.07*K3, rB=cw*.36*(e.d.b||1), up=K3*(P.hop||0)+(P.lift||0)*tokR0()*.5, oy=Y-up-hB+rB*.3; const al=(t.hidden?.5:1)*(.75+.25*Math.sin(now/260+i));
-    ctx.save(); ctx.globalCompositeOperation='lighter'; ey.forEach(([ex,eyy])=>{ const x=X+(ex-e.d.ax)*fw*F.fx, y=oy+(eyy-e.d.ay)*fh, r=Math.max(fh*.03,1.7/cam.s); if(selfEye(x,y,r,al,i,now)) return; const rg=ctx.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,`rgba(255,230,190,${al})`); rg.addColorStop(.28,`rgba(255,64,36,${.85*al})`); rg.addColorStop(1,'rgba(255,40,20,0)'); ctx.fillStyle=rg; ctx.fillRect(x-r,y-r,r*2,r*2); }); ctx.restore(); });
+    const K3=bbK(), fh=bbH(t), fw=fh*e.ar, hB=cw/1.524*.07*K3, rB=cw*.36*(e.d.b||1), up=K3*(P.hop||0)+(P.lift||0)*tokR0()*.5, oy=Y-up-hB+rB*.3; const al=(t.hidden?.5:1)*(.75+.25*Math.sin(now/260+i)), ra=selfRot(P,now), rc=Math.cos(ra), rs=Math.sin(ra);
+    ctx.save(); ctx.globalCompositeOperation='lighter'; ey.forEach(([ex,eyy])=>{ const lx=(ex-e.d.ax)*fw*F.fx, ly=(eyy-e.d.ay)*fh, x=X+lx*rc-ly*rs, y=oy+lx*rs+ly*rc, r=Math.max(fh*.03,1.7/cam.s); if(selfEye(x,y,r,al,i,now)) return; const rg=ctx.createRadialGradient(x,y,0,x,y,r); rg.addColorStop(0,`rgba(255,230,190,${al})`); rg.addColorStop(.28,`rgba(255,64,36,${.85*al})`); rg.addColorStop(1,'rgba(255,40,20,0)'); ctx.fillStyle=rg; ctx.fillRect(x-r,y-r,r*2,r*2); }); ctx.restore(); });
   if(IS_PLAYER) return;
   /* само за Водещия: чия е статуята и прикритието */
   ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`700 ${11/cam.s}px Manrope`; ctx.lineJoin='round';
