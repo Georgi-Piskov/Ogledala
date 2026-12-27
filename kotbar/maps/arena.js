@@ -407,7 +407,7 @@ Object.assign(ANIMD,{
   arena_splash:{ over:(a,k)=>{ const w=a.o.w||60; ctx.save(); for(let i=0;i<3;i++){ const kk=k-i*.16; if(kk<=0||kk>=1) continue; ctx.strokeStyle=`rgba(225,244,255,${.7*(1-kk)})`; ctx.lineWidth=3; ctx.beginPath(); ctx.ellipse(a.x,a.y,w*(.3+1.3*kk),w*(.2+.85*kk),0,0,7); ctx.stroke(); } ctx.restore(); } }
 });
 
-/* ---------- Рисуване: подът ---------- */
+/* ---------- Рисуване: подът. Функциите с 0 накрая са старият вид: рисуват, докато листовете не са дошли; новият е в края на файла ---------- */
 function arenaFloorRect(g){ return [g.x0,g.y0,g.cw*ARENA_COLS,g.ch*ARENA_ROWS]; }
 /* парче от картинка на пода (f) или от основата (f<0) върху същото място в света */
 function arenaBlit(f,x,y,w,h){ const im=f<0?getImg(M.id):arenaFloorImg(f);
@@ -416,7 +416,7 @@ function arenaBlit(f,x,y,w,h){ const im=f<0?getImg(M.id):arenaFloorImg(f);
   if(f<0) return; const g=plateGeom(M); const c0=Math.round((x-g.x0)/g.cw), r0=Math.round((y-g.y0)/g.ch), nc=Math.round(w/g.cw), nr=Math.round(h/g.ch);
   const base={spikes:'#3a3836',lava:'#3a2420',snow:'#dfe6f0',ice:'#a9cfe6'}[ARENA_FLOORS[f].id]; ctx.fillStyle=base; ctx.fillRect(x,y,w,h);
   for(let r=r0;r<r0+nr;r++) for(let c=c0;c<c0+nc;c++){ const ch=arenaRaw(f,c,r); if(!ch||!ARENA_T[ch]) continue; ctx.fillStyle='rgba('+ARENA_T[ch][1]+',.7)'; ctx.fillRect(g.x0+c*g.cw+2,g.y0+r*g.ch+2,g.cw-4,g.ch-4); } }
-function arenaDrawGround(now){ const ms=MS(), ar=ms.arena; if(!ar) return; const g=plateGeom(M); const [fx,fy,fw,fh]=arenaFloorRect(g);
+function arenaDrawGround0(now){ const ms=MS(), ar=ms.arena; if(!ar) return; const g=plateGeom(M); const [fx,fy,fw,fh]=arenaFloorRect(g);
   /* светлината клони към тази на пода */
   { const want=(arenaFlip?arenaFlip.b:ar.floor)>=0?ARENA_FLOORS[arenaFlip?arenaFlip.b:ar.floor].amb:ARENA_AMB0; if(!arenaAmbNow) arenaAmbNow=want.slice(); for(let i=0;i<3;i++) arenaAmbNow[i]+=(want[i]-arenaAmbNow[i])*.04; M.amb=arenaAmbNow.map(v=>Math.round(v)); }
   if(arenaFlip&&now-arenaFlip.t0>arenaFlip.lag*6.2+arenaFlip.dur+450){ arenaShown=arenaFlip.b; arenaFlip=null; arenaTellT=now; arenaShownT=now; }
@@ -453,7 +453,7 @@ function arenaDriftArt(f,g){ const key=Math.round(g.cw*10); if(arenaDriftC&&aren
   pass('rgba(255,255,255,.95)',cw*.2,.46,-cw*.1,-cw*.14,3);       // огряният гръб на гърбицата
   return arenaDriftC={key,c:cv2}; }
 /* живото по пода: лавата диша, димът се носи, ледът проблясва, преспите лежат */
-function arenaLive(now,g,f){ const id=ARENA_FLOORS[f].id; const [fx,fy,fw,fh]=arenaFloorRect(g);
+function arenaLive0(now,g,f){ const id=ARENA_FLOORS[f].id; const [fx,fy,fw,fh]=arenaFloorRect(g);
   if(id==='lava'){ const im=arenaFloorImg(f); if(arenaOk(im)){ const kx=im.naturalWidth/W, ky=im.naturalHeight/H; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.09+.07*Math.sin(now/760); ctx.drawImage(im,fx*kx,fy*ky,fw*kx,fh*ky,fx,fy,fw,fh); ctx.restore(); }
     arenaClusters(f).list.filter(c=>c.ch==='g').forEach((cl,i)=>{ const [x,y]=arenaXY(cl.cx-.5,cl.cy-.5); const pu=.55+.25*Math.sin(now/170+i*2)+.2*Math.sin(now/61+i); ctx.save(); ctx.globalCompositeOperation='lighter'; const gr=ctx.createRadialGradient(x,y,0,x,y,g.cw*1.5); gr.addColorStop(0,`rgba(255,220,130,${.5*pu})`); gr.addColorStop(1,'rgba(255,110,30,0)'); ctx.fillStyle=gr; ctx.fillRect(x-g.cw*1.5,y-g.cw*1.5,g.cw*3,g.cw*3); ctx.restore(); });
     if(FRAME%5===0&&parts.length<900){ const c=Math.floor(Math.random()*ARENA_COLS), r=Math.floor(Math.random()*ARENA_ROWS); if(arenaRaw(f,c,r)==='l'){ const [x,y]=arenaXY(c,r); sparks(x,y,1,'255,160,70',{sp0:.3,sp1:1.2,l0:30,l1:70,dir:-1.57,arc:.7}); } } }
@@ -472,7 +472,7 @@ function arenaHoleArt(f,cl,g){ const key=f+':'+cl.id+':'+Math.round(g.cw*10); le
   pass(t?'rgba(196,232,246,.8)':'rgba(240,244,251,.9)',g.cw*.3,g.cw*.16,1);
   pass(t?'rgb(7,32,50)':'rgb(7,10,20)',g.cw*.16,t?-g.cw*.06:0,3);
   return arenaHoleC[key]={c:cv2,x,y}; }
-function arenaDrawOpen(ms,g,now){ const ar=ms.arena; if(ar.floor<0||!(ar.open||[]).length||arenaFlip) return; const L=arenaClusters(ar.floor).list;
+function arenaDrawOpen0(ms,g,now){ const ar=ms.arena; if(ar.floor<0||!(ar.open||[]).length||arenaFlip) return; const L=arenaClusters(ar.floor).list;
   ar.open.forEach(id=>{ const cl=L.find(c=>c.id===id); if(!cl) return; const ch=cl.ch;
     if(ch!=='c'){ /* пукнатина и тънък лед: едно слято тъмно петно с мек светъл ръб */
       const H=arenaHoleArt(ar.floor,cl,g); ctx.save(); ctx.drawImage(H.c,H.x,H.y);
@@ -495,7 +495,7 @@ function arenaDrawOpen(ms,g,now){ const ar=ms.arena; if(ar.floor<0||!(ar.open||[
       if(!cl.set.has((c+1)+','+r)){ ctx.moveTo(x+g.cw+j(1,4),y); ctx.lineTo(x+g.cw+j(2,4),y+g.ch*.5); ctx.lineTo(x+g.cw+j(3,4),y+g.ch); } });
     ctx.stroke(); ctx.restore(); }); }
 /* издайниците за следващия под: дребни знаци, изведени от неговата маска. Нищо не се надписва. */
-function arenaTells(ar,g,now){ const nf=arenaNextOf(ar); if(nf<0||nf===ar.floor||arenaFlip) return; const k=Math.max(0,Math.min(1,(now-arenaTellT-1500)/4000)); if(k<=0) return; const id=ARENA_FLOORS[nf].id;
+function arenaTells0(ar,g,now){ const nf=arenaNextOf(ar); if(nf<0||nf===ar.floor||arenaFlip) return; const k=Math.max(0,Math.min(1,(now-arenaTellT-1500)/4000)); if(k<=0) return; const id=ARENA_FLOORS[nf].id;
   ctx.save();
   if(id==='lava'){ /* жарава във фугите на големите плочи, там, където ще е лавата */
     ctx.globalCompositeOperation='lighter'; ctx.lineCap='round';
@@ -532,15 +532,15 @@ function arenaDrawUnder(now){ const ms=MS(), ar=ms.arena; if(!ar) return; const 
       arenaClusters(nf).list.filter(c=>c.ch===w).forEach(cl=>{ cl.cells.forEach(q=>{ const [c,r]=keyCR(q); const cs=w==='g'?[[c-1,r-1],[c,r-1],[c+1,r-1],[c-1,r],[c,r],[c+1,r],[c-1,r+1],[c,r+1],[c+1,r+1]]:[[c,r]]; cs.forEach(([a,b])=>{ if(arenaIn(a,b)) ctx.strokeRect(g.x0+a*g.cw+5,g.y0+b*g.ch+5,g.cw-10,g.ch-10); }); }); }); ctx.restore(); } }
   /* котките и вълничките около падналите в морето */
   ms.tokens.forEach(t=>{ if(!tokShown(t)) return; const P=dispPos(t);
-    if(arenaSea(t)){ ctx.save(); for(let i=0;i<2;i++){ const ph=((now/1500+i*.5+arenaHash(Math.round(t.x),i))%1); ctx.strokeStyle=`rgba(225,244,255,${.55*(1-ph)})`; ctx.lineWidth=2.5; ctx.beginPath(); ctx.ellipse(P.x,P.y+g.ch*.15,g.cw*(.35+.5*ph),g.ch*(.2+.3*ph),0,0,7); ctx.stroke(); } ctx.restore(); }
-    if(t.fl){ ctx.save(); ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(P.x+g.cw*.28,P.y+g.ch*.42,g.cw*.34,g.ch*.2,0,0,7); ctx.fill(); ctx.strokeStyle='rgba(235,245,255,.55)'; ctx.lineWidth=2; ctx.setLineDash([5,6]); ctx.beginPath(); ctx.arc(P.x,P.y,g.cw*.56,0,7); ctx.stroke(); ctx.restore(); }
+    if(arenaSea(t)) arenaRipple(P,g,now,t);
+    if(t.fl) arenaFlyMark(P,g,now,t);
     const C=arenaCat(t); if(!C) return;
     /* в 3D изгледа котката е изправена фигура (ядрото я рисува); в плоския — изглед отгоре, обърнат по движението */
     if(!BBS[t.id]) BBS[t.id]={src:C.bb,ax:.5,ay:.97,hm:3,sc:1.25};
     const im=arenaCatImg(t.ak); const dead=arenaDead(t), home=!dead&&arenaHome(ms,t)&&shown>=0, weak=!dead&&arenaWeak(ms,t)&&shown>=0;
     /* накъде гледа: по последното движение; в началото — към героите */
     let F=arenaFace[t.id]; if(!F) F=arenaFace[t.id]={x:P.x,y:P.y,a:Math.PI,to:Math.PI}; const mdx=P.x-F.x, mdy=P.y-F.y; if(Math.hypot(mdx,mdy)>g.cw*.12){ F.to=Math.atan2(mdy,mdx)+Math.PI/2; F.x=P.x; F.y=P.y; } let da=F.to-F.a; while(da>Math.PI) da-=6.283; while(da<-Math.PI) da+=6.283; F.a+=da*.12;
-    if(home){ ctx.save(); ctx.globalCompositeOperation='lighter'; const pu=.6+.4*Math.sin(now/420+t.x); const gr=ctx.createRadialGradient(P.x,P.y,g.cw*.2,P.x,P.y,g.cw*1.7); gr.addColorStop(0,`rgba(${C.glow},${.34*pu})`); gr.addColorStop(1,`rgba(${C.glow},0)`); ctx.fillStyle=gr; ctx.fillRect(P.x-g.cw*1.8,P.y-g.cw*1.8,g.cw*3.6,g.cw*3.6); ctx.restore(); }
+    if(home) arenaHomeGlow(P,g,now,t,C);
     if(isBB(t)||!arenaOk(im)) return;
     const h=g.cw*3.2, w=h*im.naturalWidth/im.naturalHeight; ctx.save(); ctx.translate(P.x,P.y); ctx.rotate(F.a+(dead?.9:0)+Math.sin(now/900+t.x)*.015);
     ctx.globalAlpha=(t.hidden?.45:1)*(dead?.55:1);
@@ -549,7 +549,7 @@ function arenaDrawUnder(now){ const ms=MS(), ar=ms.arena; if(!ar) return; const 
     ctx.drawImage(im,-w/2,-h*.4,w,h);
     if(home){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha*=.16+.08*Math.sin(now/300+t.y); ctx.drawImage(im,-w/2,-h*.4,w,h); }
     ctx.restore(); }); }
-function arenaDrawOver(now){ const ms=MS(), ar=ms.arena; if(!ar) return; const g=plateGeom(M); const shown=arenaFlip?-1:arenaShown; const id=shown>=0?ARENA_FLOORS[shown].id:'';
+function arenaDrawOver0(now){ const ms=MS(), ar=ms.arena; if(!ar) return; const g=plateGeom(M); const shown=arenaFlip?-1:arenaShown; const id=shown>=0?ARENA_FLOORS[shown].id:'';
   /* димът над лавата закрива каквото е в него */
   if(id==='lava'){ ctx.save(); ARENA_SMOKE.forEach((s,i)=>{ const x0=g.x0+s[0]*g.cw, y0=g.y0+s[1]*g.ch, R=s[2]*g.cw; for(let j=0;j<6;j++){ const a=now/(2600+j*340)+j*1.05+i, rr=R*(.25+.3*arenaHash(i,j)); const x=x0+Math.cos(a)*rr, y=y0+Math.sin(a*1.3)*rr*.8, r=R*(.62+.22*Math.sin(now/1300+j)); const gr=ctx.createRadialGradient(x,y,0,x,y,r); const al=IS_PLAYER?.34:.17; gr.addColorStop(0,`rgba(70,66,66,${al})`); gr.addColorStop(.6,`rgba(92,88,88,${al*.6})`); gr.addColorStop(1,'rgba(92,88,88,0)'); ctx.fillStyle=gr; ctx.fillRect(x-r,y-r,r*2,r*2); } }); ctx.restore(); }
   /* снегът: виелица, докато подът е сняг; първи снежинки, когато снегът е следващият */
@@ -645,4 +645,245 @@ registerMap({
       '<div class="card" style="margin-top:12px">'+ARENA_CAT_KEYS.map(arenaCatCard).join('<hr style="border:0;border-top:1px solid rgba(255,255,255,.12);margin:10px 0">')+'</div>'; }
   },
   pend:ARENA_PEND
+});
+
+/* ---------- листовете: новият вид на Арената ----------
+   Всичко живо по пода се рисува от листове: свои (assets/arena_fx_*.webp), копия на общите fx_* на Броренторм и парчета от самите
+   картинки на подовете. Ядрото не дава общите листове на храмовете (fxS връща null), затова тук има свое зареждане; рисува се с
+   fxR/fxC на ядрото. Докато някой лист го няма, неговият ефект се рисува с код, по стария начин (функциите с 0 накрая).
+   Тук няма правила, само вид: нищо не се пази в общото състояние и нищо не се праща. Времената са същите.
+   Листовете ги прави assets/src/fx_arena/arena_fx_make.py. */
+const ARENA_FXN={cold:[4,3],sea:[4,3],spike:[4,1],water:[1,1]}, ARENA_FXC={flame:[9,4],puff:[3,3],mist:[2,3],ring:[2,2],crack:[3,2],stone:[6,4],pit:[2,1]}, ARENA_FXS={};
+let arenaFxQ=0;
+function arenaSh(n){ const e=ARENA_FXS[n]; return e&&e.ok?e:null; }
+function arenaFxAll(){ return Object.keys(ARENA_FXN).concat(Object.keys(ARENA_FXC)); }
+function arenaFxReady(){ return arenaFxAll().every(arenaSh); }
+function arenaFxOk(){ for(let i=0;i<arguments.length;i++) if(!arenaSh(arguments[i])) return false; return true; }
+/* първо идва подложката, после листовете, по два наведнъж. Прекъснато теглене се пробва пак до пет пъти, без да бави следващия лист. */
+function arenaFxLoad(){ const b=getImg('arena'); if(!b.complete||!b.naturalWidth) return; for(let n;arenaFxQ<2&&(n=arenaFxAll().find(n=>!ARENA_FXS[n]));) arenaFxGet(n); }
+function arenaFxGet(n){ const d=ARENA_FXN[n]||ARENA_FXC[n], e=ARENA_FXS[n]={ok:0,n:0,c:d[0],r:d[1],m:[],t:{}}, i=new Image(), src='assets/'+(ARENA_FXN[n]?'arena_fx_':'fx_')+n+'.webp'; let run=1; arenaFxQ++; const next=()=>{ if(run){ run=0; arenaFxQ--; arenaFxLoad(); } };
+  /* пази се като платно: от <img> всяко рисуване е няколко пъти по-скъпо */
+  const done=()=>{ if(i.naturalWidth){ const c=document.createElement('canvas'); c.width=i.naturalWidth; c.height=i.naturalHeight; c.getContext('2d').drawImage(i,0,0); e.im=c; e.w=c.width/d[0]; e.h=c.height/d[1]; e.ok=1; arenaTellC=null; } next(); };
+  i.onload=()=>{ if(i.decode) i.decode().then(done,done); else done(); }; i.onerror=()=>{ next(); if(++e.n<5) setTimeout(()=>{ i.src=src+'?'+e.n; },1500*e.n); }; i.src=src; }
+function arenaCv(w,h){ const c=document.createElement('canvas'); c.width=Math.max(1,Math.ceil(w)); c.height=Math.max(1,Math.ceil(h)); return c; }
+/* оцветено копие на лист: mul — сив лист, умножен по цвета (дим, мъгла, прах); flat — само очертанието му, залято с цвета (тъмните пукнатини стават жар) */
+function arenaTint(n,col,flat){ const e=arenaSh(n); if(!e) return null; const k=(flat?'f':'')+col; let q=e.t[k]; if(!q){ const c=arenaCv(e.im.width,e.im.height), g=c.getContext('2d'); g.drawImage(e.im,0,0); g.globalCompositeOperation=flat?'source-in':'multiply'; g.fillStyle=`rgb(${col})`; g.fillRect(0,0,c.width,c.height); if(!flat){ g.globalCompositeOperation='destination-in'; g.drawImage(e.im,0,0); } q=e.t[k]={ok:1,im:c,w:e.w,h:e.h,c:e.c,m:[]}; } return q; }
+let arenaDarkS=null; function arenaDark(){ return arenaDarkS||(arenaDarkS=mkSprite(96,radial([[0,'rgba(6,6,8,.9)'],[.55,'rgba(6,6,8,.5)'],[1,'rgba(6,6,8,0)']]))); }
+/* клетка от лист върху странично платно */
+function arenaStamp(q,e,i,x,y,w,h,rot,al){ q.save(); q.translate(x,y); if(rot) q.rotate(rot); q.globalAlpha=al; q.drawImage(e.im,(i%e.c)*e.w,Math.floor(i/e.c)*e.h,e.w,e.h,-w/2,-h/2,w,h); q.restore(); }
+/* жив пламък: два съседни кадъра се преливат; трепти като огньовете в другите нива */
+function arenaFlame(e,x,y,h,i,al,now){ const t=now/82+i*7.3, f=Math.floor(t), u=t-f, fl=flickF(i,now*1.2), hh=h*(1.08*fl-.08), w=h*.76*(1.35-.35*fl), ax=.09*Math.sin(now/900+i*2)+.05*Math.sin(now/370+i*3); ctx.transform(i%2?-1:1,0,ax,1,x,y); ctx.globalAlpha=al*(1-u); fxC(e,f%36,-w/2,-hh*.917,w,hh); ctx.globalAlpha=al*u; fxC(e,(f+1)%36,-w/2,-hh*.917,w,hh); ctx.globalAlpha=1; const s=i%2?-1:1; ctx.transform(s,0,-ax*s,1,-x*s+ax*s*y,-y); }
+function arenaFxReset(){ arenaTellC=null; arenaDrift2=null; arenaJoints=null; arenaWreathC=null; arenaStreakC=null; for(const k in arenaHoleC2) delete arenaHoleC2[k]; }
+/* цветът на праха според пода, върху който пада плочата */
+const ARENA_DUST={'-1':'196,190,178',spikes:'150,144,136',lava:'96,74,62',snow:'240,244,250',ice:'214,232,244'};
+
+/* --- подът: вълната на смяната. Плочата се вдига, под нея зее шахтата, вижда се дебелината ѝ, а като легне, вдига прах. Времето е същото. --- */
+let arenaWellS=null; function arenaWell(){ return arenaWellS||(arenaWellS=mkSprite(64,(q,n)=>{ q.fillStyle='#05070a'; q.fillRect(0,0,n,n); const a=q.createLinearGradient(0,0,n*.5,n*.45); a.addColorStop(0,'rgba(92,104,118,.55)'); a.addColorStop(1,'rgba(92,104,118,0)'); q.fillStyle=a; q.fillRect(0,0,n,n); const b=q.createLinearGradient(n,n,n*.55,n*.6); b.addColorStop(0,'rgba(0,0,0,.8)'); b.addColorStop(1,'rgba(0,0,0,0)'); q.fillStyle=b; q.fillRect(0,0,n,n); })); }
+function arenaDrawGround(now){ arenaFxLoad(); const F=arenaFlip, ms=MS(), ar=ms.arena; if(!ar) return; if(!F||!arenaFxOk('puff')||now-F.t0>F.lag*6.2+F.dur+450) return arenaDrawGround0(now);
+  const g=plateGeom(M);
+  /* светлината клони към тази на пода (както в стария вид) */
+  { const want=F.b>=0?ARENA_FLOORS[F.b].amb:ARENA_AMB0; if(!arenaAmbNow) arenaAmbNow=want.slice(); for(let i=0;i<3;i++) arenaAmbNow[i]+=(want[i]-arenaAmbNow[i])*.04; M.amb=arenaAmbNow.map(v=>Math.round(v)); }
+  { const nx=arenaNextOf(ar); if(nx!==arenaNextSeen){ arenaNextSeen=nx; arenaTellT=now; } }
+  const el=now-F.t0, sw=g.cw*3, sh=g.ch*3, dust=arenaTint('puff',ARENA_DUST[F.b>=0?ARENA_FLOORS[F.b].id:'-1']), land=[];
+  for(let j=0;j<ARENA_ROWS/3;j++) for(let i=0;i<ARENA_COLS/3;i++){ const d=Math.hypot(i-3.5,j-4.5), p=(el-d*F.lag)/F.dur, x=g.x0+i*sw, y=g.y0+j*sh;
+    if(p<=0){ if(F.a>=0) arenaBlit(F.a,x,y,sw,sh); continue; }
+    if(p>=1){ if(F.b>=0) arenaBlit(F.b,x,y,sw,sh); const q=(el-d*F.lag-F.dur)/520; if(q<1) land.push([x,y,q,i*7+j]); continue; }
+    const ang=p*Math.PI, sx=Math.abs(Math.cos(ang)), up=Math.sin(ang), src=p<.5?F.a:F.b, cx=x+sw/2, cy=y+sh/2;
+    ctx.drawImage(arenaWell(),x,y,sw,sh);                                                 // шахтата под плочата
+    ctx.globalAlpha=.6*up; ctx.drawImage(arenaDark(),x+sw*.02,y+sh*.1,sw*1.06,sh*1.06); ctx.globalAlpha=1;      // сянката на вдигнатата плоча
+    ctx.save(); ctx.translate(cx,cy-up*g.ch*.14); const k=1+.07*up; ctx.scale(Math.max(.03,sx)*k,k); ctx.translate(-cx,-cy);
+    arenaBlit(src,x,y,sw,sh); ctx.fillStyle=`rgba(${p<.5?'0,0,0':'255,250,235'},${p<.5?.6*(1-sx):.22*(1-sx)})`; ctx.fillRect(x,y,sw,sh);
+    /* ръбът на плочата: тъмна фуга и огрян кант горе и вляво, вместо бяла рамка */
+    ctx.strokeStyle=`rgba(10,9,8,${.55*up})`; ctx.lineWidth=2.4; ctx.strokeRect(x+1.2,y+1.2,sw-2.4,sh-2.4); ctx.strokeStyle=`rgba(255,238,210,${.4*up})`; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x+3,y+sh-3); ctx.lineTo(x+3,y+3); ctx.lineTo(x+sw-3,y+3); ctx.stroke(); ctx.restore();
+    /* на ръб се вижда дебелината ѝ */
+    if(sx<.42){ const t=1-sx/.42, bw=sw*.075*t, by=y-up*g.ch*.14-sh*.035, lg=ctx.createLinearGradient(cx-bw/2,0,cx+bw/2,0); lg.addColorStop(0,'rgba(132,124,112,1)'); lg.addColorStop(.45,'rgba(88,82,76,1)'); lg.addColorStop(1,'rgba(34,31,30,1)'); ctx.globalAlpha=Math.min(1,t*1.6); ctx.fillStyle=lg; ctx.fillRect(cx-bw/2,by,bw,sh*1.07); ctx.globalAlpha=1; } }
+  /* прахът, който плочата вдига, като легне */
+  if(dust) land.forEach(([x,y,q,h])=>{ const n=vw<700?1:2; for(let s=0;s<n;s++){ const px=x+sw*(s?.86:.14), py=y+sh*(.3+.4*arenaHash(h,s)), w=sw*(.42+.6*q); fxR(dust,3+(h+s)%3,px,py,w,w,0,.42*(1-q)*Math.min(1,q*8)); } });
+  /* колоните не се обръщат с плочите: над вълната стоят тези от основната картинка */
+  const pim=arenaPilImg(); if(arenaOk(pim)){ const tot=F.lag*6.2+F.dur; ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,(tot+450-el)/350)); ctx.drawImage(pim,0,0,W,H); ctx.restore(); } }
+
+/* --- живото по пода --- */
+/* преспите: рисувани купчини от листа, една върху друга, върху светло тяло, със синя сянка отдолу и вдясно; веднъж, върху отделно платно */
+let arenaDrift2=null; function arenaDriftArt2(f,g,e){ const key=Math.round(g.cw*10); if(arenaDrift2&&arenaDrift2.key===key) return arenaDrift2; const k=.5, cw=g.cw*k, ch=g.ch*k, w=cw*ARENA_COLS, h=ch*ARENA_ROWS, L=[], cells=[];
+  for(let r=0;r<ARENA_ROWS;r++) for(let a=0;a<ARENA_COLS;a++){ if(arenaRaw(f,a,r)!=='r'||arenaPillar(a,r)>=0) continue; cells.push(a+','+r); const s=cw*(2.3+.6*arenaHash(a+3,r*13)); L.push([arenaHash(a*31,r*17),(a+.5+(arenaHash(a*7,r*3)-.5)*.34)*cw,(r+.5+(arenaHash(a*5,r*11)-.5)*.34)*ch,s,s*e.h/e.w*.95,8+Math.floor(arenaHash(a*17,r+9)*4)%4,(arenaHash(a+1,r*7)-.5)*.7]); }
+  L.sort((a,b)=>a[0]-b[0]); const cl={cells,set:new Set(cells)}, g2={x0:0,y0:0,cw,ch}, c=arenaCv(w,h), q=c.getContext('2d');
+  arenaBlob(q,cl,g2,0,0,'rgba(58,84,142,.4)',cw*.55,cw*.12,1,cw*.26,cw*.32,cw,1);          // сянката
+  arenaBlob(q,cl,g2,0,0,'rgb(226,234,246)',cw*.3,-cw*.08,2,0,0,cw*.9,1);                    // тялото под купчините
+  L.forEach(d=>arenaStamp(q,e,d[5],d[1],d[2],d[3],d[4],d[6],1));
+  return arenaDrift2={key,c,k,R:arenaRects(cells.map(keyCR),2)}; }
+function arenaLive(now,g,f){ const id=ARENA_FLOORS[f].id; const [fx,fy,fw,fh]=arenaFloorRect(g);
+  if(id==='lava'){ const e=arenaSh('flame'); if(!e) return arenaLive0(now,g,f);
+    const im=arenaFloorImg(f); if(arenaOk(im)){ const kx=im.naturalWidth/W, ky=im.naturalHeight/H; ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.09+.07*Math.sin(now/760); ctx.drawImage(im,fx*kx,fy*ky,fw*kx,fh*ky,fx,fy,fw,fh); ctx.restore(); }
+    /* отворите на гейзерите: жив пламък върху нарисувания */
+    ctx.save(); ctx.globalCompositeOperation='lighter'; arenaClusters(f).list.filter(c=>c.ch==='g').forEach((cl,i)=>{ const [x,y]=arenaXY(cl.cx-.5,cl.cy-.5); if(fxOff(x,y,g.cw*2)) return; const b=flickF(i+2,now); blit(SPR.fglow,x,y-g.cw*.1,g.cw*1.5*b,.7*b); arenaFlame(e,x,y+g.cw*.34,g.cw*1.2,i,.85,now); }); ctx.restore();
+    if(FRAME%5===0&&parts.length<900){ const c=Math.floor(Math.random()*ARENA_COLS), r=Math.floor(Math.random()*ARENA_ROWS); if(arenaRaw(f,c,r)==='l'){ const [x,y]=arenaXY(c,r); sparks(x,y,1,'255,160,70',{sp0:.3,sp1:1.2,l0:30,l1:70,dir:-1.57,arc:.7}); } } }
+  else if(id==='snow'){ const e=arenaSh('cold'); if(!e) return arenaLive0(now,g,f); arenaDrawRects(arenaDriftArt2(f,g,e),g,Math.max(0,Math.min(1,(now-arenaShownT)/900))); }
+  else if(id==='ice'){ const e=arenaSh('sea'); if(!e) return arenaLive0(now,g,f); ctx.save(); ctx.globalCompositeOperation='lighter'; /* блясъкът по леда: същите места и мигове */
+    for(let i=0;i<14;i++){ const ph=((now/2600+arenaHash(i,3))%1); const c=Math.floor(arenaHash(i,Math.floor(now/2600+arenaHash(i,3)))*ARENA_COLS), r=Math.floor(arenaHash(i+40,Math.floor(now/2600+arenaHash(i,3)))*ARENA_ROWS); if(arenaRaw(f,c,r)!=='i') continue; const [x,y]=arenaXY(c,r); const s=g.cw*1.9; if(fxOff(x,y,s)) continue; fxR(e,4+i%4,x,y,s,s*e.h/e.w,0,Math.sin(ph*Math.PI)); }
+    ctx.restore(); }
+  else arenaLive0(now,g,f); }
+
+/* --- отворените късове --- */
+/* слято петно по клетките на късa: рисува се само сянката (самите фигури са извън платното) — размит ръб без ctx.filter */
+function arenaBlob(q,cl,g,x,y,col,blur,grow,n,dx,dy,lw,fill){ const OFF=20000; q.save(); q.shadowColor=col; q.shadowBlur=blur; q.shadowOffsetX=OFF+(dx||0); q.shadowOffsetY=dy||0; q.fillStyle='#000'; q.strokeStyle='#000'; q.lineCap='round'; q.lineJoin='round'; q.lineWidth=Math.max(1,lw+2*grow);
+  for(let i=0;i<n;i++){ if(fill) cl.cells.forEach(k=>{ const [c,r]=keyCR(k); q.fillRect(g.x0+c*g.cw-x-grow-OFF,g.y0+r*g.ch-y-grow,g.cw+2*grow,g.ch+2*grow); });
+    q.beginPath(); cl.cells.forEach(k=>{ const [c,r]=keyCR(k); const cx=g.x0+(c+.5)*g.cw-x-OFF, cy=g.y0+(r+.5)*g.ch-y; q.moveTo(cx,cy); q.lineTo(cx+.01,cy); [[1,0],[0,1],[1,1],[-1,1]].forEach(d=>{ if(cl.set.has((c+d[0])+','+(r+d[1]))){ q.moveTo(cx,cy); q.lineTo(cx+d[0]*g.cw,cy+d[1]*g.ch); } }); }); q.stroke(); } q.restore(); }
+const arenaHoleC2={};
+function arenaHoleArt2(f,cl,g){ const key=f+':'+cl.id+':'+Math.round(g.cw*10); let h=arenaHoleC2[key]; if(h) return h;
+  let c0=99,c1=-1,r0=99,r1=-1; cl.cells.forEach(q=>{ const [c,r]=keyCR(q); c0=Math.min(c0,c); c1=Math.max(c1,c); r0=Math.min(r0,r); r1=Math.max(r1,r); });
+  const m=g.cw*.9, x=g.x0+c0*g.cw-m, y=g.y0+r0*g.ch-m, cw2=(c1-c0+1)*g.cw+2*m, ch2=(r1-r0+1)*g.ch+2*m, cv2=arenaCv(cw2,ch2), q=cv2.getContext('2d'), t=cl.ch==='t', lw=g.cw*(t?.9:.62), cold=arenaSh('cold');
+  if(t){ /* тънкият лед: скрежен ръб, стена от лед горе и вляво, тъмна вода от картината на морето */
+    arenaBlob(q,cl,g,x,y,'rgba(214,240,250,.9)',g.cw*.3,g.cw*.13,1,0,0,g.cw,0);
+    arenaBlob(q,cl,g,x,y,'rgb(150,200,226)',g.cw*.1,0,2,0,0,g.cw,0);
+    const c3=arenaCv(cw2,ch2), q3=c3.getContext('2d'), wt=arenaSh('water'); arenaBlob(q3,cl,g,x,y,'rgb(0,0,0)',g.cw*.12,-g.cw*.07,3,g.cw*.05,g.cw*.07,g.cw,0);
+    q3.globalCompositeOperation='source-in'; q3.fillStyle=q3.createPattern(wt.im,'repeat'); q3.translate(-(x%wt.im.width),-(y%wt.im.height)); q3.fillRect(0,0,cw2+wt.im.width,ch2+wt.im.height); q.drawImage(c3,0,0); }
+  else { /* пукнатината: снежна устна със скреж по ръба, синя ледена стена от едната страна, тъмно дъно; вътре — буци сняг, които са се свлекли */
+    const frost=(d,s,al,lo,hi,row)=>cl.cells.forEach(k=>{ const [c,r]=keyCR(k), u=arenaHash(c*5,r*9), sgn=u>.5?1:-1; if(u<lo||u>hi) return; arenaStamp(q,cold,row+Math.floor(u*8)%4,g.x0+(c+.5)*g.cw-x+sgn*g.cw*d,g.y0+(r+.5)*g.ch-y-sgn*g.cw*d*.7,g.cw*s,g.cw*s*(row===4?cold.h/cold.w:.9),u*6.28,al); });
+    arenaBlob(q,cl,g,x,y,'rgba(244,248,253,.95)',g.cw*.3,g.cw*.16,1,0,0,lw,0);
+    frost(.62,1.5,.75,0,1,4);
+    arenaBlob(q,cl,g,x,y,'rgb(104,142,190)',g.cw*.12,0,2,0,0,lw,0);
+    arenaBlob(q,cl,g,x,y,'rgb(8,13,30)',g.cw*.13,-g.cw*.1,3,g.cw*.05,g.cw*.07,lw,0);
+    frost(.2,.5,.95,.3,.75,8);
+    /* краищата ѝ се разцепват нататък в снега */
+    const cr=arenaTint('crack','26,42,84',1); if(cr&&cl.cells.length>1){ const P=cl.cells.map(keyCR); let A=P[0], B=P[1], best=-1; P.forEach(a=>P.forEach(b=>{ const d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(d>best){ best=d; A=a; B=b; } })); [[A,B],[B,A]].forEach(([a,b],i)=>{ const an=Math.atan2(a[1]-b[1],a[0]-b[0]); arenaStamp(q,cr,(a[0]+a[1]*3+i)%6,g.x0+(a[0]+.5)*g.cw-x+Math.cos(an)*g.cw*.7,g.y0+(a[1]+.5)*g.ch-y+Math.sin(an)*g.cw*.7,g.cw*2,g.cw*2*cr.h/cr.w,an,.75); }); } }
+  return arenaHoleC2[key]={c:cv2,x,y}; }
+function arenaDrawOpen(ms,g,now){ const ar=ms.arena; if(ar.floor<0||!(ar.open||[]).length||arenaFlip) return; const im=arenaFloorImg(ar.floor);
+  if(!arenaFxOk('cold','water','sea','stone')||!arenaOk(im)) return arenaDrawOpen0(ms,g,now);
+  const L=arenaClusters(ar.floor).list, sea=arenaSh('sea'), cold=arenaSh('cold');
+  ar.open.forEach(id=>{ const cl=L.find(c=>c.id===id); if(!cl) return; const ch=cl.ch;
+    if(ch==='c'){ /* пропадналата плоча: нарисуваната яма от същата картинка, пренесена на мястото на плочата; по ръба — откъртени камъчета */
+      let c0=99,c1=-1,r0=99,r1=-1; cl.cells.forEach(q=>{ const [c,r]=keyCR(q); c0=Math.min(c0,c); c1=Math.max(c1,c); r0=Math.min(r0,r); r1=Math.max(r1,r); });
+      const P=L.filter(c=>c.ch==='p'&&c.cells.length===9); if(!P.length){ return; } const src=P[Math.floor(arenaHash(c0*3+1,r0*5+2)*P.length)%P.length]; let pc=99,pr=99; src.cells.forEach(q=>{ const [c,r]=keyCR(q); pc=Math.min(pc,c); pr=Math.min(pr,r); });
+      const nc=c1-c0+1, nr=r1-r0+1, kx=im.naturalWidth/W, ky=im.naturalHeight/H, dx=g.x0+c0*g.cw, dy=g.y0+r0*g.ch; if(fxOff(dx+nc*g.cw/2,dy+nr*g.ch/2,g.cw*3)) return;
+      /* ямата и камъчетата не мърдат: изпичат се веднъж (и от платно, не от <img>) и после са едно рисуване */
+      const key='c:'+ar.floor+':'+cl.id+':'+Math.round(g.cw*10); let A=arenaHoleC2[key];
+      if(!A){ const mg=g.cw*.7, cv2=arenaCv(nc*g.cw+2*mg,nr*g.ch+2*mg), q=cv2.getContext('2d'); q.drawImage(im,(g.x0+pc*g.cw)*kx,(g.y0+pr*g.ch)*ky,nc*g.cw*kx,nr*g.ch*ky,mg,mg,nc*g.cw,nr*g.ch);
+        const e=arenaTint('stone','156,150,144'); for(let i=0;i<8;i++){ const u=arenaHash(c0*7+i,r0*3+1), v=arenaHash(c0+i*3,r0*11), side=i%4, s=g.cw*(.2+.16*v), o=g.cw*(.1+.2*v); const x=side<2?mg+u*nc*g.cw:(side===2?mg-o:mg+nc*g.cw+o), y=side<2?(side?mg+nr*g.ch+o:mg-o):mg+u*nr*g.ch; arenaStamp(q,e,Math.floor(v*24)%24,x,y,s,s,u*6.28,.95); }
+        A=arenaHoleC2[key]={c:cv2,x:dx-mg,y:dy-mg}; }
+      ctx.drawImage(A.c,A.x,A.y);
+      return; }
+    const A=arenaHoleArt2(ar.floor,cl,g); if(fxOff(A.x+A.c.width/2,A.y+A.c.height/2,Math.max(A.c.width,A.c.height))) return; ctx.drawImage(A.c,A.x,A.y);
+    if(ch==='t'){ ctx.save(); ctx.globalCompositeOperation='lighter'; /* водата диша: бавни кръгове */
+      cl.cells.forEach(q=>{ const [c,r]=keyCR(q); if((c+r)%2) return; const [x,y]=arenaXY(c,r), ph=((now/3400+arenaHash(c*7,r))%1), w=g.cw*(.5+1.0*ph); fxR(sea,8+(c+r)%4,x,y,w,w*sea.h/sea.w,0,.34*Math.sin(ph*Math.PI)); });
+      ctx.restore(); /* плаващи късове лед: същите места и същото полюшване */
+      cl.cells.forEach(q=>{ const [c,r]=keyCR(q); if(arenaHash(c*13,r*17)<.45) return; const [x0,y0]=arenaXY(c,r); const a0=arenaHash(c,r*3)*6.28+now/5200, x=x0+Math.cos(now/2300+c)*g.cw*.1, y=y0+Math.sin(now/2700+r)*g.ch*.1, s=g.cw*(.46+.34*arenaHash(c*2,r*2)); fxR(cold,Math.floor(arenaHash(c*5,r*9)*4)%4,x,y,s,s*cold.h/cold.w,a0,.97); }); } }); }
+
+/* --- издайниците за следващия под: същите места, но нарисувани. Нищо не се надписва. --- */
+let arenaTellC=null;
+/* Всичко, което не мърда, се рисува веднъж върху странично платно и после е едно рисуване на кадър вместо десетки завъртени картинки
+   (без видеокарта всяко завъртяно рисуване е скъпо). Рисуват се само правоъгълниците, в които има нещо: клетките + поле m, слети, където се застъпват. */
+function arenaRects(cells,m,extra){ const rows={}, B={}, R=[]; cells.forEach(([c,r])=>{ (rows[r]=rows[r]||[]).push(c); });
+  /* съседни клетки в ред → ивица; еднакви ивици в съседни редове → блок */
+  for(const r in rows){ const a=rows[r].sort((x,y)=>x-y); let s0=a[0], p=a[0]; for(let i=1;i<=a.length;i++){ if(i<a.length&&a[i]===p+1){ p=a[i]; continue; } (B[s0+','+p]=B[s0+','+p]||[]).push(+r); s0=p=a[i]; } }
+  for(const kx in B){ const cc=kx.split(',').map(Number), rr=B[kx].sort((x,y)=>x-y); let r0=rr[0], p=rr[0]; for(let i=1;i<=rr.length;i++){ if(i<rr.length&&rr[i]===p+1){ p=rr[i]; continue; } R.push([cc[0]-m,r0-m,cc[1]+1+m,p+1+m]); r0=p=rr[i]; } }
+  (extra||[]).forEach(x=>R.push(x.slice())); R.forEach(x=>{ x[0]=Math.max(0,x[0]); x[1]=Math.max(0,x[1]); x[2]=Math.min(ARENA_COLS,x[2]); x[3]=Math.min(ARENA_ROWS,x[3]); });
+  for(let ch=true;ch;){ ch=false; for(let i=0;i<R.length&&!ch;i++) for(let j=i+1;j<R.length;j++){ const a=R[i], b=R[j]; if(a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]){ R[i]=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]; R.splice(j,1); ch=true; break; } } }
+  return R.filter(x=>x[2]>x[0]&&x[3]>x[1]); }
+function arenaDrawRects(A,g,al){ if(al<=.004) return; const cw=g.cw*A.k, ch=g.ch*A.k, ga=ctx.globalAlpha; ctx.globalAlpha=al<1?al:1;
+  A.R.forEach(a=>{ const x=g.x0+a[0]*g.cw, y=g.y0+a[1]*g.ch, w=(a[2]-a[0])*g.cw, h=(a[3]-a[1])*g.ch; if(fxOff(x+w/2,y+h/2,Math.max(w,h)*.75)) return; ctx.drawImage(A.c,a[0]*cw,a[1]*ch,(a[2]-a[0])*cw,(a[3]-a[1])*ch,x,y,w,h); }); ctx.globalAlpha=ga; }
+let arenaJoints=null;
+function arenaJointList(nf){ if(!arenaJoints||arenaJoints.nf!==nf){ const L=[]; for(let j=0;j<=ARENA_ROWS/3;j++) for(let i=0;i<=ARENA_COLS/3;i++){ let n=0; for(let a=-2;a<2;a++) for(let b=-2;b<2;b++) if(arenaRaw(nf,i*3+a,j*3+b)==='l') n++; if(n>=7&&arenaPillar(i*3,j*3)<0&&arenaPillar(i*3-1,j*3-1)<0) L.push([i,j]); } arenaJoints={nf,L}; } return arenaJoints.L; }
+function arenaTellArt(nf,g){ const key=nf+':'+Math.round(g.cw*10); if(arenaTellC&&arenaTellC.key===key) return arenaTellC; const id=ARENA_FLOORS[nf].id, k=.5, cw=g.cw*k, ch=g.ch*k, c=arenaCv(cw*ARENA_COLS,ch*ARENA_ROWS), q=c.getContext('2d'), U=[], X=[]; let m=1;
+  const each=(t,fn)=>{ for(let r=0;r<ARENA_ROWS;r++) for(let a=0;a<ARENA_COLS;a++){ if(arenaRaw(nf,a,r)!==t||arenaPillar(a,r)>=0) continue; U.push([a,r]); fn(a,r,(a+.5)*cw,(r+.5)*ch); } };
+  if(id==='spikes'){ /* дупчици, откъдето ще излязат шиповете; косъм пукнатина по плочата, която ще пропадне */
+    const pit=arenaSh('pit'), cr=arenaSh('crack'), c2=arenaCv(cw*ARENA_COLS,ch*ARENA_ROWS), q2=c2.getContext('2d'); m=0; each('s',(a,r)=>{ for(let i=0;i<3;i++){ const qx=(a+.18+.64*arenaHash(a*3+i,r*7))*cw, qy=(r+.18+.64*arenaHash(a*11,r*3+i))*ch, s=cw*(.2+.07*arenaHash(a+i,r)); arenaStamp(q,pit,1,qx,qy,s,s*pit.h/pit.w,0,.75); } });
+    arenaClusters(nf).list.filter(o=>o.ch==='c').forEach(cl=>{ const u=arenaHash(Math.round(cl.cx*9),Math.round(cl.cy*9)); arenaStamp(q2,cr,3+Math.floor(u*3)%3,cl.cx*cw,cl.cy*ch,cw*3.1,cw*3.1*cr.h/cr.w,u*6.28,.5); X.push([cl.cx-2.3,cl.cy-2.3,cl.cx+2.3,cl.cy+2.3]); });
+    return arenaTellC={key,c,k,R:arenaRects(U,0),more:{c:c2,k,R:arenaRects([],0,X)}}; }
+  else if(id==='snow'){ /* скреж там, където ще натрупат преспите: по една клонка на клетка, почти без застъпване — тънък скреж, не пелена */
+    const e=arenaSh('cold'); each('r',(a,r,x,y)=>{ const u=arenaHash(a*3,r*7); arenaStamp(q,e,4+Math.floor(u*4)%4,x,y,cw*1.75,cw*1.75*e.h/e.w,u*6.28,.3); }); }
+  else if(id==='ice'){ /* тъмна влага там, където ледът ще е тънък */
+    const e=arenaTint('puff','16,46,90'); m=1.5; each('t',(a,r,x,y)=>{ const u=arenaHash(a*3,r*7); arenaStamp(q,e,3+Math.floor(u*3)%3,x,y,cw*2.2,cw*2.2,u*6.28,.15); }); }
+  return arenaTellC={key,c,k,R:arenaRects(U,m,X)}; }
+/* жаравата във фугите: двата слоя на пукнатината (жар и нажежена сърцевина), изпечени в един лист — едно рисуване на фуга, без завъртане (само огледално) */
+function arenaJointSpr(){ const E=arenaSh('crack'), e=arenaTint('crack','255,120,38',1), e2=arenaTint('crack','255,214,150',1); if(!E||!e||!e2) return null; let q=E.t.joint;
+  if(!q){ const c=arenaCv(E.im.width,E.im.height), g=c.getContext('2d'); g.globalAlpha=.62; g.drawImage(e.im,0,0); g.globalCompositeOperation='lighter'; g.globalAlpha=.3; for(let i=0;i<E.c*E.r;i++){ const x=(i%E.c)*E.w, y=Math.floor(i/E.c)*E.h; g.drawImage(e2.im,x,y,E.w,E.h,x+E.w*.19,y+E.h*.19,E.w*.62,E.h*.62); } q=E.t.joint={ok:1,im:c,w:E.w,h:E.h,c:E.c,m:[]}; } return q; }
+/* скреж по колоните: венец и ледени пера около всяка — по една изпечена картинка на колона */
+let arenaWreathC=null;
+function arenaWreath(g){ const key=Math.round(g.cw*10); if(arenaWreathC&&arenaWreathC.key===key) return arenaWreathC.L; const rg=arenaTint('ring','220,242,255'), cold=arenaSh('cold'), R=g.cw*1.62, D=g.cw*3;
+  const L=ARENA_PIL.map((p,i)=>{ const c=arenaCv(D*2,D*2), q=c.getContext('2d'); arenaStamp(q,rg,i%4,D,D,R*2.45,R*2.45,i*1.1,.5);
+    for(let j=0;j<6;j++){ const a=arenaHash(i*13+j,5)*6.283, rr=R*(.92+.2*arenaHash(i,j*7)); arenaStamp(q,cold,4+(i+j)%4,D+Math.cos(a)*rr,D+Math.sin(a)*rr,g.cw*1.3,g.cw*1.3*cold.h/cold.w,a+1.57,.62); } return c; });
+  arenaWreathC={key,L}; return L; }
+function arenaTells(ar,g,now){ const nf=arenaNextOf(ar); if(nf<0||nf===ar.floor||arenaFlip) return; if(!arenaFxOk('crack','puff','pit','cold','ring','sea')) return arenaTells0(ar,g,now);
+  const k=Math.max(0,Math.min(1,(now-arenaTellT-1500)/4000)); if(k<=0) return; const id=ARENA_FLOORS[nf].id;
+  ctx.save();
+  if(id!=='lava'){ const T=arenaTellArt(nf,g); arenaDrawRects(T,g,k); if(T.more) arenaDrawRects(T.more,g,k); }
+  if(id==='lava'){ /* жарава във фугите на големите плочи, там, където ще е лавата: диша цялата, тук-там някоя фуга припламва по-силно. Над отворите се вдига пара. */
+    const J=arenaJointSpr(), e2=arenaTint('crack','255,214,150',1), base=k*(.6+.2*Math.sin(now/420)), s=g.cw*2.5, sh=s*J.h/J.w;
+    arenaJointList(nf).forEach(([i,j])=>{ const x=g.x0+i*3*g.cw, y=g.y0+j*3*g.ch; if(fxOff(x,y,g.cw*2)) return; const u=arenaHash(i,j), sx=u<.5?-1:1, sy=(u*4)%2<1?-1:1, h=(i*5+j*3)%6, grp=(i*7+j*13)%3, fl=Math.sin(now/(330+grp*90)+grp*2.1+i);
+      ctx.transform(sx,0,0,sy,x,y); ctx.globalAlpha=base; fxC(J,h,-s/2,-sh/2,s,sh); if(fl>.72){ ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=.5*k*(fl-.72)/.28; fxC(e2,h,-s*.31,-sh*.31,s*.62,sh*.62); ctx.globalCompositeOperation='source-over'; } ctx.transform(sx,0,0,sy,-sx*x,-sy*y); });
+    ctx.globalAlpha=1; const st=arenaTint('puff','232,230,226');
+    arenaClusters(nf).list.filter(c=>c.ch==='g').forEach((cl,i)=>{ const [x,y]=arenaXY(cl.cx-.5,cl.cy-.5); if(fxOff(x,y,g.cw*3)) return; for(let j=0;j<3;j++){ const ph=((now/2400+j/3+i*.17)%1), w=g.cw*(.7+1.1*ph); fxR(st,6+(i+j)%3,x+Math.sin(ph*5+j)*g.cw*.12,y-ph*g.ch*.9,w,w,0,.3*k*Math.sin(ph*Math.PI)); } }); }
+  else if(id==='ice'){ /* скреж по колоните: венец от ледени пера, които припламват */
+    const WR=arenaWreath(g), sea=arenaSh('sea'), D=g.cw*3;
+    ARENA_PIL.forEach((p,i)=>{ const x=g.x0+p[0]*g.cw, y=g.y0+(p[1]-.35)*g.ch, R=g.cw*1.62; if(fxOff(x,y,R*1.9)) return; ctx.globalAlpha=k; ctx.drawImage(WR[i],x-D,y-D,D*2,D*2); ctx.globalAlpha=1;
+      ctx.globalCompositeOperation='lighter'; for(let j=0;j<2;j++){ const a=arenaHash(i*7+j,9)*6.283, tw=.5+.5*Math.sin(now/500+j*1.7+i); fxR(sea,4+(i+j)%4,x+Math.cos(a)*R,y+Math.sin(a)*R,g.cw*1.5,g.cw*1.5*sea.h/sea.w,0,.7*k*tw); } ctx.globalCompositeOperation='source-over'; }); }
+  ctx.restore(); }
+
+/* --- около пулчетата: вълнички в морето, знак за летене, сияние на котката у дома си --- */
+function arenaRipple(P,g,now,t){ const e=arenaSh('sea'); if(!e){ ctx.save(); for(let i=0;i<2;i++){ const ph=((now/1500+i*.5+arenaHash(Math.round(t.x),i))%1); ctx.strokeStyle=`rgba(225,244,255,${.55*(1-ph)})`; ctx.lineWidth=2.5; ctx.beginPath(); ctx.ellipse(P.x,P.y+g.ch*.15,g.cw*(.35+.5*ph),g.ch*(.2+.3*ph),0,0,7); ctx.stroke(); } ctx.restore(); return; }
+  ctx.save(); ctx.globalCompositeOperation='lighter'; for(let i=0;i<2;i++){ const ph=((now/1500+i*.5+arenaHash(Math.round(t.x),i))%1); const al=Math.min(1,1.6*(1-ph))*Math.min(1,ph*6), w=g.cw*(.35+.5*ph)*3, h=g.ch*(.2+.3*ph)*3, j=(i+Math.round(t.x))%4; fxR(e,8+j,P.x,P.y+g.ch*.15,w,h,0,al); fxR(e,8+(j+2)%4,P.x,P.y+g.ch*.15,w*.8,h*.8,3.1416,al*.8); } ctx.restore(); }
+function arenaFlyMark(P,g,now,t){ const e=arenaTint('ring','232,244,255'); if(!e){ ctx.save(); ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(P.x+g.cw*.28,P.y+g.ch*.42,g.cw*.34,g.ch*.2,0,0,7); ctx.fill(); ctx.strokeStyle='rgba(235,245,255,.55)'; ctx.lineWidth=2; ctx.setLineDash([5,6]); ctx.beginPath(); ctx.arc(P.x,P.y,g.cw*.56,0,7); ctx.stroke(); ctx.restore(); return; }
+  /* сянката остава долу на пода, а около летящия се вие въздух */
+  ctx.globalAlpha=.5; ctx.drawImage(arenaDark(),P.x+g.cw*.28-g.cw*.5,P.y+g.ch*.42-g.ch*.3,g.cw,g.ch*.6); ctx.globalAlpha=1; fxR(e,Math.round(t.x)%4,P.x,P.y,g.cw*1.42,g.cw*1.42,now/2600,.5+.1*Math.sin(now/700)); }
+function arenaHomeGlow(P,g,now,t,C){ const e=arenaTint('mist',C.glow); const pu=.6+.4*Math.sin(now/420+t.x);
+  if(!e){ ctx.save(); ctx.globalCompositeOperation='lighter'; const gr=ctx.createRadialGradient(P.x,P.y,g.cw*.2,P.x,P.y,g.cw*1.7); gr.addColorStop(0,`rgba(${C.glow},${.34*pu})`); gr.addColorStop(1,`rgba(${C.glow},0)`); ctx.fillStyle=gr; ctx.fillRect(P.x-g.cw*1.8,P.y-g.cw*1.8,g.cw*3.6,g.cw*3.6); ctx.restore(); return; }
+  /* стихията се вие около котката: три ивици в нейния цвят */
+  ctx.save(); ctx.globalCompositeOperation='lighter'; for(let j=0;j<3;j++){ const a=now/2300+j*2.094+t.x, r=g.cw*.62; fxR(e,(j*2+Math.round(t.x))%6,P.x+Math.cos(a)*r,P.y+Math.sin(a)*r,g.cw*2.7,g.cw*.95,a+1.5708,.42*pu); } ctx.restore(); }
+
+/* снежинка във вятъра: меко петънце, разтеглено по посоката му — завъртяно веднъж тук, за да не се върти всяка снежинка на всеки кадър */
+let arenaStreakC=null; function arenaStreak(a){ if(arenaStreakC) return arenaStreakC; const c=arenaCv(64,64), q=c.getContext('2d'); q.translate(32,32); q.rotate(a); q.drawImage(SPR.mote,-29,-4.3,58,8.6); return arenaStreakC=c; }
+/* --- над пулчетата: димът над лавата и снегът --- */
+function arenaDrawOver(now){ const ms=MS(), ar=ms.arena; if(!ar) return; if(!arenaFxOk('puff','mist')) return arenaDrawOver0(now); const g=plateGeom(M); const shown=arenaFlip?-1:arenaShown; const id=shown>=0?ARENA_FLOORS[shown].id:'';
+  /* димът над лавата закрива каквото е в него: рисувани кълба, същите места и същото бавно въртене */
+  if(id==='lava'){ const e=arenaTint('puff','92,86,84'), al=IS_PLAYER?.46:.22; ARENA_SMOKE.forEach((s,i)=>{ const x0=g.x0+s[0]*g.cw, y0=g.y0+s[1]*g.ch, R=s[2]*g.cw; if(fxOff(x0,y0,R*2)) return; for(let j=0;j<6;j++){ const a=now/(2600+j*340)+j*1.05+i, rr=R*(.25+.3*arenaHash(i,j)); const x=x0+Math.cos(a)*rr, y=y0+Math.sin(a*1.3)*rr*.8, r=R*(.62+.22*Math.sin(now/1300+j)); fxR(e,(i+j)%6,x,y,r*2.15,r*2.15,0,al); } }); }
+  /* снегът: виелица, докато подът е сняг; първи снежинки, когато снегът е следващият */
+  let dens=0; if(id==='snow') dens=1; else if(!arenaFlip&&ar.floor>=0||ar.floor===-1){ const nf=arenaNextOf(ar); if(nf>=0&&ARENA_FLOORS[nf].id==='snow'&&nf!==ar.floor&&!arenaFlip) dens=.16*Math.max(0,Math.min(1,(now-arenaTellT-1500)/4000)); }
+  if(dens>0){ const n=Math.round((vw<700?120:170)*dens), t=now/1000, bl=id==='snow', WA=Math.atan2(210,150), WC=Math.cos(WA), WS=Math.sin(WA), SK=bl?arenaStreak(WA):null;      /* посоката на вятъра */ ctx.save(); ctx.beginPath(); ctx.rect(0,0,W,H); ctx.clip();
+    if(bl){ /* поривите: воали от сняг, които вятърът носи надолу и надясно */ const e=arenaTint('mist','240,246,255'); for(let i=0,nv=vw<700?3:4;i<nv;i++){ const sp=.7+.6*arenaHash(i,31), w=W*(.5+.25*arenaHash(i,32)), x=((arenaHash(i,33)*1.6+t*.098*sp)%1.6-.3)*W, y=((arenaHash(i,34)*1.5+t*.094*sp)%1.5-.25)*H; if(fxOff(x,y,w*.6)) continue; fxR(e,i%6,x,y,w,w*.3,.95,.25+.1*arenaHash(i,35)); } }
+    for(let i=0;i<n;i++){ const h1=arenaHash(i,1), h2=arenaHash(i,2), h3=arenaHash(i,3); const sp=.6+.8*h3; const x=(h1*W+t*(bl?150:26)*sp)%W, y=(h2*H+t*(bl?210:70)*sp)%H; const r=g.cw*(.05+.07*h3);
+      if(bl){ if(fxOff(x,y,g.cw)) continue; /* снежинка във вятъра: меко петънце, разтеглено по посоката му */ const L=g.cw*.56*sp, D=L*1.379; ctx.globalAlpha=.34+.5*h1; ctx.drawImage(SK,x-.375*L*WC-D/2,y-.375*L*WS-D/2,D,D); }
+      else blit(SPR.mote,x+Math.sin(t*1.3+i)*g.cw*.12,y,r*1.6,.55+.4*h1); }
+    ctx.globalAlpha=1;
+    ctx.restore(); } }
+
+/* --- ударите: същите звуци, разтърсване, светлини и времена; сменено е само това, което се вижда --- */
+const ARENA_PFX0={geyser:PFX.arena_geyser,brk:PFX.arena_break,hit:PFX.arena_hit,splash:PFX.arena_splash,cat:PFX.arena_cat}, ARENA_ANIM0={geyser:ANIMD.arena_geyser,splash:ANIMD.arena_splash};
+PFX.arena_geyser=(x,y,o,w)=>{ if(!arenaFxOk('flame','ring','puff')) return ARENA_PFX0.geyser(x,y,o,w);
+  later(900,()=>{ addAnim('arena_geyser',x,y,{w,nu:1},1500); sfx('acid'); sfx('slam'); shake=Math.max(shake,12); addLight(x,y,w*6,'255,170,70',.9,1300); sparks(x,y,46,'255,190,90',{sp0:2,sp1:9,l0:18,l1:44}); }); };
+PFX.arena_break=(x,y,o,w)=>{ if(!arenaFxOk('cold','sea','stone','puff')) return ARENA_PFX0.brk(x,y,o,w); const k=o&&o.k; sfx(k==='t'?'acid':'rocks'); shake=Math.max(shake,k==='t'?6:12); if(k==='t') sparks(x,y,26,'200,235,255',{sp0:1,sp1:6,l0:14,l1:34}); addAnim('arena_brk',x,y,{w,k,n:(o&&o.n)||9},1100); };
+PFX.arena_hit=(x,y,o,w)=>{ ARENA_PFX0.hit(x,y,o,w); const k=o&&o.k; if(k&&arenaFxOk('cold','sea','stone','puff','spike','flame')) addAnim('arena_hitfx',x,y,{w,k},k==='s'?900:640); };
+PFX.arena_splash=(x,y,o,w)=>{ if(!arenaFxOk('sea')) return ARENA_PFX0.splash(x,y,o,w); addAnim('arena_splash',x,y,{w,nu:1},1400); sfx('acid'); sparks(x,y,26,'220,240,255',{sp0:1,sp1:6,l0:16,l1:36}); if(o&&o.id){ const t=MS().tokens.find(q=>q.id===o.id); if(t&&tokShown(t)) cineFocus(x,y,9,2400); } };
+PFX.arena_cat=(x,y,o,w)=>{ ARENA_PFX0.cat(x,y,o,w); const C=ARENA_CAT[o&&o.k]; if(C&&arenaFxOk('ring')) addAnim('arena_catfx',x,y,{w,k:o.k},800); };
+Object.assign(ANIMD,{
+  /* гейзерът: огнен венец, който се разтваря от отвора, ударен пръстен и пара */
+  arena_geyser:{ over:(a,k)=>{ const e=arenaSh('flame'); if(!a.o.nu||!e||!arenaFxOk('ring','puff')) return ARENA_ANIM0.geyser.over(a,k); const w=a.o.w||60, now=performance.now(), up=Math.sin(Math.min(1,k*1.6)*Math.PI/2), fade=1-k, x=a.x, y=a.y;
+      ctx.save(); ctx.globalCompositeOperation='lighter'; blit(SPR.fglow,x,y,w*(1.3+2.2*up),Math.min(1,1.3*fade)); const rg=arenaTint('ring','255,186,104'); fxR(rg,1,x,y,w*(.9+4.4*k),w*(.9+4.4*k),k*1.2,.8*fade);
+      const f0=Math.floor(now/70), hh=w*(1+2.2*up)*Math.sqrt(fade), ww=hh*.62; for(let j=0;j<8;j++){ const an=j*.7854+.3; ctx.save(); ctx.translate(x+Math.sin(an)*w*.25*up,y-Math.cos(an)*w*.25*up); ctx.rotate(an); ctx.globalAlpha=Math.min(1,fade*1.5); fxC(e,(f0+j*5)%36,-ww/2,-hh*.92,ww,hh); ctx.restore(); }
+      ctx.globalAlpha=Math.min(1,fade*1.6); fxC(e,(f0+3)%36,x-ww*.75,y-hh*1.25+w*.3,ww*1.5,hh*1.4); ctx.globalAlpha=1; ctx.restore();
+      const st=arenaTint('puff','236,230,222'); for(let j=0;j<5;j++){ const an=j*1.2566+1, d=w*(.5+1.5*k), s=w*(1+1.6*k); fxR(st,6+j%3,x+Math.cos(an)*d,y+Math.sin(an)*d*.8-w*.9*k,s,s,an+k,.42*fade*Math.min(1,k*6)); } } },
+  /* падане в морето: кръгове пяна, които се разширяват, и гребени, които се разлитат */
+  arena_splash:{ over:(a,k)=>{ const e=arenaSh('sea'); if(!a.o.nu||!e) return ARENA_ANIM0.splash.over(a,k); const w=a.o.w||60; ctx.save(); ctx.globalCompositeOperation='lighter';
+      for(let i=0;i<3;i++){ const kk=k-i*.16; if(kk<=0||kk>=1) continue; fxR(e,8+i,a.x,a.y,w*(.3+1.3*kk)*2.5,w*(.2+.85*kk)*2.5,0,Math.min(1,1.1*(1-kk))); }
+      for(let j=0;j<5;j++){ const an=j*1.2566+.4, d=w*(.3+1.3*Math.sqrt(k)); fxR(e,j%4,a.x+Math.cos(an)*d,a.y+Math.sin(an)*d*.7,w*1.3,w*1.3*e.h/e.w,an+1.57,.85*(1-k)*Math.min(1,k*8)); } ctx.restore(); } },
+  /* къс, който се отваря: плочата се руши на камъчета и прах, ледът — на късове и пръски, снегът се свлича на буци */
+  arena_brk:{ over:(a,k)=>{ const w=a.o.w||60, t=a.o.k, n=Math.max(1,Math.sqrt(a.o.n||9)/3), x=a.x, y=a.y, out=1-Math.pow(1-k,2.2), fade=Math.min(1,(1-k)*2.2), h0=Math.round(x)*3+Math.round(y);
+      if(t==='t'){ const cold=arenaSh('cold'), sea=arenaSh('sea'), mi=arenaTint('puff','226,240,250'); if(!cold||!sea||!mi) return; ctx.save(); ctx.globalCompositeOperation='lighter'; fxR(sea,8+h0%4,x,y,w*(1+3.4*out)*n,w*(.7+2.4*out)*n,0,.9*fade); ctx.restore();
+        for(let j=0;j<4;j++){ const an=j*1.57+.6, d=w*(.3+1.2*out)*n; fxR(mi,6+j%3,x+Math.cos(an)*d,y+Math.sin(an)*d,w*(1+out),w*(1+out),an,.4*fade*Math.min(1,k*9)); }
+        for(let j=0;j<9;j++){ const an=arenaHash(h0+j,1)*6.283, d=w*(.25+(.9+.9*arenaHash(h0,j))*out)*n, s=w*(.3+.34*arenaHash(j,h0)); fxR(cold,j%4,x+Math.cos(an)*d,y+Math.sin(an)*d-w*.5*Math.sin(k*Math.PI),s,s*cold.h/cold.w,an+k*3,fade); } }
+      else if(t==='k'){ const cold=arenaSh('cold'), mi=arenaTint('puff','244,247,252'); if(!cold||!mi) return; for(let j=0;j<7;j++){ const an=arenaHash(h0+j,2)*6.283, d=w*(.3+1.5*out)*n, s=w*(1+1.5*out); fxR(mi,3+j%3,x+Math.cos(an)*d,y+Math.sin(an)*d*.8,s,s,an+k,.55*fade*Math.min(1,k*9)); }
+        for(let j=0;j<6;j++){ const an=arenaHash(h0+j,5)*6.283, d=w*(.3+1.1*out)*n, s=w*(.5+.3*arenaHash(j,h0)); fxR(cold,8+j%4,x+Math.cos(an)*d,y+Math.sin(an)*d-w*.35*Math.sin(k*Math.PI),s,s*.9,an,fade); } }
+      else { const st=arenaTint('stone','168,160,152'), du=arenaTint('puff','150,144,136'); if(!st||!du) return; for(let j=0;j<6;j++){ const an=arenaHash(h0+j,3)*6.283, d=w*(.5+1.5*out)*n, s=w*(1.1+1.7*out); fxR(du,3+j%3,x+Math.cos(an)*d,y+Math.sin(an)*d,s,s,an+k,.5*fade*Math.min(1,k*9)); }
+        for(let j=0;j<14;j++){ const an=arenaHash(h0+j,4)*6.283, d=w*(.4+(1+1.3*arenaHash(h0,j+9))*out)*n, s=w*(.2+.26*arenaHash(j,h0+2)); fxR(st,(h0+j*5)%24,x+Math.cos(an)*d,y+Math.sin(an)*d-w*.6*Math.sin(k*Math.PI),s,s,an*2+k*5,fade); } } } },
+  /* това, което удря героя: шиповете излизат от пода, лавата лизва, ледът пръска, снегът се вдига */
+  arena_hitfx:{ under:(a,k)=>{ const t=a.o.k; if(t!=='s') return; const e=arenaSh('spike'); if(!e) return; const w=a.o.w||60, up=k<.16?k/.16:1, fade=k<.55?1:Math.max(0,1-(k-.55)/.45), s=w*2.1*(.55+.45*up*up*(3-2*up)), h0=Math.round(a.x)+Math.round(a.y)*3;
+      ctx.globalAlpha=.5*fade; ctx.drawImage(arenaDark(),a.x-s*.5,a.y-s*.2,s*1.1,s*.7); ctx.globalAlpha=1; fxR(e,h0%4,a.x,a.y-s*.12*up,s,s,0,fade); },
+    over:(a,k)=>{ const t=a.o.k, w=a.o.w||60, x=a.x, y=a.y, out=1-Math.pow(1-k,2), fade=Math.min(1,(1-k)*2), h0=Math.round(x)+Math.round(y)*3, now=performance.now();
+      if(t==='l'||t==='g'){ const e=arenaSh('flame'); if(!e) return; ctx.save(); ctx.globalCompositeOperation='lighter'; const f0=Math.floor(now/70), hh=w*(.85+.65*out)*fade; for(let j=0;j<4;j++){ const ox=(j-1.5)*w*.44; ctx.globalAlpha=fade*(j===0||j===3?1:.38);      /* пламъците са отстрани: фигурата се вижда през средата */ fxC(e,(f0+j*7)%36,x+ox-hh*.3,y+w*.35-hh*.92,hh*.6,hh); } ctx.globalAlpha=1; ctx.restore(); }
+      else if(t==='s'){ const st=arenaTint('stone','168,160,152'); if(!st||k>.6) return; const q=k/.6; for(let j=0;j<7;j++){ const an=arenaHash(h0+j,6)*6.283, d=w*(.3+.9*q), s=w*(.14+.14*arenaHash(j,h0)); fxR(st,(h0+j*5)%24,x+Math.cos(an)*d,y+Math.sin(an)*d-w*.4*Math.sin(q*Math.PI),s,s,an+q*4,1-q); } }
+      else if(t==='i'){ const cold=arenaSh('cold'), mi=arenaTint('puff','226,240,250'); if(!cold||!mi) return; fxR(mi,6+h0%3,x,y,w*(1.2+1.2*out),w*(1.2+1.2*out),h0,.4*fade); for(let j=0;j<3;j++){ const an=j*2.1+h0, d=w*(.45+.35*out); fxR(cold,4+(h0+j)%4,x+Math.cos(an)*d,y+Math.sin(an)*d,w*1.05,w*1.05*cold.h/cold.w,an+1.57,.8*fade*Math.min(1,k*10)); } }
+      else if(t==='t'){ const sea=arenaSh('sea'), cold=arenaSh('cold'); if(!sea||!cold) return; ctx.save(); ctx.globalCompositeOperation='lighter'; fxR(sea,8+h0%4,x,y,w*(.8+2.2*out),w*(.6+1.6*out),0,.95*fade); for(let j=0;j<4;j++){ const an=j*1.57+h0; fxR(sea,j%4,x+Math.cos(an)*w*(.3+.8*out),y+Math.sin(an)*w*(.3+.6*out),w*1.1,w*1.1*sea.h/sea.w,an+1.57,.8*fade); } ctx.restore(); }
+      else if(t==='k'){ const mi=arenaTint('puff','244,247,252'); if(!mi) return; for(let j=0;j<4;j++){ const an=j*1.57+h0; fxR(mi,3+j%3,x+Math.cos(an)*w*.6*out,y+Math.sin(an)*w*.5*out,w*(1+1.2*out),w*(1+1.2*out),an,.6*fade*Math.min(1,k*9)); } }
+      else { const du=arenaTint('puff','150,144,136'); if(!du) return; for(let j=0;j<4;j++){ const an=j*1.57+h0; fxR(du,3+j%3,x+Math.cos(an)*w*.7*out,y+Math.sin(an)*w*.6*out,w*(1+1.3*out),w*(1+1.3*out),an,.5*fade*Math.min(1,k*9)); } } } },
+  /* котката излиза: пръстен в цвета на стихията ѝ */
+  arena_catfx:{ over:(a,k)=>{ const C=ARENA_CAT[a.o.k]; const e=C&&arenaTint('ring',C.glow); if(!e) return; const w=a.o.w||60; ctx.save(); ctx.globalCompositeOperation='lighter'; fxR(e,2,a.x,a.y,w*(1.4+3*k),w*(1.4+3*k),k*1.5,.85*(1-k)); ctx.restore(); } }
 });
