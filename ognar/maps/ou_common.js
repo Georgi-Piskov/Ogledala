@@ -69,9 +69,58 @@ let ouTerrOn=false;
 function ouTerrToggle(){ if(IS_PLAYER) return; ouTerrOn=!ouTerrOn; buildTraps(); }
 const OU_COL={'#':'rgba(235,70,60,.34)','^':'rgba(150,80,235,.34)','~':'rgba(70,160,255,.2)','c':'rgba(255,196,70,.24)','v':'rgba(110,235,150,.22)','s':'rgba(255,255,255,.2)'};
 const OU_LEG=[['#','непроходимо'],['^','пропаст'],['~','вода'],['c','отвесна скала'],['v','вкопано дъно'],['s','за гледащи']];
-function ouDrawTerr(){ if(IS_PLAYER||!ouTerrOn) return; const P=ogP(), T=P&&OU_T[P.id]; if(!T) return; const cw=P.cw; ctx.save();
+/* слоят „Терен“ (само при Водещия): знаци, мацнати с боя, от листа ou_fx_terr — по един на клетка, изпечени веднъж на място в едно платно (едно рисуване на кадър).
+   Докато листът не е дошъл, слоят е старият: цветни квадратчета. Цветовете на знаците са същите като в легендата в раздел „Хора“. */
+const OU_TI={'#':0,'^':1,'~':2,'c':3,'v':4,'s':5}, OU_TA={'#':.74,'^':.74,'~':.46,'c':.54,'v':.56,'s':.56}, OU_TB={};
+function ouTerrBake(P,T,e){ const b=OU_TB[P.id]; if(b&&b.im===e.im) return b.c; const cs=48, c=ogCv(T.cols*cs,T.rows*cs), g=c.getContext('2d'); g.imageSmoothingQuality='high';
+  for(let r=0;r<T.rows;r++){ const row=T.g[r]; for(let q=0;q<T.cols;q++){ const ch=row[q], i=OU_TI[ch]; if(i==null) continue; const h=ogH(q*7+3,r*13+P.seed%97), fx=(ch==='#'||ch==='s')&&h<.5?-1:1, fy=ch==='s'&&ogH(r,q)<.5?-1:1;
+      g.setTransform(fx,0,0,fy,(q+.5)*cs,(r+.5)*cs); g.globalAlpha=OU_TA[ch]; g.drawImage(e.im,(i%e.c)*e.w,Math.floor(i/e.c)*e.h,e.w,e.h,-cs*.52,-cs*.52,cs*1.04,cs*1.04); } }
+  OU_TB[P.id]={im:e.im,c}; return c; }
+function ouDrawTerr(){ if(IS_PLAYER||!ouTerrOn) return; const P=ogP(), T=P&&OU_T[P.id]; if(!T) return; const cw=P.cw, e=ogSh('terr');
+  if(e){ ctx.drawImage(ouTerrBake(P,T,e),0,0,T.cols*cw,T.rows*cw); return; }
+  ctx.save();
   for(let r=0;r<T.rows;r++){ const row=T.g[r]; for(let c=0;c<T.cols;c++){ const col=OU_COL[row[c]]; if(!col) continue; ctx.fillStyle=col; ctx.fillRect(c*cw+1,r*cw+1,cw-2,cw-2); } }
   ctx.restore(); }
+
+/* ---------- Рисуваните ефекти на външните места. Листовете са в assets/ и идват през общия товарач (ogFxAdd / ogSh в ognar_common.js):
+     ou_fx_water 4×3 — ред 0 пяна по брега, ред 1 отблясъци по водата, ред 2 кръгове по водата;   ou_fx_terr 3×2 — знаците на слоя „Терен“.
+   Огньовете, жарта, димът и мъглата са в полето fx на всяко място и ги рисува общата част. Тук е само това, което тя няма — вода и огън, който гори само вечер:
+     ouFx(id,{ glints:[[x0,y0,x1,y1,брой,едрина,сила,(1 = само върху клетки „вода“)]],   отблясъци, които припламват на случайни места в правоъгълника
+               foam:[[x,y,дължина,ъгъл°,сила]],                                          ивица пяна, която диша към брега и обратно (изпича се завъртяна веднъж)
+               rings:[[x,y,радиус,сила,(начало)]],                                       кръгове, които се разтварят около кол, камък, дънер; начало = от каква част на радиуса тръгват (0.34), за да не минават върху самия предмет
+               night:[[x,y,височина]],                                                   пламък и струйка дим само вечер (огнище, което денем е студено)
+               mist:[[x,y,ширина,{n,span,T,al}]] })                                      мъгла като в полето fx на общата част, но изрязана по ръба на подложката (пропаст на самия край на картата)
+   Мерките са точки от подложката. Докато листовете не са дошли, не се рисува нищо (както беше досега). Нищо тук не чете и не пише общото състояние
+   освен „ден/вечер“; видът е еднакъв при Водещия и при играчите. ---------- */
+/* двата листа се вписват в товарача чак при първия кадър във външно място — в залата и стаите не се теглят изобщо */
+function ouFxNeed(){ if(!OG_FXD.water){ ogFxAdd('water',4,3,'ou_fx_'); ogFxAdd('terr',3,2,'ou_fx_'); } }
+const OU_FX={}, OU_FB={};
+function ouFx(id,def){ OU_FX[id]={glints:def.glints||[],foam:def.foam||[],rings:def.rings||[],night:def.night||[],mist:def.mist||[]}; }
+/* пяната: всяка ивица се изпича завъртяна в свое платно — после е едно право рисуване на кадър */
+function ouFoamBake(id,F,e){ const b=OU_FB[id]; if(b&&b.im===e.im) return b.L; const L=F.foam.map((f,i)=>{ const len=f[2], hh=len*.3, a=(f[3]||0)*Math.PI/180, ca=Math.cos(a), sa=Math.sin(a), q=1.5, w=Math.abs(len*ca)+Math.abs(hh*sa)+4, h=Math.abs(len*sa)+Math.abs(hh*ca)+4, c=ogCv(w*q,h*q), g=c.getContext('2d'), k=i%4;
+      g.imageSmoothingQuality='high'; g.setTransform(q*ca,q*sa,-q*sa,q*ca,q*w/2,q*h/2); g.drawImage(e.im,k*e.w,e.h*.3,e.w,e.h*.4,-len/2,-hh/2*1.166,len,hh*1.166); return {c,x:f[0]-w/2,y:f[1]-h/2,w,h,nx:-sa,ny:ca,al:f[4]==null?.7:f[4]}; });
+  OU_FB[id]={im:e.im,L}; return L; }
+/* върху земята, под светлината (вечер потъмнява заедно с мястото) */
+function ouFxGround(now){ ouFxNeed(); const P=ogP(), F=P&&OU_FX[P.id]; if(!F) return; const kn=hubDnTick(), e=ogSh('water');
+  if(e){ const dim=1-.45*kn, T=OU_T[P.id], cw=P.cw, g0=ctx.globalAlpha;
+    if(F.foam.length){ const L=ouFoamBake(P.id,F,e); for(let i=0;i<L.length;i++){ const b=L[i]; if(fxOff(b.x+b.w/2,b.y+b.h/2,Math.max(b.w,b.h))) continue; const ph=now/(2300+500*ogH(i,9))+i*1.7, d=3.2*Math.sin(ph); ctx.globalAlpha=b.al*dim*(.6+.4*Math.sin(ph+1.3)); ctx.drawImage(b.c,b.x+b.nx*d,b.y+b.ny*d,b.w,b.h); } }
+    for(let i=0;i<F.rings.length;i++){ const s=F.rings[i]; if(fxOff(s[0],s[1],s[2]*1.3)) continue; const al=(s[3]==null?.5:s[3])*dim, T2=5200+2400*ogH(i,4);
+      for(let j=0;j<2;j++){ const t=now/T2+j*.5+ogH(i,17), k=t-Math.floor(t), life=Math.floor(t), a0=s[4]==null?.34:s[4], w=s[2]*2.3*(a0+(1-a0)*k); fxR(e,8+(i+life+j)%4,s[0],s[1],w,w*e.h/e.w,0,al*Math.sin(Math.PI*k)*(1-.35*k)); } }
+    for(let i=0;i<F.glints.length;i++){ const s=F.glints[i], n=s[4]||1, sz=s[5]||48, al=(s[6]==null?.7:s[6])*dim, mx=(s[0]+s[2])/2, my=(s[1]+s[3])/2; if(fxOff(mx,my,Math.max(s[2]-s[0],s[3]-s[1])/2+sz)) continue;
+      for(let j=0;j<n;j++){ const T3=2600+2200*ogH(i*31+j,5), t=now/T3+ogH(j,i+23), k=t-Math.floor(t), life=Math.floor(t), h1=ogH(life*5+j,i*7+1), h2=ogH(life+j*11,i+41), x=s[0]+(s[2]-s[0])*h1, y=s[1]+(s[3]-s[1])*h2;
+        if(s[7]&&T){ const c=Math.floor(x/cw), r=Math.floor(y/cw); let ok=1; for(let q=r-1;q<=r+1&&ok;q++){ const row=T.g[q]; if(!row||row[c]!=='~'||row[c-1]!=='~'||row[c+1]!=='~') ok=0; } if(!ok) continue; }   /* отблясък само насред вода: клетката и осемте около нея */
+        const w=sz*(.8+.5*ogH(life,j*3+i)), q=Math.sin(Math.PI*k); fxR(e,4+Math.floor(h2*4)%4,x,y,w,w*e.h/e.w,0,al*q*q); } }
+    ctx.globalAlpha=g0; }
+  if(F.mist.length){ const m=ogTint('mist','232,236,240'); if(m){ ctx.save(); ctx.beginPath(); ctx.rect(0,0,P.W,P.H); ctx.clip();
+      for(let i=0;i<F.mist.length;i++){ const s=F.mist[i], o=s[3]||{}, n=o.n||2, T4=o.T||16000, al=o.al==null?.2:o.al, span=o.span==null?s[2]*.8:o.span; if(fxOff(s[0],s[1],s[2]+span)) continue;
+        for(let j=0;j<n;j++){ const t=now/T4+j/n+ogH(i+3,j), k=t-Math.floor(t), life=Math.floor(t), h1=ogH(life+j*5,i*3+7), w=s[2]*(.8+.4*h1); fxR(m,Math.floor(h1*6)%6,s[0]+(k-.5)*span*(j%2?-1:1),s[1]+(h1-.5)*s[2]*.25,w,w*m.h/m.w,0,al*Math.sin(Math.PI*k)); } }
+      ctx.restore(); } }
+  if(kn>.03&&F.night.length){ const p=ogTint('puff','150,144,136'); if(p){ const g0=ctx.globalAlpha; for(let i=0;i<F.night.length;i++){ const f=F.night[i]; if(fxOff(f[0],f[1],f[2]*5)) continue;
+      for(let j=0;j<2;j++){ const t=now/6800+j*.5+ogH(i,j+2), k=t-Math.floor(t), life=Math.floor(t), h1=ogH(life*3+j,i*5+2), d=f[2]*(.3+1.9*k), z=f[2]*(.7+1.3*k); fxR(p,6+Math.floor(h1*3)%3,f[0]+(h1-.5)*f[2]*.4+d*.25,f[1]-f[2]*.5-d,z,z,0,.2*kn*Math.sin(Math.PI*Math.min(1,k*1.15))*(1-.35*k)); } }
+    ctx.globalAlpha=g0; } } }
+/* над светлината, под пулчетата: вечерният пламък (свети сам) */
+function ouFxUnder(now){ const P=ogP(), F=P&&OU_FX[P.id]; if(!F||!F.night.length) return; const kn=hubDnTick(); if(kn<=.03) return; const fl=ogSh('flame'); if(!fl) return;
+  ctx.save(); ctx.globalCompositeOperation='lighter'; for(let i=0;i<F.night.length;i++){ const f=F.night[i]; if(fxOff(f[0],f[1],f[2]*2)) continue; ogFlame(fl,f[0],f[1],f[2]*(.55+.45*kn),60+i,.56*kn,now); } ctx.restore(); ctx.globalAlpha=1; }
 function ouPanel(){ const P=ogP(), T=P&&OU_T[P.id]; if(!P||!T) return ''; const A=AREAS[P.id]||{}; const has={}; T.g.forEach(row=>{ for(const ch of row) has[ch]=1; });
   return `<h4>Мястото</h4><div class="card" id="ouCard"><div class="kv"><div>Размер</div><div>${T.cols} × ${T.rows} клетки (${T.cols*5} × ${T.rows*5} фута)</div>`+
     (A.form?`<div>Терен</div><div>${esc(A.form)}</div><div>Игра</div><div>${typeof hubGame==='function'&&hubGame(P.id)?esc(hubGame(P.id).name||'има'):'гнездото е празно'}</div>`:'')+`</div>`+
@@ -84,7 +133,8 @@ function ouHooks(X){ X=X||{}; return Object.assign({},X,{
   stopAt(t,key,c,r){ if(X.stopAt&&X.stopAt(t,key,c,r)) return true; return !ouNative()&&ouStops(c,r); },
   arrived(t,info){ if(X.arrived) X.arrived(t,info); if(IS_PLAYER||!info||info.by!=='player'||ouNative()) return; const cr=cellOfXY(t.x,t.y); if(!cr||!ouStops(cr[0],cr[1])||!info.from||info.from===info.key) return;
     const b=keyCR(info.from); if(ouStops(b[0],b[1])) return; moveTokTo(t,info.from); delete t.walk; if(MS().trails) delete MS().trails[t.id]; pushFx('pmsg',t.x,t.y,{txt:`${t.name} спира — оттук не се минава.`}); save(true); },
-  drawUnder(now){ ouDrawTerr(); if(X.drawUnder) X.drawUnder(now); },
+  drawGround(now){ if(X.drawGround) X.drawGround(now); ouFxGround(now); },
+  drawUnder(now){ ouFxUnder(now); ouDrawTerr(); if(X.drawUnder) X.drawUnder(now); },
   panel(){ return ouPanel()+(X.panel?(X.panel()||''):''); }
 }); }
 
