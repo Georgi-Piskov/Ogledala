@@ -23,6 +23,7 @@ ogPlace({
   start:ouStart([[3,7],[2,7],[3,6],[3,8],[2,6],[2,8],[1,7]],GATE_C,GATE_R),               // на моста, откъм пропастта
   doors:[{id:'gE',side:'e',x:1510,y:480,w:190,to:'yard'}],
   fires:[[828,232,5,.9],[822,725,5,.9]],
+  fx:{ embers:[[794,204,864,264,.5],[798,698,868,758,.5]], flames:[[828,241,46,1],[832,733,46,1]] },
   block:ouRects(GATE_T,GATE_CW), geo:{terrain:GATE_T,bridge:[0,6,12,9],passage:[12,6,18,9]},
   people:{ ou01:{d:[864,416],n:[864,416]} },
   crowd(h){ const g='gate';

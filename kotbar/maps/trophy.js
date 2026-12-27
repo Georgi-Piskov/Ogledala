@@ -14,8 +14,9 @@
      seen  [№…] показаните досега — играч може сам да ги отвори пак с клик върху поставката
      wh    {n,h,to,t} последният шепот: h = от коя глава, to = id на героя или '*', t = текстът
      dm    отметките на Водещия (кое е разбрано, минали проверки, котките, пазаренето) — шифровани с ключ от dmSeal
-   Светлината: M.lights се пренарежда всеки кадър според br, затова ядрото само рисува пламъците, светлинните петна
-   и осветява фигурите. Подложката assets/trophy_map.jpg е от ChatGPT (assets/src/trophy_gpt_src.jpg) с угасени
+   Светлината: M.lights се пренарежда всеки кадър според br, затова ядрото само слага светлинните петна и осветява
+   фигурите. Огънят, жарта, димът, очите и изблиците се рисуват от листове (раздел „Листовете с ефекти“ по-долу);
+   без листовете рисува старият вид. Файлът се сглобява от assets/src/fx_trophy/trophy_fx_build.py. Подложката assets/trophy_map.jpg е от ChatGPT (assets/src/trophy_gpt_src.jpg) с угасени
    мангали; образите са в assets/trophy_faces.webp — и двете ги прави assets/src/trophy_make.py.
    ============================================================ */
 const TROPHY_W=1024, TROPHY_H=1536, TROPHY_COLS=16, TROPHY_CW=64;
@@ -163,15 +164,15 @@ function trophySync(){ if(!IS_PLAYER||!S||!(S.rev>0)) return; const st=trophySt(
   if(trophyCardN&&!st.seen.includes(trophyCardN)) trophyCardClose(); }
 
 /* ---------- Рисуване ---------- */
-function trophyDrawGround(now){ M.amb=TROPHY_AMB; M.lights=TROPHY_BRZ_F.filter((b,i)=>trophyLit(i)); trophySync();
+function trophyDrawGround0(now){ M.amb=TROPHY_AMB; M.lights=TROPHY_BRZ_F.filter((b,i)=>trophyLit(i)); trophySync();
   for(let i=0;i<TROPHY_BRZ.length;i++){ if(trophyLit(i)&&Math.random()<.035) sparks(TROPHY_BRZ[i][0],TROPHY_BRZ[i][1]-4,1,'#ffc870',{dir:-1.57,arc:.6,sp0:.3,sp1:1.1,l0:18,l1:44}); } }
-function trophyLights(now,cw){ lightPool(512,70,cw*3.2,'120,140,200',.2); lightPool(512,1470,cw*3.2,'120,140,200',.2);
+function trophyLights0(now,cw){ lightPool(512,70,cw*3.2,'120,140,200',.2); lightPool(512,1470,cw*3.2,'120,140,200',.2);
   TROPHY_PED.forEach(p=>{ if(!trophyAwake(p)) return; const k=.75+.25*Math.sin(now/700+p.n); p.eyes.forEach(e=>lightPool(e[0],e[1],cw*.42,'255,70,48',.85*k)); lightPool(p.x,p.y-10,cw*1.5,'150,30,30',.16*k); }); }
-function trophyDrawUnder(now){ const st=trophySt();
-  /* очите на будните глави — виждат ги всички */
+function trophyEyes0(now){
+  /* очите на будните глави — виждат ги всички (старият вид: резерва, докато листът не е дошъл) */
   TROPHY_PED.forEach(p=>{ if(!trophyAwake(p)) return; const k=.7+.3*Math.sin(now/700+p.n); ctx.save(); ctx.globalCompositeOperation='lighter';
-    p.eyes.forEach(e=>{ const g=ctx.createRadialGradient(e[0],e[1],0,e[0],e[1],8); g.addColorStop(0,`rgba(255,210,190,${.95*k})`); g.addColorStop(.3,`rgba(255,60,40,${.7*k})`); g.addColorStop(1,'rgba(255,30,20,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(e[0],e[1],8,0,7); ctx.fill(); }); ctx.restore(); });
-  if(IS_PLAYER) return;
+    p.eyes.forEach(e=>{ const g=ctx.createRadialGradient(e[0],e[1],0,e[0],e[1],8); g.addColorStop(0,`rgba(255,210,190,${.95*k})`); g.addColorStop(.3,`rgba(255,60,40,${.7*k})`); g.addColorStop(1,'rgba(255,30,20,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(e[0],e[1],8,0,7); ctx.fill(); }); ctx.restore(); }); }
+function trophyDmLayer(now){ const st=trophySt(); if(IS_PLAYER) return;
   /* само при Водещия: номерата, присъдата на цвят, какво е показано, кой е буден */
   ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
   TROPHY_PED.forEach(p=>{ const d=trophyDm(p.n); const col=!d?'#5a5a5a':(d.v==='lie'?'#b8483e':(d.v==='true'?'#3d8a58':'#7a7466')); const bx=p.x-54, by=p.y-56;
@@ -235,6 +236,98 @@ const TROPHY_PEND={ trophy_chk:{
     if(ok){ trophyMk.c[p.tid+'.'+p.c]=1; trophyMkSave(); } trophySel=p.tid; save(true); trophyUi(); }
 }};
 
+/* ---------- Листовете с ефекти ----------
+   Ядрото не дава общите листове на храмовете (fxS връща нищо при храм), затова залата си ги тегли сама: два свои
+   (assets/trophy_fx_fire.webp — пламък с прозрачност; assets/trophy_fx_set.webp — ореоли, блясъци, жар, прашинки) и три общи
+   (assets/fx_puff, fx_ring, fx_mist). Записите са в същия вид като на ядрото и се рисуват с неговите fxC/fxR.
+   Докато листът го няма, рисува старият вид (функциите с 0 накрая); питането е на всеки кадър, така че закъснял лист
+   минава на новия вид от следващия кадър. Прави ги assets/src/fx_trophy/trophy_fx_make.py. */
+const TROPHY_FXN={fire:[9,2],set:[4,3]}, TROPHY_FXC={puff:[3,3],ring:[2,2],mist:[2,3]}, TROPHY_FXS={}, TROPHY_FXL=Object.keys(TROPHY_FXN).concat(Object.keys(TROPHY_FXC));
+let trophyFxQ=0;
+function trophySh(n){ const e=TROPHY_FXS[n]; return e&&e.ok?e:null; }
+function trophyFxAll(){ return TROPHY_FXL; }
+function trophyFxReady(){ for(let i=0;i<TROPHY_FXL.length;i++) if(!trophySh(TROPHY_FXL[i])) return false; return true; }
+function trophyFxOk(){ for(let i=0;i<arguments.length;i++) if(!trophySh(arguments[i])) return false; return true; }
+/* първо идва подложката, после листовете, по два наведнъж. Прекъснато теглене се пробва пак до пет пъти, без да бави следващия лист. */
+function trophyFxLoad(){ if(TROPHY_FXL.every(n=>TROPHY_FXS[n])) return; const b=getImg('trophy'); if(!b.complete||!b.naturalWidth) return; for(let n;trophyFxQ<2&&(n=TROPHY_FXL.find(n=>!TROPHY_FXS[n]));) trophyFxGet(n); }
+function trophyFxGet(n){ const d=TROPHY_FXN[n]||TROPHY_FXC[n], e=TROPHY_FXS[n]={ok:0,n:0,c:d[0],r:d[1],m:[],t:{}}, i=new Image(), src='assets/'+(TROPHY_FXN[n]?'trophy_fx_':'fx_')+n+'.webp'; let run=1; trophyFxQ++; const next=()=>{ if(run){ run=0; trophyFxQ--; trophyFxLoad(); } };
+  /* пази се като платно: от <img> всяко рисуване е няколко пъти по-скъпо */
+  const done=()=>{ if(i.naturalWidth){ const c=document.createElement('canvas'); c.width=i.naturalWidth; c.height=i.naturalHeight; c.getContext('2d').drawImage(i,0,0); e.im=c; e.w=c.width/d[0]; e.h=c.height/d[1]; e.ok=1; } next(); };
+  i.onload=()=>{ if(i.decode) i.decode().then(done,done); else done(); }; i.onerror=()=>{ next(); if(++e.n<5) setTimeout(()=>{ i.src=src+'?'+e.n; },1500*e.n); }; i.src=src; }
+/* оцветено копие на лист: белите светлини и сивият дим се умножават по цвета — веднъж, не на всеки кадър.
+   hard — два пъти по-плътно копие: една малка рисунка вместо две големи една върху друга */
+function trophyTint(n,col,hard){ const e=trophySh(n); if(!e) return null; const key=hard?col+'*':col; let q=e.t[key]; if(!q){ const c=document.createElement('canvas'); c.width=e.im.width; c.height=e.im.height; const g=c.getContext('2d'); g.drawImage(e.im,0,0); g.globalCompositeOperation='multiply'; g.fillStyle=`rgb(${col})`; g.fillRect(0,0,c.width,c.height); g.globalCompositeOperation='destination-in'; g.drawImage(e.im,0,0); if(hard){ g.globalCompositeOperation='source-over'; g.drawImage(c,0,0); } q=e.t[key]={ok:1,im:c,w:e.w,h:e.h,c:e.c,m:[]}; } return q; }
+
+/* ---------- Рисуване от листовете ---------- */
+/* отворът на всяка купа върху подложката: отместване на средата и двата радиуса */
+const TROPHY_BOWL=[[0,3,24,18],[0,3,24,18],[0,3,24,18],[0,3,24,18],[0,3,24,18],[1,0,26,19]];
+/* кога е запален (+) или угасен (−) всеки мангал на този екран — само за разпалването и гаснещата жар; не е в общото състояние */
+const trophyBT=[0,0,0,0,0,0], TROPHY_NOL=[];
+let trophyOwn=false, trophyLitL=TROPHY_NOL;
+/* Огънят вече е от листа, затова списъкът M.lights се изпразва, докато ядрото рисува своите пламъци (иначе ще ги сложи
+   отгоре), и се връща в drawUnder — преди фигурите, които се осветяват по него. Светлите петна по пода ги слага
+   trophyLights със същите числа като ядрото. Ако Водещият е сложил „тъмно“ върху мангал (общото средство на ядрото, то
+   смята по същия списък), залата не се меси и огънят остава в стария вид. */
+function trophyDrawGround(now){ trophyFxLoad(); trophyDrawGround0(now); trophyOwn=trophyFxOk('fire','set')&&!(MS().hz||[]).some(h=>h.k==='dark'); if(trophyOwn){ trophyLitL=M.lights; M.lights=TROPHY_NOL; } }
+function trophyLights(now,cw){ if(trophyOwn) trophyLitL.forEach((b,j)=>{ const p=.9*flickF(j,now)*bowlF(j), x=b[0]*W, y=b[1]*H; lightPool(x,y,cw*5.6,'255,170,92',.6*p); lightPool(x,y,cw*1.9,'255,214,150',.32*p); }); trophyLights0(now,cw); }
+/* двете преливащи се клетки: едната плътна, другата набира — без притъмняване по средата */
+function trophyMix(u){ return [Math.min(1,2-2*u),Math.min(1,2*u)]; }
+/* Отдалеч (цялата зала на екрана) мангалът е две рисувания: жарта и един кадър от пламъка. Дишането на жарта, ореолът по ръба
+   и преливането между кадрите се виждат само отблизо и само тогава се рисуват — на телефон без видеокарта тежи всяко рисуване. */
+function trophyFires(now){ const F=trophySh('fire'), E=trophySh('set'), near=cam.s>=.62, G=near?trophyTint('set','255,176,96',1):null, tn=Date.now(); let j=0;
+  for(let i=0;i<TROPHY_BRZ.length;i++){ const B=TROPHY_BOWL[i], x=TROPHY_BRZ[i][0]+B[0], y=TROPHY_BRZ[i][1]+B[1], ex=x-B[2]*1.1, ey=y-B[3]*1.1, ew=B[2]*2.2, eh=B[3]*2.2, bt=trophyBT[i];
+    if(!trophyLit(i)){ /* току-що угасен: жарта под пепелта тлее още малко и се слива с нарисуваната пепел */
+      if(bt<0&&tn+bt<5200&&!fxOff(x,y,60)){ const q=(tn+bt)/5200, a=Math.max(0,1-q*3.2)*.8; ctx.globalAlpha=(1-q)*(1-q)*.92; fxC(E,6,ex,ey,ew,eh); if(a>.02){ ctx.globalAlpha=a; fxC(E,4,ex,ey,ew,eh); } }
+      continue; }
+    const jj=j++; if(fxOff(x,y,110)) continue;
+    const up=bt>0?Math.min(1,(tn-bt)/560):1, g=up*(2-up), fl=flickF(jj,now), p=.9*fl;
+    const h=82*g*(1.08*fl-.08), w=62*g*(1.3-.3*fl), fx=x-w/2, fy=y+9-h*.917;
+    if(!near){ const f=Math.floor(now/100+i*5.3); ctx.globalAlpha=Math.min(1,.35+.65*g); fxC(E,up<1?4:5,ex,ey,ew,eh); ctx.globalAlpha=1; fxC(F,f%18,fx,fy,w,h); continue; }
+    /* жарта в купата диша: силната се прелива върху слабата */
+    ctx.globalAlpha=Math.min(1,.35+.65*g); fxC(E,4,ex,ey,ew,eh); ctx.globalAlpha=g*(.5+.38*Math.sin(now/540+i*1.9)); fxC(E,5,ex,ey,ew,eh);
+    /* светлината ѝ по ръба на купата и по пода до нея */
+    ctx.globalAlpha=Math.min(1,.5*p*g); fxC(G,0,x-58,y-64,116,116);
+    /* пламъкът: два съседни кадъра от листа се преливат */
+    const t=now/150+i*5.3, f=Math.floor(t), m=trophyMix(t-f);
+    ctx.globalAlpha=m[0]; fxC(F,f%18,fx,fy,w,h); if(m[1]>.02){ ctx.globalAlpha=m[1]; fxC(F,(f+1)%18,fx,fy,w,h); } }
+  ctx.globalAlpha=1; }
+/* очите на будните глави — виждат ги всички: два въглена и рехава тъмночервена омара около главата */
+function trophyEyes(now){ const R=trophyTint('set','255,58,40',1), C=trophyTint('set','255,196,170',1), Mi=trophyTint('mist','150,28,28');
+  TROPHY_PED.forEach(p=>{ if(!trophyAwake(p)||fxOff(p.x,p.y,130)) return; const k=.7+.3*Math.sin(now/700+p.n);
+    /* омарата се вижда само отблизо; отдалеч е тънка черта през очите и не се рисува */
+    if(Mi&&cam.s>=.62){ const t=now/2600+p.n*1.7, f=Math.floor(t), dx=Math.sin(now/1900+p.n)*7, m=trophyMix(t-f); fxR(Mi,f%6,p.x+dx,p.y+4,176,124,0,.2*k*m[0]); fxR(Mi,(f+1)%6,p.x-dx,p.y+4,176,124,0,.2*k*m[1]); }
+    /* плътно червено сияние и светло ядро: без наслагване със светлина окото трябва само да е ярко, иначе отдалеч се губи */
+    p.eyes.forEach(e=>{ fxR(R,0,e[0],e[1],46,46,0,k); fxR(C,0,e[0],e[1],19,19,0,k); }); }); }
+function trophyDrawUnder(now){ if(trophyOwn){ M.lights=trophyLitL; trophyFires(now); }
+  if(trophyFxOk('set')) trophyEyes(now); else trophyEyes0(now);
+  trophyDmLayer(now); }
+
+/* ---------- Събитията: същите звуци, проблясъци и искри (старите функции) плюс рисуваните изблици ---------- */
+const TROPHY_PFX0={}; Object.keys(PFX).forEach(k=>{ if(/^trophy_/.test(k)) TROPHY_PFX0[k]=PFX[k]; });
+function trophyFx(k,x,y,w,dur,o){ addAnim('trophy_fx',x,y,Object.assign({k,w},o||{}),dur); }
+Object.assign(PFX,{
+  trophy_brz:(x,y,o,w)=>{ const i=trophyBrzAt(x,y), on=!!(o&&o.on); if(i>=0) trophyBT[i]=(on?1:-1)*Date.now();
+    if(on){ TROPHY_PFX0.trophy_brz(x,y,o,w); trophyFx('lit',x,y,w,760,{i}); }
+    /* гасене: вместо парата на ядрото (в храмовете тя е в стария си вид) — рисуван дим; без листовете остава старата */
+    else if(trophyFxOk('puff')){ if(!(o&&o.q)) sfx('tell'); trophyFx('out',x,y,w,4200,{i}); }
+    else TROPHY_PFX0.trophy_brz(x,y,o,w); },
+  trophy_show:(x,y,o,w)=>{ TROPHY_PFX0.trophy_show(x,y,o,w); trophyFx('show',x,y,w,1300); }
+});
+ANIMD.trophy_fx={ over:(a,k,now)=>{ const o=a.o, w=o.w||cellW(), x=a.x, y=a.y, i=o.i|0;
+  if(o.k==='lit'){ /* запалване: блясък над жарта и топла светлина, която се разлива по пода */
+    const G=trophyTint('set','255,178,96',1); if(!G) return;
+    const e=k<.22?k/.22:1-(k-.22)/.78, s=w*(1.1+1.5*k), h=w*(1.3+1.7*easeO(k)); fxR(G,i%2,x,y,h,h,0,.62*(1-k)*(1-k)); fxR(G,2+i%2,x,y-4,s,s,0,.95*e); }
+  else if(o.k==='out'){ /* гасене: три кълба дим се вдигат и се разнасят, после тънка струйка */
+    const P=trophyTint('puff','132,126,120'); if(!P) return; const T=a.dur*k;
+    for(let j=0;j<3;j++){ const q=(T-j*190)/1500; if(q<=0||q>=1) continue; const s=w*(.5+1.05*q)*(1+.14*j), px=x+(j-1)*w*.14*q+Math.sin(now/600+j*2)*2, py=y-4-w*(.25+1.05*q);
+      fxR(P,(q<.4?0:3)+(i+j)%3,px,py,s,s,0,.52*Math.min(1,q*6)*(1-q)); }
+    if(T>700){ const q=(T-700)/(a.dur-700), s=w*(.8+.5*q); fxR(P,6+i%3,x,y-w*(.55+.5*q),s,s,0,.34*Math.min(1,q*5)*(1-q)); } }
+  else if(o.k==='show'){ /* образът се показва: прахът около поставката се вдига на светлината */
+    const R=trophyTint('ring','255,226,176'), Mo=trophyTint('set','255,232,190');
+    if(R){ const s=w*(2.1+1.3*easeO(k)); fxR(R,fxH(x,y)%4,x,y,s,s*.94,0,.3*(1-k)); }
+    if(Mo){ const t=k*3, f=Math.floor(t), m=trophyMix(t-f), s=w*2.3, al=.7*Math.sin(Math.PI*k); fxR(Mo,8+f%4,x,y-w*.3*k,s,s,0,al*m[0]); fxR(Mo,8+(f+1)%4,x,y-w*.3*k,s,s,0,al*m[1]); } }
+} };
+
 registerMap({
   id:'trophy', kind:'battle', order:10,
   tab:'Трофеите',
@@ -250,7 +343,7 @@ registerMap({
   pilgrims:false,
   hooks:{
     fresh:trophyFresh,
-    enter(){ trophySel=0; trophyTo='*'; trophyBase=false; trophyCss(); trophyCardClose(); trophyWhHide(); trophyAtlasImg(); },
+    enter(){ trophySel=0; trophyTo='*'; trophyBase=false; trophyCss(); trophyCardClose(); trophyWhHide(); trophyAtlasImg(); trophyBT.fill(0); },
     leave(){ trophyCardClose(); trophyWhHide(); },
     drawGround:trophyDrawGround, drawUnder:trophyDrawUnder, lights:trophyLights,
     hover(x,y){ if(!IS_PLAYER) return !!trophyPedAt(x,y)||trophyBrzAt(x,y)>=0; const t=trophyMine(); const b=trophyBrzAt(x,y); if(b>=0) return !!t&&Math.hypot(t.x-TROPHY_BRZ[b][0],t.y-TROPHY_BRZ[b][1])<=TROPHY_NEAR_B*TROPHY_CW;

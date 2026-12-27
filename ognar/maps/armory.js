@@ -18,6 +18,7 @@ ogPlace({
   start:[5,11], startDir:'h',                              // пред южната врата (откъм залата)
   doors:[{id:'dS',side:'s',x:625,y:1150,w:130,to:'hall'}],
   fires:[[325,440,4,1]],
+  fx:{ embers:[[262,418,392,482,.5]], rows:[[290,466,370,466,3,20]], steam:[[328,374,28,{n:2,T:6400,al:.26}]] },
   sun:[[640,560,5,.1]],
   block:[ARMORY_GEO.racks,ARMORY_GEO.fire,ARMORY_GEO.wheel,ARMORY_GEO.bows,ARMORY_GEO.quivers,ARMORY_GEO.shafts,ARMORY_GEO.hides].concat(ARMORY_GEO.shields,ARMORY_GEO.tables),
   people:{

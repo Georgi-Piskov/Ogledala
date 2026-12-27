@@ -22,6 +22,8 @@ ogPlace({
   start:[[2,3],[2,4],[3,4],[2,5],[3,5],[2,6],[2,7]],        // в първото отделение, под северната врата (откъм залата)
   doors:[{id:'dN',side:'n',x:235,y:190,w:110,to:'hall'}],
   fires:[[605,555,4,.9]],
+  fx:{ embers:[[505,465,705,645,.55]], steam:[[605,525,92,{n:4,T:8200,al:.34}],[972,392,58,{n:2,T:7200,al:.28}],[955,618,50,{n:2,T:7600,al:.28}]],
+       mist:[[1330,480,300,{n:2,T:19000,al:.24,span:150}],[605,410,400,{n:2,T:23000,al:.2,span:200}]] },
   amb:{day:[184,178,170],night:[52,48,66]},
   block:BATH_GEO.benches.concat([BATH_GEO.stones,BATH_GEO.shelf,BATH_GEO.chest],BATH_GEO.tubs,
         BATH_GEO.walls.map(w=>[w.x-14,165,w.x+14,w.y0]),BATH_GEO.walls.map(w=>[w.x-14,w.y1,w.x+14,825])),

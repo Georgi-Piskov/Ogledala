@@ -18,6 +18,7 @@ ogPlace({
   start:[8,8], startDir:'h',                               // пред южната врата (откъм залата), на дъсчения под
   doors:[{id:'dS',side:'s',x:768,y:905,w:150,to:'hall'}],
   fires:[[215,225,4,1],[390,470,4,.9]],
+  fx:{ embers:[[150,175,278,266,.5],[285,440,500,512,.5]], flames:[[215,244,60,1]], rows:[[306,494,482,494,4,24]], steam:[[394,362,40,{n:3,T:6200,al:.3}]] },
   sun:[[1000,420,5,.1]],
   block:[MEAD_GEO.oven,MEAD_GEO.kettle,MEAD_GEO.table,MEAD_GEO.jars,MEAD_GEO.stair].concat(MEAD_GEO.vats.map(v=>[v[0]-v[2],v[1]-v[2],v[0]+v[2],v[1]+v[2]])),
   people:{

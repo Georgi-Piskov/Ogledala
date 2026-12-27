@@ -20,6 +20,8 @@ ogPlace({
   doors:[{id:'dS',side:'s',x:768,y:905,w:150,to:'hall'},
          {id:'dN',side:'n',x:790,y:62,w:110,to:'pens'}],
   fires:[[300,285,4.5,1],[575,500,4.5,.9],[1010,500,4.5,.9]],
+  fx:{ embers:[[240,220,360,318,.5],[400,395,750,550,.45],[835,395,1185,550,.45]], flames:[[300,304,68,1]], rows:[[486,526,712,526,4,30],[930,526,1122,526,4,30]],
+       smoke:[[575,455,58,{dx:.1,n:2,T:9000,al:.1}],[1010,455,58,{dx:-.1,n:2,T:10500,al:.1}]] },
   sun:[[790,470,5,.1]],
   block:[KITCHEN_GEO.oven].concat(KITCHEN_GEO.pits,[KITCHEN_GEO.table],KITCHEN_GEO.racks,KITCHEN_GEO.troughs,KITCHEN_GEO.wood,[KITCHEN_GEO.barrel],KITCHEN_GEO.stores),
   people:{

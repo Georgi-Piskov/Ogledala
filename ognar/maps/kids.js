@@ -22,6 +22,7 @@ ogPlace({
   doors:[{id:'dN',side:'n',x:770,y:60,w:130,to:'hall'},
          {id:'dS',side:'s',x:770,y:935,w:130,to:'field'}],
   fires:[[200,480,4.5,1]],
+  fx:{ embers:[[138,430,266,540,.5]], flames:[[200,503,78,1]] },
   sun:[[770,640,5,.08]],
   block:[KIDS_GEO.chair,KIDS_GEO.rack,KIDS_GEO.shields,KIDS_GEO.loom,KIDS_GEO.fire,KIDS_GEO.table,KIDS_GEO.sand,KIDS_GEO.pots].concat(KIDS_GEO.benches),
   people:{

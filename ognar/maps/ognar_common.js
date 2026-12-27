@@ -19,6 +19,9 @@
      cr:{място:1}                   тълпата на това място е скрита за играчите
      notes:{id:'…'}                 бележки на Водещия — шифровани с ключ от dmSeal; екран на играч не може да ги прочете
    Тълпата се смята от едно число за място и не е в състоянието. Рисуват се само фигурите в кадър.
+   Рисувани ефекти (листове със спрайтове): fx в ogPlace — жар, живи пламъци, искри, дим, пара, мъгла; рамките на жетоните и тълпата
+   са общи за всички места. Листовете се теглят тук (ogFxLoad), защото ядрото не ги дава на храмовете. Докато лист го няма, се рисува
+   старият вид (ogDrawGround0, ogDrawNpc0). Виж „Рисувани ефекти“ по-долу и zalata-na-ognar.md.
    ============================================================ */
 
 /* ---------- Регистър ---------- */
@@ -118,7 +121,7 @@ function ogMkSpr(o){ const s=64, c=document.createElement('canvas'); c.width=c.h
   if(o.gol){ g.strokeStyle='rgba(30,34,44,.7)'; g.lineWidth=1.4; g.beginPath(); g.moveTo(-3.6,-8.4); g.lineTo(-2,3); g.moveTo(3.6,-8.4); g.lineTo(2,3); g.stroke(); }
   if(o.braid&&o.hair){ g.strokeStyle=o.hair; g.lineWidth=3.2; g.lineCap='round'; g.beginPath(); g.moveTo(0,6); g.lineTo(0,15); g.stroke(); }
   return c; }
-function ogSprites(){ if(ogSpr) return ogSpr; const R=ogRng(71430); const pick=a=>a[Math.floor(R()*a.length)];
+function ogSprites0(){ if(ogSpr) return ogSpr; const R=ogRng(71430); const pick=a=>a[Math.floor(R()*a.length)];
   const CL=[['#6b4a2e','#8a6540'],['#7c6a3c','#a08a52'],['#4d5a44','#6a7a5c'],['#7a3f2e','#9c5a40'],['#4a5563','#66758a'],['#8a8170','#b0a690'],['#5a4636','#7a6048'],['#3f4a52','#5a6a74']];
   const SK=['#c99a74','#d6ae8c','#b98a66','#a87850','#e0bfa0'], GS=['#a9a39b','#9b978f','#8f949a','#a59f96'], HR=['#2a221c','#5a3a22','#8d8a84','#b5532a','#c9a05a','#3a2a20','#e2ded4'], FUR=[null,null,'#cfc6b2','#5c5046','#8a7a66'];
   ogSpr=[]; for(let i=0;i<18;i++){ const gol=i%3===0; const cl=pick(CL); ogSpr.push(ogMkSpr({cl:cl[0],cl2:cl[1],skin:gol?pick(GS):pick(SK),hair:gol?(R()<.25?pick(HR):null):(R()<.12?null:pick(HR)),gol,fur:pick(FUR),braid:R()<.3})); } return ogSpr; }
@@ -141,12 +144,12 @@ function ogCrowdList(P){ if(P._cr) return P._cr; const R=ogRng(P.seed), L=[], cw
 /* ---------- Рисуване ---------- */
 function ogView(pad){ const a=toWorld(0,0), b=toWorld(vw,vh); return [a[0]-pad,a[1]-pad,b[0]+pad,b[1]+pad]; }
 /* под светлината: тълпата се осветява от огньовете заедно с пода */
-function ogDrawGround(now){ const P=ogP(); if(!P) return; const k=hubDnTick(); M.amb=[0,1,2].map(i=>Math.round(P.amb.day[i]+(P.amb.night[i]-P.amb.day[i])*k)); hubBoardSync();
-  if(IS_PLAYER&&ogSt().cr[P.id]) return; const cw=P.cw, V=ogView(cw), sp=ogSprites(), L=ogCrowdList(P);
+function ogDrawGround0(now){ const P=ogP(); if(!P) return; const k=hubDnTick(); M.amb=[0,1,2].map(i=>Math.round(P.amb.day[i]+(P.amb.night[i]-P.amb.day[i])*k)); hubBoardSync();
+  if(IS_PLAYER&&ogSt().cr[P.id]) return; const cw=P.cw, V=ogView(cw), sp=ogSprites0(), L=ogCrowdList(P);
   for(let i=0;i<L.length;i++){ const f=L[i]; const al=Math.min(1,(f.d?1-k:0)+(f.n?k:0)); if(al<.02||f.x<V[0]||f.x>V[2]||f.y<V[1]||f.y>V[3]) continue; const s=cw*1.12*f.sc;
     ctx.save(); ctx.globalAlpha=al; ctx.translate(f.x,f.y); ctx.rotate(f.a); ctx.drawImage(sp[f.v],-s/2,-s/2,s,s); ctx.restore(); } }
 function ogLum(x,y,now){ let L=null; try{ L=typeof lightAt==='function'?lightAt(x,y,now):null; }catch(e){} if(!L) return 1; return Math.min(1,(L[0]+L[1]+L[2])/3/215); }
-function ogDrawNpc(n,p,now,ghost){ const P=ogP(), q=ogNp(n.id); const R=ogR(n), u=1/cam.s; const X=p[0], Y=p[1]; const shown=!!q.s, sel=!IS_PLAYER&&ogSel===n.id; const d=ogDm(n.id);
+function ogDrawNpc0(n,p,now,ghost){ const P=ogP(), q=ogNp(n.id); const R=ogR(n), u=1/cam.s; const X=p[0], Y=p[1]; const shown=!!q.s, sel=!IS_PLAYER&&ogSel===n.id; const d=ogDm(n.id);
   ctx.save(); ctx.globalAlpha=(ghost?.55:1)*((!IS_PLAYER&&!shown)?.62:1);
   ctx.fillStyle='rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(X+R*.14,Y+R*.2,R*1.06,R*.98,0,0,7); ctx.fill();
   ctx.save(); ctx.beginPath(); ctx.arc(X,Y,R,0,7); ctx.clip(); ctx.drawImage(ogFace(n),X-R,Y-R,R*2,R*2); const dk=1-ogLum(X,Y,now); if(dk>.03){ ctx.fillStyle=`rgba(12,9,22,${Math.min(.62,dk*.7)})`; ctx.fillRect(X-R,Y-R,R*2,R*2); } ctx.restore();
@@ -172,10 +175,125 @@ function ogLights(now,cw){ const P=ogP(); if(!P) return; const k=hubDnTick(), da
   if(day>.02) for(let i=0;i<P.sun.length;i++){ const s=P.sun[i]; lightPool(s[0],s[1],cw*(s[2]||5),s[4]||'236,232,214',(s[3]||.16)*day); }
   if(k>.02) for(let i=0;i<P.fires.length;i++){ const f=P.fires[i]; const fl=.86+.1*Math.sin(now/140+i*1.9)+.05*Math.sin(now/43+i); lightPool(f[0],f[1],cw*(f[2]||6),'255,150,70',.3*k*fl*(f[3]==null?1:f[3])); } }
 
+/* ---------- Рисувани ефекти: листове със спрайтове ----------
+   Ядрото не дава общите листове на храмовете (fxS започва с „if(TPL) return null“), затова храмът ги тегли сам:
+   по два наведнъж, след подложката на мястото; прекъснато теглене се пробва пак до пет пъти. Записите са в същия вид
+   като на ядрото ({im,w,h,c,m,t}) и се рисуват с неговите fxR/fxC.
+   Общите (копия от Броренторм): assets/fx_flame, fx_puff, fx_mist, fx_ring. Своите: assets/ognar_fx_rim (рамките на жетоните),
+   ognar_fx_folk (тълпата). Друго ниво добавя свой лист с ogFxAdd('име',колони,редове,'представка_') и го взима с ogSh('име').
+   fx на място (всичко в пиксели на картината; нищо от това не е в общото състояние):
+     embers:[[x0,y0,x1,y1,сила?]]        жар — парче от самата подложка, което диша (взима се топлото и светлото в правоъгълника)
+     flames:[[x,y,височина,искри?,сила?]] жив пламък с основа в (x,y); искри: 1 — да; сила 0–1 (1, ако я няма)
+     rows:[[x0,y0,x1,y1,брой,височина,сила?]] редица пламъци (дълго огнище); изпича се — тежи колкото един пламък
+     smoke:[[x,y,r,{dx,dy,n,T,al,wisp}]] дим: n кълба, които растат и се носят по (dx,dy); wisp:1 — тънки струйки
+     steam:[[x,y,r,{dx,dy,n,T,al}]]      пара (същото, бяла)
+     mist:[[x,y,ширина,{n,span,T,al}]]   воали мъгла, които се носят настрани */
+const OG_FXD={flame:[9,4,'fx_'],puff:[3,3,'fx_'],mist:[2,3,'fx_'],ring:[2,2,'fx_'],rim:[2,2,'ognar_fx_'],folk:[6,3,'ognar_fx_']}, OG_FXS={};
+let ogFxQ=0, ogFxOff=false;                                   // ogFxOff — за проверките: все едно листовете ги няма
+function ogFxAdd(n,cols,rows,prefix){ if(!OG_FXD[n]) OG_FXD[n]=[cols,rows,prefix||'ognar_fx_']; }
+function ogSh(n){ if(ogFxOff) return null; const e=OG_FXS[n]; return e&&e.ok?e:null; }
+function ogFxReady(){ return Object.keys(OG_FXD).every(n=>OG_FXS[n]&&OG_FXS[n].ok); }
+/* първо идва подложката, после листовете, по два наведнъж */
+function ogFxLoad(){ if(typeof M==='undefined'||!M||!OG_PLACES[M.id]) return; const b=getImg(M.id); if(!b||!b.complete||!b.naturalWidth) return; for(let n;ogFxQ<2&&(n=Object.keys(OG_FXD).find(n=>!OG_FXS[n]));) ogFxGet(n); }
+function ogFxGet(n){ const d=OG_FXD[n], e=OG_FXS[n]={ok:0,n:0,c:d[0],r:d[1],m:[],t:{}}, i=new Image(), src='assets/'+d[2]+n+'.webp'; let run=1; ogFxQ++; const next=()=>{ if(run){ run=0; ogFxQ--; ogFxLoad(); } };
+  /* пази се като платно: от <img> всяко рисуване е няколко пъти по-скъпо */
+  const done=()=>{ if(i.naturalWidth){ const c=document.createElement('canvas'); c.width=i.naturalWidth; c.height=i.naturalHeight; c.getContext('2d').drawImage(i,0,0); e.im=c; e.w=c.width/d[0]; e.h=c.height/d[1]; e.ok=1; } next(); };
+  i.onload=()=>{ if(i.decode) i.decode().then(done,done); else done(); }; i.onerror=()=>{ next(); if(++e.n<5) setTimeout(()=>{ i.src=src+'?'+e.n; },1500*e.n); }; i.src=src; }
+function ogCv(w,h){ const c=document.createElement('canvas'); c.width=Math.max(1,Math.ceil(w)); c.height=Math.max(1,Math.ceil(h)); return c; }
+/* оцветено копие на лист: сивият лист, умножен по цвета (дим, пара, пръстен; потъмнена рамка) */
+function ogTint(n,col){ const e=ogSh(n); if(!e) return null; let q=e.t[col]; if(!q){ const c=ogCv(e.im.width,e.im.height), g=c.getContext('2d'); g.drawImage(e.im,0,0); g.globalCompositeOperation='multiply'; g.fillStyle=`rgb(${col})`; g.fillRect(0,0,c.width,c.height); g.globalCompositeOperation='destination-in'; g.drawImage(e.im,0,0); q=e.t[col]={ok:1,im:c,w:e.w,h:e.h,c:e.c,m:[]}; } return q; }
+function ogH(a,b){ let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263))|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; }
+/* fx от описанието на мястото. Единичните пламъци се рисуват всеки кадър; редицата (дълго огнище) се изпича веднъж като 36 кадъра
+   на цялата редица и после е две рисувания на кадър, колкото и пламъка да има. Разместването е едно и също на всички екрани. */
+function ogFxDef(fx,seed){ if(!fx) return null; const R=ogRng((seed>>>0)^0x5f3a), F={embers:fx.embers||[],flames:(fx.flames||[]).map(f=>f.slice()),rows:[],sparks:[],smoke:fx.smoke||[],steam:fx.steam||[],mist:fx.mist||[]};
+  F.flames.forEach((f,i)=>{ if(f[4]==null) f[4]=1; f[5]=i; if(f[3]) for(let j=0;j<2;j++) F.sparks.push([f[0],f[1],f[2],i*3+j]); });
+  (fx.rows||[]).forEach((r,ri)=>{ const n=r[4]||6, h=r[5]||60, fl=[]; for(let i=0;i<n;i++){ const t=n>1?(i+.5)/n:.5; fl.push([r[0]+(r[2]-r[0])*t+(R()-.5)*((r[2]-r[0])/n)*.5,r[1]+(r[3]-r[1])*t+(R()-.5)*6,h*(.82+.36*R()),(r[6]==null?1:r[6])*(.9+.2*R()),100+ri*40+i]); }
+    const m=h*1.5, G={fl,x0:Math.min(r[0],r[2])-m,y0:Math.min(r[1],r[3])-m*1.15,fr:[]}; G.w=Math.max(r[0],r[2])+m-G.x0; G.h=Math.max(r[1],r[3])+m*.3-G.y0; G.q=G.w>600?.75:1; F.rows.push(G);
+    for(let i=0;i<Math.max(1,Math.round(n/3));i++){ const f=fl[Math.floor(R()*n)]; F.sparks.push([f[0],f[1],f[2],900+ri*40+i]); } });
+  return F; }
+/* един кадър (0–35) от изпечената редица */
+function ogRowFrame(G,e,k){ let c=G.fr[k]; if(c) return c; c=G.fr[k]=ogCv(G.w*G.q,G.h*G.q); const g=c.getContext('2d'), q=G.q, P2=6.2832*k/36; g.imageSmoothingQuality='high'; g.globalCompositeOperation='lighter';
+  for(let j=0;j<G.fl.length;j++){ const f=G.fl[j], i=f[4], fk=(k+i*7)%36, fl=1+.07*Math.sin(P2*7+i*1.7)+.05*Math.sin(P2*13+i*2.9), hh=f[2]*(1.08*fl-.08), w=f[2]*.76*(1.35-.35*fl), ax=.09*Math.sin(P2*3+i*2)+.05*Math.sin(P2*8+i*3), sg=i%2?-1:1;
+    g.setTransform(q*sg,0,q*ax,q,q*(f[0]-G.x0),q*(f[1]-G.y0)); g.globalAlpha=Math.min(1,.56*f[3]); g.drawImage(e.im,(fk%e.c)*e.w,Math.floor(fk/e.c)*e.h,e.w,e.h,-w/2,-hh*.917,w,hh); }
+  return c; }
+
+/* жарта: топлото и светлото от самата подложка, нарязано на застъпващи се парчета, които дишат поотделно */
+const ogEmbC={};
+function ogEmber(P,i){ const key=P.id+':'+i; if(ogEmbC[key]!==undefined) return ogEmbC[key]; const img=getImg(P.id); if(!img||!img.complete||!img.naturalWidth) return null;
+  const r=P.fx.embers[i], x0=r[0], y0=r[1], w=r[2]-r[0], h=r[3]-r[1], q=.5, kx=img.naturalWidth/P.W, ky=img.naturalHeight/P.H;
+  try{ const c=ogCv(w*q,h*q), g=c.getContext('2d'); g.drawImage(img,x0*kx,y0*ky,w*kx,h*ky,0,0,c.width,c.height); const D=g.getImageData(0,0,c.width,c.height), d=D.data, cw=c.width, ch=c.height, fe=5;
+    for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const p=(y*cw+x)*4, R=d[p], G=d[p+1], B=d[p+2]; let a=Math.max(0,Math.min(1,(R-B-56)/104))*Math.max(0,Math.min(1,(R-112)/96))*Math.max(0,Math.min(1,(R-G-8)/40)); a*=Math.min(1,x/fe,y/fe,(cw-1-x)/fe,(ch-1-y)/fe); d[p+3]=Math.round(255*Math.max(0,a)); }
+    g.putImageData(D,0,0);
+    const hz=w>=h, L=hz?c.width:c.height, n=Math.max(1,Math.round((hz?w:h)/240)), out=[];
+    if(n===1) out.push({c,x:x0,y:y0,w,h});
+    else { const seg=L/n; for(let j=0;j<=n;j++){ const a=Math.max(0,(j-1)*seg), b=Math.min(L,(j+1)*seg), pw=hz?b-a:c.width, ph=hz?c.height:b-a, pc=ogCv(pw,ph), pg=pc.getContext('2d'); pg.drawImage(c,hz?-a:0,hz?0:-a);
+        const gr=hz?pg.createLinearGradient(0,0,pc.width,0):pg.createLinearGradient(0,0,0,pc.height), m=(j*seg-a)/Math.max(1,b-a); gr.addColorStop(0,j===0?'rgba(0,0,0,1)':'rgba(0,0,0,0)'); gr.addColorStop(Math.max(.001,Math.min(.999,m)),'rgba(0,0,0,1)'); gr.addColorStop(1,j===n?'rgba(0,0,0,1)':'rgba(0,0,0,0)');
+        pg.globalCompositeOperation='destination-in'; pg.fillStyle=gr; pg.fillRect(0,0,pc.width,pc.height); out.push({c:pc,x:hz?x0+a/q:x0,y:hz?y0:y0+a/q,w:hz?(b-a)/q:w,h:hz?h:(b-a)/q}); } }
+    return ogEmbC[key]=out; }catch(e){ return ogEmbC[key]=null; } }
+/* жив пламък: два съседни кадъра се преливат; полюшва се като огньовете в другите нива */
+function ogFlame(e,x,y,h,i,al,now){ const t=now/82+i*7.3, f=Math.floor(t), u=t-f, fl=flickF(i,now*1.2), hh=h*(1.08*fl-.08), w=h*.76*(1.35-.35*fl), ax=.09*Math.sin(now/900+i*2)+.05*Math.sin(now/370+i*3), s=i%2?-1:1;
+  ctx.transform(s,0,ax,1,x,y); ctx.globalAlpha=al*(1-u); fxC(e,f%36,-w/2,-hh*.917,w,hh); ctx.globalAlpha=al*u; fxC(e,(f+1)%36,-w/2,-hh*.917,w,hh); ctx.globalAlpha=1; ctx.transform(s,0,-ax*s,1,-x*s+ax*s*y,-y); }
+/* под пулчетата и над светлината: жар, пламъци, искри (светят сами) */
+function ogFxUnder(now){ const P=ogP(), F=P&&P.fx; if(!F) return; const fl=ogSh('flame'); if(!fl) return; const V=ogView(P.cw*3);
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<F.embers.length;i++){ const r=F.embers[i]; if(r[2]<V[0]||r[0]>V[2]||r[3]<V[1]||r[1]>V[3]) continue; const L=ogEmber(P,i); if(!L) continue; const base=(r[4]==null?.5:r[4])*.62;
+    for(let j=0;j<L.length;j++){ const p=L[j]; if(p.x+p.w<V[0]||p.x>V[2]) continue; ctx.globalAlpha=base*(.5+.5*Math.sin(now/760+j*2.1+i*1.7)*Math.sin(now/1210+j*1.3+i)+.14*Math.sin(now/173+j*4.4)); if(ctx.globalAlpha>.01) ctx.drawImage(p.c,p.x,p.y,p.w,p.h); } }
+  ctx.globalAlpha=1;
+  for(let i=0;i<F.rows.length;i++){ const G=F.rows[i]; if(G.x0+G.w<V[0]||G.x0>V[2]||G.y0+G.h<V[1]||G.y0>V[3]) continue; const t=now/82+i*11.3, k=Math.floor(t), u=t-k;
+    ctx.globalAlpha=1-u; ctx.drawImage(ogRowFrame(G,fl,k%36),G.x0,G.y0,G.w,G.h); ctx.globalAlpha=u; ctx.drawImage(ogRowFrame(G,fl,(k+1)%36),G.x0,G.y0,G.w,G.h); }
+  ctx.globalAlpha=1;
+  for(let i=0;i<F.flames.length;i++){ const f=F.flames[i]; if(f[0]<V[0]||f[0]>V[2]||f[1]<V[1]||f[1]-f[2]>V[3]) continue; ogFlame(fl,f[0],f[1],f[2],f[5],.56*f[4],now); }
+  if(typeof SPR!=='undefined'&&SPR.spk) for(let i=0;i<F.sparks.length;i++){ const f=F.sparks[i]; if(f[0]<V[0]||f[0]>V[2]||f[1]<V[1]||f[1]>V[3]) continue;
+    const j=f[3], T=1700+900*ogH(j,3), t=now/T+ogH(5,j), k=t-Math.floor(t), life=Math.floor(t), a=ogH(life,j*7+1)*6.283, d=f[2]*(.5+1.5*k), r=Math.max(.9/cam.s,f[2]*.045*(1-.5*k));
+    blit(SPR.spk,f[0]+Math.cos(a)*d*.55+Math.sin(now/300+j)*f[2]*.05,f[1]-f[2]*.35-d*(.6+.4*Math.abs(Math.sin(a))),r,(1-k)*(1-k)*.9); }
+  ctx.restore(); ctx.globalAlpha=1; }
+/* върху пода, под светлината: дим, пара и мъгла — огньовете ги осветяват, а вечер потъмняват заедно със залата */
+function ogFxPuffs(L,e,now,wispDef){ for(let i=0;i<L.length;i++){ const s=L[i], o=s[3]||{}, n=o.n||3, T=o.T||7000, al=o.al==null?.24:o.al, dx=o.dx||0, dy=o.dy==null?-1:o.dy, wisp=o.wisp==null?wispDef:o.wisp; if(fxOff(s[0],s[1],s[2]*4)) continue;
+    for(let j=0;j<n;j++){ const t=now/T+j/n+ogH(i,j), k=t-Math.floor(t), life=Math.floor(t), h1=ogH(life*3+j,i*5+2), h2=ogH(life+j*7,i+11), d=s[2]*(.15+1.5*k), z=s[2]*(.8+1.7*k)*(.85+.3*h2);
+      fxR(e,wisp?6+Math.floor(h1*3)%3:Math.floor(h1*6)%6,s[0]+dx*d+(h1-.5)*s[2]*.5,s[1]+dy*d+(h2-.5)*s[2]*.3,z,z,0,al*Math.sin(Math.PI*Math.min(1,k*1.15))*(1-.35*k)); } } }
+function ogFxGround(now){ const P=ogP(), F=P&&P.fx; if(!F) return;
+  if(F.smoke.length){ const e=ogTint('puff','168,160,150'); if(e) ogFxPuffs(F.smoke,e,now,0); }
+  if(F.steam.length){ const e=ogTint('puff','238,240,242'); if(e) ogFxPuffs(F.steam,e,now,0); }
+  if(F.mist.length){ const e=ogTint('mist','232,236,240'); if(e) for(let i=0;i<F.mist.length;i++){ const s=F.mist[i], o=s[3]||{}, n=o.n||2, T=o.T||16000, al=o.al==null?.2:o.al, span=o.span==null?s[2]*.8:o.span; if(fxOff(s[0],s[1],s[2]+span)) continue;
+      for(let j=0;j<n;j++){ const t=now/T+j/n+ogH(i+3,j), k=t-Math.floor(t), life=Math.floor(t), h1=ogH(life+j*5,i*3+7), w=s[2]*(.8+.4*h1); fxR(e,Math.floor(h1*6)%6,s[0]+(k-.5)*span*(j%2?-1:1),s[1]+(h1-.5)*s[2]*.25,w,w*e.h/e.w,0,al*Math.sin(Math.PI*k)); } } }
+  ctx.globalAlpha=1; }
+/* човек се показва или се представя: пръстен от топла мъгла, който се разтваря (върху проблясъка от светлина) */
+const ogPings=[];
+function ogFxPing(x,y,w){ ogPings.push({x,y,w,t0:Date.now()}); if(ogPings.length>12) ogPings.shift(); }
+function ogFxPings(now){ if(!ogPings.length) return; const e=ogTint('ring','255,214,150'), tn=Date.now(); for(let i=ogPings.length-1;i>=0;i--){ const p=ogPings[i], k=(tn-p.t0)/900; if(k>=1){ ogPings.splice(i,1); continue; } if(!e||k<0) continue;
+    ctx.save(); ctx.globalCompositeOperation='lighter'; const s=p.w*(1.5+3.4*k); fxR(e,i%4,p.x,p.y,s,s,0,Math.pow(1-k,1.6)*.85); ctx.restore(); } }
+
+/* тълпата: рисувани хора отгоре (лист folk: ред 1 — шестима голиати, после дванадесет други), нарязани веднъж на 18 отделни фигури
+   в същия ред като старите (всяка трета е голиат). Под светлината, както преди. Докато листът го няма — старите, чертани тук. */
+let ogSprP=null;
+function ogSprites(){ const fk=ogSh('folk'); if(!fk) return ogSprites0(); if(!ogSprP){ ogSprP=[]; for(let v=0;v<18;v++){ const ci=v%3===0?v/3:6+v-Math.floor(v/3)-1, c=ogCv(96,96), g=c.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(fk.im,(ci%fk.c)*fk.w,Math.floor(ci/fk.c)*fk.h,fk.w,fk.h,0,0,96,96); ogSprP.push(c); } } return ogSprP; }
+function ogDrawGround(now){ ogFxLoad(); if(!ogSh('folk')){ ogDrawGround0(now); ogFxGround(now); return; }
+  const P=ogP(); if(!P) return; const k=hubDnTick(); M.amb=[0,1,2].map(i=>Math.round(P.amb.day[i]+(P.amb.night[i]-P.amb.day[i])*k)); hubBoardSync();
+  if(!(IS_PLAYER&&ogSt().cr[P.id])){ const cw=P.cw, V=ogView(cw), sp=ogSprites(), L=ogCrowdList(P);
+    for(let i=0;i<L.length;i++){ const f=L[i]; const al=Math.min(1,(f.d?1-k:0)+(f.n?k:0)); if(al<.02||f.x<V[0]||f.x>V[2]||f.y<V[1]||f.y>V[3]) continue; const s=cw*.92*f.sc;
+      /* дете не е с ръст на голиат: взима съседната фигура */
+      ctx.save(); ctx.globalAlpha=al; ctx.translate(f.x,f.y); ctx.rotate(f.a); ctx.drawImage(sp[f.sc<.8&&f.v%3===0?f.v+1:f.v],-s/2,-s/2,s,s); ctx.restore(); } }
+  ogFxGround(now); }
+/* жетонът на именуван: образът му в рисувана рамка (лист rim: 0 кост — показан; 1 плетено дърво — още непоказан, само при Водещия;
+   2 кожа с рог — избраният, само при Водещия). Вечер рамката потъмнява заедно с образа. Белегът жив/паднал и името са както преди. */
+const OG_RIM_IN=.362, OG_RIM_DK=['255,255,255','206,198,200','156,148,160','112,104,124'];
+function ogDrawNpc(n,p,now,ghost){ if(!ogSh('rim')) return ogDrawNpc0(n,p,now,ghost);
+  const P=ogP(), q=ogNp(n.id); const R=ogR(n), u=1/cam.s; const X=p[0], Y=p[1]; const shown=!!q.s, sel=!IS_PLAYER&&ogSel===n.id; const d=ogDm(n.id);
+  const Rp=R*.88, S=Rp*.955/OG_RIM_IN, dk=1-ogLum(X,Y,now), rim=ogTint('rim',OG_RIM_DK[Math.min(3,Math.floor(dk*4.6))]);
+  ctx.save(); ctx.globalAlpha=(ghost?.55:1)*((!IS_PLAYER&&!shown)?.62:1);
+  ctx.fillStyle='rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(X+R*.14,Y+R*.2,R*1.06,R*.98,0,0,7); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(X,Y,Rp,0,7); ctx.clip(); ctx.drawImage(ogFace(n),X-Rp,Y-Rp,Rp*2,Rp*2); if(dk>.03){ ctx.fillStyle=`rgba(12,9,22,${Math.min(.62,dk*.7)})`; ctx.fillRect(X-Rp,Y-Rp,Rp*2,Rp*2); } ctx.restore();
+  fxC(rim,(!IS_PLAYER&&!shown)?1:0,X-S/2,Y-S/2,S,S);
+  if(sel){ const S2=S*(1.2+.03*Math.sin(now/300)); ctx.globalAlpha=.9; fxC(ogSh('rim'),2,X-S2/2,Y-S2/2,S2,S2); }
+  /* белегът жив/паднал — само при Водещия */
+  if(d&&d.tag){ ctx.globalAlpha=1; ctx.beginPath(); ctx.arc(X+R*.78,Y-R*.78,Math.max(3.2*u,R*.2),0,7); ctx.fillStyle=d.tag==='fallen'?'#9fc4e8':'#e8a44c'; ctx.fill(); ctx.lineWidth=1.2*u; ctx.strokeStyle='rgba(10,8,6,.85)'; ctx.stroke(); }
+  ctx.restore();
+  const nm=ogName(n); if(nm&&!ghost){ ctx.save(); const intro=!!q.i; ctx.font=`${intro?600:500} ${11*u}px Manrope,system-ui,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.lineJoin='round'; ctx.lineWidth=3*u; ctx.strokeStyle='rgba(0,0,0,.82)'; const tx=fitName(nm,Math.max(P.cw*3,110*u)); const ty=Y+R+4*u; ctx.strokeText(tx,X,ty); ctx.fillStyle=(IS_PLAYER||intro)?'#fff':'rgba(214,220,232,.8)'; ctx.fillText(tx,X,ty); ctx.restore(); } }
+
 /* ---------- Ефекти, които виждат всички екрани ---------- */
 Object.assign(PFX,{
-  og_show:(x,y,o,w)=>{ addLight(x,y,w*2.6,'255,214,150',.5,900); },
-  og_name:(x,y,o,w)=>{ if(o&&o.nw) addLight(x,y,w*2.6,'255,214,150',.5,900); if(o&&o.n) floatT(x,y-(o.r||w*.5)-w*.2,String(o.n),'#f6dc92'); }
+  og_show:(x,y,o,w)=>{ addLight(x,y,w*2.6,'255,214,150',.5,900); ogFxPing(x,y,w); },
+  og_name:(x,y,o,w)=>{ if(o&&o.nw){ addLight(x,y,w*2.6,'255,214,150',.5,900); ogFxPing(x,y,w); } if(o&&o.n) floatT(x,y-(o.r||w*.5)-w*.2,String(o.n),'#f6dc92'); }
 });
 
 /* ---------- Екранът за играчите: клик върху показан човек отваря образа му (и името, ако се е представил). Нищо друго. ---------- */
@@ -239,7 +357,7 @@ function ogPlace(def){ if(!def||!def.id) throw new Error('ogPlace: липсва 
   const W=def.W, H=def.H, cols=def.cols, cw=W/cols, rows=def.rows||Math.round(H/cw); const inside=def.inside!=null?!!def.inside:A.where==='in';
   const P={id,W,H,cols,rows,cw,inside,
     amb:{day:(def.amb&&def.amb.day)||(inside?[210,204,192]:[255,252,244]),night:(def.amb&&def.amb.night)||(inside?[46,43,60]:[62,68,100])},
-    doors:def.doors||[], fires:def.fires||[], sun:def.sun||[], block:def.block||[], crowd:def.crowd||null, seed:def.seed||hashStr('og-'+id), geo:def.geo||null, xpanel:(def.hooks&&def.hooks.panel)||null};
+    doors:def.doors||[], fires:def.fires||[], sun:def.sun||[], block:def.block||[], crowd:def.crowd||null, seed:def.seed||hashStr('og-'+id), geo:def.geo||null, xpanel:(def.hooks&&def.hooks.panel)||null, fx:ogFxDef(def.fx,def.seed||hashStr('og-'+id))};
   OG_PLACES[id]=P;
   /* кой къде стои тук денем (d) и вечер (n) */
   const ppl=def.people||{}; Object.keys(ppl).forEach(k=>{ const hm=OG_HOME[k]||(OG_HOME[k]=[null,null]); ['d','n'].forEach((fk,ph)=>{ const c=ppl[k][fk]; if(!c) return; if(hm[ph]&&hm[ph].pl!==id) console.warn(`ogPlace: ${k} вече е в „${hm[ph].pl}“ ${ph?'вечер':'денем'}; „${id}“ го слага и при себе си`); hm[ph]={pl:id,x:c[0],y:c[1]}; }); });
@@ -262,7 +380,7 @@ function ogPlace(def){ if(!def||!def.id) throw new Error('ogPlace: липсва 
       enter(){ ogSel=null; ogDrag=null; ogCss(); hubCss(); hubTab('Хора'); ogCardHide(); hubBoardSync(true); if(X.enter) X.enter(); },
       leave(){ ogDrag=null; ogCardHide(); if(X.leave) X.leave(); },
       drawGround(now){ ogDrawGround(now); if(X.drawGround) X.drawGround(now); },
-      drawUnder(now){ if(X.drawUnder) X.drawUnder(now); ogDrawUnder(now); },
+      drawUnder(now){ if(X.drawUnder) X.drawUnder(now); ogFxUnder(now); ogDrawUnder(now); ogFxPings(now); },
       lights(now,c){ ogLights(now,c); if(X.lights) X.lights(now,c); },
       drawOver(now){ if(IS_PLAYER&&typeof FRAME==='number'&&FRAME%10===0) ogCardCheck(); if(X.drawOver) X.drawOver(now); },
       hover(x,y){ return !!((X.hover&&X.hover(x,y))||ogNpcAt(x,y)); },
